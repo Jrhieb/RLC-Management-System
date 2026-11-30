@@ -11,6 +11,7 @@ class ExampleTest extends TestCase
 
     public function test_that_true_is_true(): void
     {
+        // Simpleng sanity check ito para makumpirmang tumatakbo ang PHPUnit assertions.
         $this->assertTrue(true);
     }
 }

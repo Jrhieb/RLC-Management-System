@@ -29,6 +29,8 @@ use Tests\TestCase;
 
 class AccountNotificationTest extends TestCase
 {
+    // Sinusundan ng tests ang transaction boundary para walang notice sa recipient kapag na-rollback ang account decision.
+
     protected function setUp(): void
     {
         parent::setUp();

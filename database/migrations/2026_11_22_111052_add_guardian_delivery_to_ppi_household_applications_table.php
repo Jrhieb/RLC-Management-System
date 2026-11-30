@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nagdaragdag ng delivery fields sa PPI applications para maitala ang status ng guardian notification.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class AttendanceTimestampIntegrityTest extends TestCase
 {
+    // May separate checks sa event time at audit timestamps para tama ang attendance date sa Pilipinas kahit UTC ang storage.
+
     use RefreshDatabase;
 
     private User $actor;

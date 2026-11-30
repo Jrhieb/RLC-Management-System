@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito mababasa ng integrations ang provider settings sa iisang lugar. Ang credentials ay galing sa environment.
+ */
+
 return [
     'application_intake' => [
         'enabled' => env('APPLICATION_INTAKE_ENABLED', false),

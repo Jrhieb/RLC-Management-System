@@ -1,7 +1,9 @@
 <?php
 
-// Local operations adapter for the existing Laravel worker and existing jobs.
-// It never creates accounts, reviews, notifications, or queued mail.
+/**
+ * Pinapatakbo nito ang existing Laravel worker para sa local account mail.
+ * Sina-screen muna ang queued jobs at recipients bago ipadala sa SMTP.
+ */
 use App\Jobs\SendRegistrationVerification;
 use App\Jobs\SkipRegistrationVerification;
 use App\Mail\AccountDecisionMail;

@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 class DashboardBrandingTest extends TestCase
 {
+    // Ang dashboard shell ang shared entry point, kaya sakop dito ang branding at controls na ginagamit across staff pages.
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -59,8 +61,14 @@ class DashboardBrandingTest extends TestCase
             'start_time' => '09:00', 'location' => 'Test location', 'development_area' => 'spiritual',
         ]);
         $data = [
-            'activeBeneficiariesCount' => 7, 'activitiesCount' => 4, 'attendanceCount' => 11, 'pendingApplicationsCount' => 0,
-            'assistanceReleasesCount' => 3, 'todaysActivities' => collect(), 'recentAssistance' => collect(),
+            'activeBeneficiariesCount' => 7, 'activitiesCount' => 4, 'attendanceCount' => 11,
+            'pendingApplicationsCount' => 2,
+            'assistanceReleasesCount' => 3, 'todaysActivities' => collect([$activity]),
+            'isCaseworker' => $role === 'caseworker', 'today' => now('Asia/Manila'), 'weekOffset' => 0,
+            'attendanceRows' => collect(), 'followUps' => collect(), 'newApplications' => collect(),
+            'workQueues' => [
+                ['label' => 'Ready to shortlist', 'count' => 2, 'url' => '/ppi-applications?queue=shortlist', 'icon' => 'document'],
+            ],
             'upcomingActivities' => collect([$activity]), 'caseloadCounts' => ['total' => 2, 'active' => 1, 'inactive' => 1],
             'caseloadPreview' => $people,
             'attendanceTrend' => collect([1, 2, 0, 4, 2, 1, 1])->map(fn ($count, $index) => [
@@ -74,18 +82,16 @@ class DashboardBrandingTest extends TestCase
         $response = $this->get(route('dashboard'))->assertOk()
             ->assertSee($user->name)->assertSee('dashboard-beneficiary-search')
             ->assertSee('rlc-notification-panel')->assertSee('sidebar-menu-button')
-            ->assertSee('Upcoming Activities')->assertSee('Synthetic activity for layout review');
-        $response->assertSeeInOrder(['dashboard-beneficiary-search', 'Color theme', 'Dark mode', 'Light mode', 'rlc-notification-panel'])
-            ->assertDontSee('class="rlc-date"', false);
+            ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
+            ->assertSeeInOrder(['Active Beneficiaries', 'Activities', 'Attendance', 'Assistance', 'Applications', 'Attendance Overview', 'Schedule Calendar', 'Work queue', 'Follow-ups']);
         $html = $response->getContent();
-        $this->assertSame(1, substr_count($html, 'id="rlc-notification-panel"'));
-        $this->assertSame($cards, substr_count($html, 'rlc-panel rlc-stat '));
+        $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat '));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
-        $this->assertSame($role === 'project_director', str_contains($html, 'Account Requests'));
+        $response->assertSee(route($role === 'project_director' ? 'ppi-applications.index' : 'applications.assigned'));
+        $this->assertSame($role === 'project_director', str_contains($html, 'aria-label="Caseworkers"'));
         $this->assertSame($role === 'caseworker', str_contains($html, '>My Caseload<'));
         if ($role === 'project_director') {
-            $response->assertSeeInOrder(['Attendance Overview', "Today's Activities", 'Recent Assistance Releases', 'Upcoming Activities', 'Quick Actions']);
-            $this->assertSame(7, substr_count($html, 'class="rlc-bar-slot"'));
+            $response->assertSee('No attendance check-ins in the last 7 days.');
         } else {
             $response->assertSee('Refresh caseload')->assertSee('data-caseload-preview-version')
                 ->assertSee('Synthetic Person 1')->assertSee('Synthetic Person 2');
@@ -105,9 +111,9 @@ class DashboardBrandingTest extends TestCase
             'role' => 'project_director', 'approval_status' => 'approved', 'email_verified_at' => now(),
         ]);
         $this->actingAs($user);
-        Route::get('/test/staff-module', fn () => Blade::render($template))->middleware('web');
-        $response = $this->get('/test/staff-module')->assertOk()->assertSee('rlc-notification-panel')
-            ->assertDontSee('class="rlc-dashboard-appearance"', false);
+        $routeName = $name === 'appearance' ? 'appearance.edit' : 'dashboard';
+        Route::getRoutes()->getByName($routeName)->uses(fn () => Blade::render($template));
+        $response = $this->get(route($routeName))->assertOk()->assertSee('rlc-notification-panel');
         $this->exportFixture($name, $response->getContent());
         Queue::assertNothingPushed();
         Mail::assertNothingOutgoing();
@@ -123,7 +129,7 @@ class DashboardBrandingTest extends TestCase
 
     public static function roles(): array
     {
-        return [['project_director', 'dashboard', 5], ['caseworker', 'dashboard.caseworker', 3]];
+        return [['project_director', 'dashboard', 4], ['caseworker', 'dashboard.caseworker', 4]];
     }
 
     private function exportFixture(string $name, string $html): void

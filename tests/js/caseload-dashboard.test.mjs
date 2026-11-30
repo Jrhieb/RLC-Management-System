@@ -1,7 +1,8 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { caseloadDashboard } from "../../resources/js/caseload-dashboard.js";
+import { caseloadDashboard } from "../../Frontend/js/caseload-dashboard.js";
 
+// Kinokontrol ang refresh response para ma-verify ang list state kapag success o failed ang update.
 const cleanups = [];
 afterEach(() => cleanups.splice(0).forEach((model) => model.destroy()));
 const settle = () => new Promise((resolve) => setImmediate(resolve));

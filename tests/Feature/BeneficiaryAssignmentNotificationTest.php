@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class BeneficiaryAssignmentNotificationTest extends TestCase
 {
+    // Kasama sa assignment contract ang tamang recipient at pag-iwas sa duplicate notice kapag inulit ang assignment.
+
     private User $director;
 
     private int $recordNumber = 0;

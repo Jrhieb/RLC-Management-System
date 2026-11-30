@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nagse-save ng activity schedule at owner para maipakita ang plans sa dashboard at attendance pages.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -4,8 +4,9 @@ import {
     RegistryLiveSearch,
     registrySearchUrl,
     registryRestoreFilters,
-} from "../../resources/js/beneficiary-registry.js";
+} from "../../Frontend/js/beneficiary-registry.js";
 
+// Kinokontrol ang response timing para ma-check kung alin ang puwedeng mag-update ng visible registry rows.
 const deferred = () => {
     let resolve, reject;
     const promise = new Promise((yes, no) => {

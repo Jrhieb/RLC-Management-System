@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 class BeneficiaryArchiveRestoreTest extends TestCase
 {
+    // Magkaugnay ang archive at restore, kaya parehong chine-check ang state ng record at kung saan dapat ito makita.
+
     use RefreshDatabase;
 
     private int $beneficiaryNumber = 0;

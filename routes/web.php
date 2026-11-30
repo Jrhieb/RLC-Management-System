@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Ito ang HTTP entry point ng RLCP. Named routes ang nag-uugnay sa pages at actions, habang middleware at policies ang nagche-check kung sino ang puwedeng magpatuloy.
+ */
+
 use App\Http\Controllers\AccountNotificationController;
 use App\Http\Controllers\AccountRequestController;
 use App\Http\Controllers\AccountStatusController;
@@ -38,16 +42,19 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+// Puwedeng buksan ng guest ang public site. May hiwalay na throttle at readiness check sa application submission.
 Route::view('/', 'welcome')->name('home');
 Route::view('/about', 'public.about')->name('about');
 Route::view('/programs', 'public.programs')->name('programs');
 Route::view('/community/activities', 'public.activities')->name('public.activities.index');
-Route::get('/application', [PpiApplicationController::class, 'application'])->name('program-application');
+Route::get('/application', [PpiApplicationController::class, 'application'])->block(30, 30)->name('program-application');
 Route::post('/application', [PublicApplicationController::class, 'store'])->middleware('throttle:5,1')->name('public-application.store');
 Route::post('/ppi-applications', [PpiApplicationController::class, 'store'])
     ->middleware(['throttle:5,1', EnsurePpiIntakeReady::class])
+    ->block(30, 30)
     ->name('ppi-applications.store');
 
+// Guest-only ang registration flow dahil para ito sa taong wala pang signed-in session.
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegistrationController::class, 'show'])->name('register');
     Route::get('register/code', [RegistrationController::class, 'showCode'])->name('registration.code');
@@ -79,6 +86,7 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
     Route::post('{notification}/read', [AccountNotificationController::class, 'read'])->whereUuid('notification')->name('read');
 });
 
+// Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
     Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');
@@ -103,6 +111,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('applications/{application}/emails/{email}/retry', [ApplicationEmailController::class, 'retry'])->name('applications.emails.retry');
     Route::post('applications/{application}/emails/{email}/receipt', [ApplicationEmailController::class, 'confirmReceipt'])->name('applications.emails.receipt');
 
+    // Hiwalay ang staff review ng PPI records sa public submission para malinaw ang access boundary.
     Route::prefix('ppi-applications')->name('ppi-applications.')->group(function (): void {
         Route::get('/', [PpiApplicationController::class, 'index'])->name('index');
         Route::get('{application}', [PpiApplicationController::class, 'show'])
@@ -131,10 +140,12 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
         ->name('beneficiaries.bulk-archive');
     Route::get('reports/export/{type}', ReportExportController::class)
         ->whereIn('type', ['attendance', 'assistance'])
+        ->middleware('throttle:exports')
         ->name('reports.export');
 
     Route::get('reports/pdf/{type}', ReportPdfExportController::class)
         ->whereIn('type', ['attendance', 'assistance'])
+        ->middleware('throttle:exports')
         ->name('reports.pdf');
 
     Route::get('reports', [ReportController::class, 'index'])
@@ -181,6 +192,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
         ->name('activities.update');
 
     Route::get('activities/{activity}/attendance/export', ActivityAttendanceExportController::class)
+        ->middleware('throttle:exports')
         ->name('activities.attendance.export');
 
     Route::post('activities/{activity}/attendance/nfc', [NfcAttendanceController::class, 'store'])

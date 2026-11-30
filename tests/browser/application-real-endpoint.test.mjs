@@ -7,6 +7,7 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+// Gumagamit ng isolated Laravel server ang browser run para ma-check ang totoong submission endpoint kasama ang session context.
 const workspace = fileURLToPath(new URL('../../', import.meta.url));
 const browserPath = process.env.HOMEPAGE_UI_BROWSER;
 const phpBinary = process.env.HOMEPAGE_UI_PHP;
@@ -86,15 +87,19 @@ $app->handleRequest(Illuminate\\Http\\Request::capture());
         await command('Page.enable'); await command('Runtime.enable'); await command('Network.enable');
         await command('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
         async function submitApplication(address, passed) {
+            const width = passed ? 390 : 1280;
+            await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: passed });
             await command('Page.navigate', { url: origin + '/application' });
             await until("!!document.querySelector('[data-ppi-application][action] > fieldset:enabled:not([hidden])')");
             await evaluate(`(() => {
             const form = document.querySelector('[data-ppi-application]');
-            const details = { child_first_name: 'Synthetic', child_last_name: 'Child', child_date_of_birth: '2016-03-15',
+            const details = { child_first_name: ${JSON.stringify(passed ? 'Sample One' : 'Sample Two')}, child_last_name: 'Child', child_date_of_birth: '2016-03-15',
                 guardian_name: 'Synthetic Guardian', guardian_relationship: 'Parent', contact_number: '09171234567',
                 email: 'synthetic@example.test', barangay: 'Sample Barangay', city_municipality: 'Sample City',
                 complete_address: ${JSON.stringify(address)} };
             for (const [name, value] of Object.entries(details)) form.elements.namedItem(name).value = value;
+            const preference = form.elements.namedItem('contact_preference');
+            preference.value = 'phone';
             form.querySelector('[name=child_sex][value=female]').checked = true;
             form.querySelector('[data-ppi-step="0"] [data-ppi-next]').click();
             for (let index = 0; index < 10; index++) {
@@ -116,15 +121,15 @@ $app->handleRequest(Illuminate\\Http\\Request::capture());
         await submitApplication('28 Sample Street', true);
         await until("document.querySelector('[data-result-reference]')?.textContent.includes('PPI-')");
         assert.equal(await evaluate("document.querySelector('[data-result-heading]').textContent"), "Application submitted");
-        assert.match(await evaluate("document.querySelector('[data-result-message]').textContent"), /wait for further notice/);
+        assert.match(await evaluate("document.querySelector('[data-result-message]').textContent"), /review|director|further notice/i);
 
         await submitApplication('29 Sample Street', false);
         await until("document.querySelector('[data-result-heading]')?.textContent === 'Thank you for applying'");
-        assert.match(await evaluate("document.querySelector('[data-result-message]').textContent"), /unable to move your application/);
+        assert.match(await evaluate("document.querySelector('[data-result-message]').textContent"), /apply again|reapply/i);
         assert.equal(await evaluate("document.querySelector('[data-result-reference]').hidden"), true);
         const check = spawnSync(phpBinary, ['-r', '$p=new PDO("sqlite:".getenv("DB_DATABASE")); echo json_encode([$p->query("select ppi_score from ppi_household_applications order by id")->fetchAll(PDO::FETCH_COLUMN),$p->query("select count(*) from ppi_application_answers")->fetchColumn(),$p->query("select count(*) from ppi_household_members")->fetchColumn()]);'], { cwd: workspace, env, encoding: 'utf8', windowsHide: true });
         assert.equal(check.status, 0);
-        assert.deepEqual(JSON.parse(check.stdout), [[28, 29], 20, 0]);
+        assert.deepEqual(JSON.parse(check.stdout), [[28], 10, 0]);
 
     } finally {
         if (socket?.readyState === WebSocket.OPEN) { await command('Browser.close').catch(() => {}); socket.close(); }

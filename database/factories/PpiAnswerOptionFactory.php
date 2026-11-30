@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nagbibigay ng test options at weights para masukat ang scoring nang controlled ang inputs.
+ */
+
 namespace Database\Factories;
 
 use App\Models\PpiAnswerOption;

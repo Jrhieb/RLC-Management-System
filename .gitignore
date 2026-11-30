@@ -40,6 +40,7 @@ yarn-error.log
 /opencode.jsonc
 /.codex
 /storage/backups
+/storage/local-tools
 /*.vsix
 /*.bak
 

@@ -3,6 +3,7 @@
     auto_https off
 }
 
+# Public files ang direktang sine-serve. Ang dynamic requests ay dumadaan sa Laravel front controller.
 :{$PORT:10000} {
     root * /app/public
     encode zstd gzip

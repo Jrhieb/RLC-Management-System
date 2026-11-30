@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Inihihiwalay ang status ng Director notification ayon sa recipient para may sariling read state ang bawat recipient.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

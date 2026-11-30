@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class AssistanceReleaseIntegrityTest extends TestCase
 {
+    // Iisang release lang ang dapat manatili kapag ni-retry ang parehong request token, kahit may database race.
+
     use RefreshDatabase;
 
     private User $actor;

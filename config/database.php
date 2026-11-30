@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Binabasa ang connection settings mula sa environment para gumana ang parehong queries sa local testing at sa hosted database.
+ */
+
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 

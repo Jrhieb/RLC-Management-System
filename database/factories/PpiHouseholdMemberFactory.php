@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng synthetic household member na naka-link sa application para ma-test ang roster.
+ */
+
 namespace Database\Factories;
 
 use App\Models\PpiHouseholdApplication;

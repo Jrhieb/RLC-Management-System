@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { delay, registrationBrowser } from "./support/registration-browser.mjs";
 
+// Intercepted requests ang gamit para ma-observe ang bawat dialog state nang predictable habang nagna-navigate sa registration.
 const binary = process.env.REGISTRATION_UI_BROWSER;
 const fixtures = process.env.REGISTRATION_UI_FIXTURES;
 const confirmation = "If this email is available, a verification email has been queued. Check your inbox shortly.";

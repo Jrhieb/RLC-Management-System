@@ -22,6 +22,8 @@ use Tests\TestCase;
 
 class RegistrationPresentationTest extends TestCase
 {
+    // Kasama sa checks ang rendered registration states dahil doon nagiging actionable sa user ang bawat server response.
+
     protected function setUp(): void
     {
         parent::setUp();

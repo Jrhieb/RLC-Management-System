@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NfcRegistration, mountNfcRegistration } from '../../resources/js/nfc-registration.js';
+import { NfcRegistration, mountNfcRegistration } from '../../Frontend/js/nfc-registration.js';
 
+// Synthetic card input ang gamit para ma-check ang capture lifecycle kahit walang physical scanner.
 const uid = '0027947780';
 const oldUid = '04A1B2C3';
 const config = { url: '/beneficiaries/1/nfc', token: 'test-token', nfcUid: null };

@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class DirectorAccountReviewTest extends TestCase
 {
+    // Ang review decision ang state transition, kaya kasama sa checks ang reviewer at persisted decision metadata.
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -215,9 +217,9 @@ class DirectorAccountReviewTest extends TestCase
     public function test_director_navigation_is_visible_only_to_verified_directors(): void
     {
         $this->director();
-        $this->get(route('beneficiaries.index'))->assertOk()->assertSee('Account Requests')->assertSee(route('account-requests.index'));
+        $this->get(route('beneficiaries.index'))->assertOk()->assertSee('aria-label="Caseworkers"', false)->assertSee(route('account-requests.index'));
         $this->actingAs(User::factory()->create());
-        $this->get(route('beneficiaries.index'))->assertOk()->assertDontSee('Account Requests')->assertDontSee(route('account-requests.index'));
+        $this->get(route('beneficiaries.index'))->assertOk()->assertDontSee('aria-label="Caseworkers"', false)->assertDontSee(route('account-requests.index'));
     }
 
     public function test_review_post_requires_csrf_and_unknown_accounts_are_not_reviewable(): void

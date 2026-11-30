@@ -7,6 +7,7 @@ import test from "node:test";
 
 // All POSTs are intercepted and mocked. No registration, job, or mail can be
 // created. Never print page bodies, cookies, CSRF values, or request payloads.
+// Sinusunod ang registration sa browser para makita kung malinaw ang email status at available na actions.
 const binary = process.env.REGISTRATION_UI_BROWSER;
 const origin = new URL(process.env.REGISTRATION_UI_ORIGIN || "http://192.168.110.41:8000").origin;
 const workspace = fileURLToPath(new URL("../../", import.meta.url));

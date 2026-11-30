@@ -16,6 +16,19 @@ use Tests\TestCase;
 
 class PublicHomepageTest extends TestCase
 {
+    // May query checks sa public pages dahil expected na public content lang ang ma-render kahit may operational records.
+
+    public function test_frontend_directory_resolves_resources_and_public_views(): void
+    {
+        $this->assertSame(base_path('Backend'), app_path());
+        $this->assertSame(base_path('Frontend'), resource_path());
+        $this->assertSame(
+            realpath(resource_path('views/welcome.blade.php')),
+            realpath(view('welcome')->getPath()),
+        );
+        $this->assertDirectoryExists(resource_path('views/flux'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -305,22 +318,22 @@ class PublicHomepageTest extends TestCase
     public function test_homepage_assets_are_separate_from_existing_authentication_assets(): void
     {
         $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
-        $publicCss = $manifest['resources/css/public-home.css']['file'];
-        $publicJs = $manifest['resources/js/public-home.js']['file'];
-        $staffCss = $manifest['resources/css/app.css']['file'];
-        $staffJs = $manifest['resources/js/app.js']['file'];
+        $publicCss = $manifest['Frontend/css/public-home.css']['file'];
+        $publicJs = $manifest['Frontend/js/public-home.js']['file'];
+        $staffCss = $manifest['Frontend/css/app.css']['file'];
+        $staffJs = $manifest['Frontend/js/app.js']['file'];
 
         $this->get(route('home'))->assertOk()
             ->assertSee($publicCss, false)->assertSee($publicJs, false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false);
 
-        $this->get(route('login'))->assertOk()
+        $this->get(route('password.request'))->assertOk()
             ->assertSee($staffCss, false)->assertSee($staffJs, false)
             ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false)
             ->assertDontSee('data-public-home', false);
         $this->get(route('register'))->assertOk()
-            ->assertSee($manifest['resources/css/registration.css']['file'], false)
-            ->assertSee($manifest['resources/js/registration-ui.js']['file'], false)
+            ->assertSee($manifest['Frontend/css/registration.css']['file'], false)
+            ->assertSee($manifest['Frontend/js/registration-ui.js']['file'], false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false)
             ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false);
     }

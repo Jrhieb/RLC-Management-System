@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng contact history para maitala kung kailan kinausap ang applicant, ano ang naging resulta, at kailan ang follow-up.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

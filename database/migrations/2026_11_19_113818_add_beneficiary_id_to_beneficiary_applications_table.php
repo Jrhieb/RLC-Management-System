@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nag-uugnay sa application at beneficiary record para ma-trace ang resulta ng enrollment.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -26,6 +26,8 @@ use Tests\TestCase;
 
 class AccountApprovalAccessTest extends TestCase
 {
+    // Magkaibang checks ang email verification at approval, kaya may coverage kahit verified na ang pending account.
+
     use RefreshDatabase;
 
     protected function setUp(): void

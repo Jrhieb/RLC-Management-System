@@ -35,6 +35,8 @@ use Tests\TestCase;
 
 class RegistrationEmailReliabilityTest extends TestCase
 {
+    // Kasama ang transport uncertainty, rollback, at generic error responses dahil lahat may epekto sa ligtas na registration retry.
+
     private QueueManager $originalQueue;
 
     protected function setUp(): void

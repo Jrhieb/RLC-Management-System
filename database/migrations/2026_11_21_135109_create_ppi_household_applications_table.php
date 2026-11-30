@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Naglalagay ng magkakaugnay na tables para sa household application, roster, scored answers at status history.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

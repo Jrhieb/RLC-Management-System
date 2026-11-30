@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Idinadagdag ang verified phone state para alam ng system kung nakumpirma na ang contact number.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

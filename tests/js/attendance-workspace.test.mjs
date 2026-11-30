@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AttendanceScanQueue } from '../../resources/js/attendance-workspace.js';
+import { AttendanceScanQueue } from '../../Frontend/js/attendance-workspace.js';
 
+// Deferred responses ang nagbibigay ng control sa timing para makita kung kailan dapat huminto o magpatuloy ang scan queue.
 const activity = { id: 1, title: 'Selected activity' };
 const job = (value) => ({ activity, value, kind: 'uid' });
 

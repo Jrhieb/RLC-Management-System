@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AttendanceScanFeedback, AttendanceScanSound, createWorkspace } from '../../resources/js/attendance-workspace.js';
+import { AttendanceScanFeedback, AttendanceScanSound, createWorkspace } from '../../Frontend/js/attendance-workspace.js';
 
+// Fake clock at audio ang gamit para mapatunayan ang feedback timing kahit walang device o real sound output.
 class Clock {
     now = 0;
     next = 0;

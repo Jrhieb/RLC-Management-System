@@ -9,6 +9,7 @@ import test from "node:test";
 // Offline CDP checks with an existing Chromium browser; no browser dependencies.
 // Every page request is intercepted. Only the isolated PHP fixture and allowlisted
 // public build/image files can be read. The running Laravel app is never contacted.
+// Public fixtures ang gamit para ma-check ang navigation at page behavior sa isolated browser.
 const binary = process.env.HOMEPAGE_UI_BROWSER;
 const fixtureDirectory = process.env.HOMEPAGE_UI_FIXTURES;
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
@@ -171,6 +172,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 assert.equal(layout.heroVisible, "1");
                 assert.equal(layout.columns, width <= 700 ? 1 : 3);
             }
+            const header = "document.querySelector('[data-public-header]')";
+            assert.equal(await evaluate(`getComputedStyle(${header}).backdropFilter`), "blur(8px)");
+            await evaluate("window.scrollTo({ top: 240, behavior: 'instant' })");
+            await until(`getComputedStyle(${header}).backdropFilter === 'blur(20px)'`);
+            assert.equal(await evaluate(`${header}.getBoundingClientRect().top`), 12);
+            await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
             await viewport(1440);
             await screenshot("desktop");
             await viewport(768, 1024);
@@ -302,7 +309,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         const focusTarget = width === 390 && index === 0
                             ? "document.querySelector('[data-menu-toggle]')"
                             : `[...document.querySelectorAll('a')].filter(link => new URL(link.href).pathname === '/login' && !link.closest('dialog'))[${index}]`;
-                        await until(`document.activeElement === ${focusTarget}`);
+                        try {
+                            await until(`document.activeElement === ${focusTarget}`);
+                        } catch (error) {
+                            const focused = await evaluate("document.activeElement.outerHTML");
+                            throw new Error(`Login focus at ${width}px on ${pathname}: ${focused}`, { cause: error });
+                        }
                     }
                 }
             }
@@ -589,6 +601,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 guardian_name: 'Sample Guardian', guardian_relationship: 'Parent', contact_number: '09171234567',
                 barangay: 'Sample Barangay', city_municipality: 'Sample City', complete_address: '123 Sample Street' };
             for (const [name, value] of Object.entries(details)) form.elements.namedItem(name).value = value;
+            form.querySelector('[name=contact_preference][value=phone]').checked = true;
             form.querySelector('[name=child_sex][value=female]').checked = true;
             form.querySelector('[data-ppi-step="0"] [data-ppi-next]').click();
         })()`);
@@ -676,7 +689,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("document.readyState === 'complete' && !!document.getElementById('probe')");
             const snapshot = "JSON.stringify([document.body, document.getElementById('probe'), document.getElementById('public-navigation')].map(el => ({color: getComputedStyle(el).color, display: getComputedStyle(el).display, margin: getComputedStyle(el).margin, font: getComputedStyle(el).font, width: el.getBoundingClientRect().width, hidden: el.hidden})))";
             const before = await evaluate(snapshot);
-            await evaluate(`Promise.all([new Promise(resolve => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/build/${manifest['resources/css/public-home.css'].file}'; link.onload = resolve; document.head.append(link); }), new Promise(resolve => { const script = document.createElement('script'); script.type = 'module'; script.src = '/build/${manifest['resources/js/public-home.js'].file}'; script.onload = resolve; document.head.append(script); })]).then(() => true)`);
+            await evaluate(`Promise.all([new Promise(resolve => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/build/${manifest['Frontend/css/public-home.css'].file}'; link.onload = resolve; document.head.append(link); }), new Promise(resolve => { const script = document.createElement('script'); script.type = 'module'; script.src = '/build/${manifest['Frontend/js/public-home.js'].file}'; script.onload = resolve; document.head.append(script); })]).then(() => true)`);
             assert.equal(await evaluate(snapshot), before);
             assert.equal(await evaluate("document.body.hasAttribute('data-public-initialized')"), false);
         });

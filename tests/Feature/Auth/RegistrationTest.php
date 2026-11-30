@@ -31,6 +31,8 @@ use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
+    // Sinusundan ng cases ang public registration hanggang account creation para ma-check ang required verification steps.
+
     use RefreshDatabase;
 
     private const EMAIL = 'new-caseworker@example.test';
@@ -181,7 +183,7 @@ class RegistrationTest extends TestCase
         foreach ($registerRoutes as $route) {
             $this->assertStringStartsWith(RegistrationController::class.'@', $route->getActionName());
         }
-        $this->get(route('login'))->assertOk()->assertSee(route('register'));
+        $this->get(route('home'))->assertOk()->assertSee(route('register'));
     }
 
     public function test_request_queues_delivery_stores_only_hashes_and_never_creates_a_user(): void

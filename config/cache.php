@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Pinipili ang cache store na ginagamit sa temporary data at locks para pare-pareho ang coordination ng mga request.
+ */
+
 use Illuminate\Support\Str;
 
 return [

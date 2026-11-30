@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+{{-- Dito magkakasama ang staff navigation, shared assets, at main content slot. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" >
+    <head>
+        @include('partials.head')
+    </head>
+    <body class="rlc-shell rlcp-staff-brand min-h-screen bg-white dark:bg-zinc-800">
+        @php
+            $staff = auth()->user();
+            $hasStaffAccess = $staff->canAccessStaff();
+            $canReviewApplications = $staff->can('viewAny', \App\Models\BeneficiaryApplication::class);
+            $canViewRegistry = $staff->can('viewAny', \App\Models\Beneficiary::class);
+            $canViewActivities = $staff->can('viewAny', \App\Models\ProgramActivity::class);
+            $viewingAssistance = request()->routeIs('beneficiaries.assistance.*');
+
+            $navigationGroups = $hasStaffAccess ? [
+                __('Overview') => [
+                    [__('Dashboard'), 'home', 'dashboard', request()->routeIs('dashboard')],
+                ],
+                __('Beneficiary Management') => [
+                    ...($canReviewApplications || $staff->isEligibleCaseworker() ? [
+                        [__('Applications'), 'document-text', $canReviewApplications ? 'ppi-applications.index' : 'applications.assigned', request()->routeIs('applications.*', 'ppi-applications.*', 'intake-rounds.*')],
+                    ] : []),
+                    [__('Beneficiary Registry'), 'users', 'beneficiaries.index', request()->routeIs('beneficiaries.*') && ! $viewingAssistance],
+                    ...($staff->can('viewMyCaseload', \App\Models\Beneficiary::class) ? [
+                        [__('My Caseload'), 'user-group', 'my-caseload.index', request()->routeIs('my-caseload.*')],
+                    ] : []),
+                    ...($staff->can('reviewAccountRequests', \App\Models\User::class) ? [
+                        [__('Caseworkers'), 'user-group', 'account-requests.index', request()->routeIs('account-requests.*')],
+                    ] : []),
+                    ...($canReviewApplications ? [
+                        [__('Deployment Event'), 'clipboard-document-check', 'deployment-event', request()->routeIs('deployment-event')],
+                    ] : []),
+                ],
+                __('Program Operations') => [
+                    ...($canViewActivities ? [
+                        [__('Attendance'), 'calendar-days', 'attendance.index', request()->routeIs('attendance.*')],
+                        [__('Activities'), 'calendar', 'activities.index', request()->routeIs('activities.*')],
+                    ] : []),
+                    [__('Assistance'), 'heart', 'beneficiaries.index', $viewingAssistance],
+                    ...($canViewRegistry ? [
+                        [__('NFC Lookup'), 'magnifying-glass', 'nfc.index', request()->routeIs('nfc.*')],
+                    ] : []),
+                ],
+                __('Reports & Analytics') => $canViewRegistry && $canViewActivities ? [
+                    [__('Reports'), 'chart-bar', 'reports.index', request()->routeIs('reports.*')],
+                ] : [],
+            ] : [
+                __('Overview') => [
+                    [__('Account status'), 'user-circle', 'account.status', request()->routeIs('account.status')],
+                ],
+            ];
+        @endphp
+
+        <flux:sidebar sticky collapsible id="staff-sidebar"
+            class="rlc-sidebar border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
+            x-on:flux-sidebar-toggle.window="
+                if ($event.target.matches?.('[data-flux-sidebar-toggle]')) {
+                    requestAnimationFrame(() => {
+                        if ($el.matches('[data-flux-sidebar-on-mobile]:not([data-flux-sidebar-collapsed-mobile])')) {
+                            $el.querySelector('[data-flux-sidebar-item]')?.focus({ preventScroll: true });
+                        }
+                    });
+                }
+            "
+            x-on:keydown.escape.window="
+                if (!$event.defaultPrevented && $el.matches('[data-flux-sidebar-on-mobile]:not([data-flux-sidebar-collapsed-mobile])')) {
+                    $event.preventDefault();
+                    const trigger = document.querySelector('[data-flux-sidebar-toggle][aria-controls=staff-sidebar]');
+                    trigger?.click();
+                    trigger?.focus();
+                }
+            ">
+            <flux:sidebar.header>
+                <a class="rlc-brand" href="{{ route($hasStaffAccess ? 'dashboard' : 'account.status') }}" aria-label="{{ __('RLC Management System') }}" wire:navigate>
+                    <span class="rlc-brand-mark"><img src="{{ asset('images/branding/rlc-logo.png') }}" alt="" width="300" height="300"></span>
+                    <span class="rlc-brand-copy"><strong>{{ __('RLC Management System') }}</strong></span>
+                </a>
+                <flux:sidebar.collapse class="in-data-flux-sidebar-on-desktop:not-in-data-flux-sidebar-collapsed-desktop:-mr-2" tooltip="{{ __('Collapse or expand sidebar') }}" />
+            </flux:sidebar.header>
+
+            <flux:sidebar.nav aria-label="{{ __('Staff navigation') }}">
+                @foreach ($navigationGroups as $heading => $items)
+                    @continue($items === [])
+                    <div class="rlc-sidebar-section" role="group" aria-label="{{ $heading }}">
+                        <div class="rlc-sidebar-heading" aria-hidden="true">{{ $heading }}</div>
+                        @foreach ($items as [$label, $icon, $routeName, $current])
+                            <flux:sidebar.item :$icon :href="route($routeName)" :$current :aria-label="$label"
+                                :aria-current="$current ? 'page' : null" wire:navigate>
+                                {{ $label }}
+                            </flux:sidebar.item>
+                        @endforeach
+                    </div>
+                @endforeach
+            </flux:sidebar.nav>
+
+            <flux:spacer />
+
+            <flux:sidebar.nav class="rlc-sidebar-footer" aria-label="{{ __('System') }}">
+                <div class="rlc-sidebar-heading" aria-hidden="true">{{ __('System') }}</div>
+                <flux:sidebar.item icon="cog" :href="route($staff->requiresAccountReview() ? 'security.edit' : 'profile.edit')"
+                    :current="request()->routeIs('profile.*', 'security.*')" :aria-current="request()->routeIs('profile.*', 'security.*') ? 'page' : null"
+                    :aria-label="__('Settings and Privacy')" wire:navigate>
+                    {{ __('Settings and Privacy') }}
+                </flux:sidebar.item>
+                @if ($hasStaffAccess)
+                    <flux:sidebar.item icon="sun" :href="route('appearance.edit')" :current="request()->routeIs('appearance.*')"
+                        :aria-current="request()->routeIs('appearance.*') ? 'page' : null" :aria-label="__('Display and Accessibility')" wire:navigate>
+                        {{ __('Display and Accessibility') }}
+                    </flux:sidebar.item>
+                @endif
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <flux:sidebar.item icon="arrow-right-start-on-rectangle" type="submit" :aria-label="__('Logout')">
+                        {{ __('Logout') }}
+                    </flux:sidebar.item>
+                </form>
+            </flux:sidebar.nav>
+
+            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
+        </flux:sidebar>
+
+        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
+
+            @if (request()->routeIs('dashboard'))
+                <h1 class="rlc-dashboard-title">Dashboard</h1>
+            @endif
+            <flux:spacer />
+
+            @can('viewAny', \App\Models\Beneficiary::class)
+                <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
+            @endcan
+            @if (request()->routeIs('dashboard'))
+                <flux:radio.group x-data x-model="$flux.appearance" variant="segmented" size="sm" aria-label="Dashboard appearance">
+                    <flux:radio value="light" icon="sun" aria-label="Light theme" />
+                    <flux:radio value="dark" icon="moon" aria-label="Dark theme" />
+                </flux:radio.group>
+            @endif
+
+            <x-rlcp-notifications />
+
+            <flux:dropdown position="bottom" align="end" :class="request()->routeIs('dashboard') ? '' : 'lg:hidden'">
+                <flux:profile
+                    :initials="auth()->user()->initials()"
+                    icon-trailing="chevron-down"
+                />
+
+                <flux:menu>
+                    <flux:menu.radio.group>
+                        <div class="p-0 text-sm font-normal">
+                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                                <flux:avatar
+                                    :name="auth()->user()->name"
+                                    :initials="auth()->user()->initials()"
+                                />
+
+                                <div class="grid flex-1 text-start text-sm leading-tight">
+                                    <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
+                                    <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                                </div>
+                            </div>
+                        </div>
+                    </flux:menu.radio.group>
+
+                    <flux:menu.separator />
+
+                    <flux:menu.radio.group>
+                        <flux:menu.item :href="route(auth()->user()->requiresAccountReview() ? 'security.edit' : 'profile.edit')" icon="cog" wire:navigate>
+                            {{ __('Settings') }}
+                        </flux:menu.item>
+                    </flux:menu.radio.group>
+
+                    <flux:menu.separator />
+
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <flux:menu.item
+                            as="button"
+                            type="submit"
+                            icon="arrow-right-start-on-rectangle"
+                            class="w-full cursor-pointer"
+                            data-test="logout-button"
+                        >
+                            {{ __('Log out') }}
+                        </flux:menu.item>
+                    </form>
+                </flux:menu>
+            </flux:dropdown>
+        </flux:header>
+
+        {{ $slot }}
+
+        @persist('toast')
+            <flux:toast.group>
+                <flux:toast />
+            </flux:toast.group>
+        @endpersist
+
+        @fluxScripts
+    </body>
+</html>

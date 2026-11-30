@@ -17,11 +17,11 @@ gold text on light backgrounds.
 
 | File or directory | Change and purpose |
 | --- | --- |
-| `resources/views/welcome.blade.php` | Replaces Laravel starter content with the public homepage. Only static public copy; no model queries or contact form. |
-| `resources/views/components/public/brand.blade.php` | Header/footer identity using the supplied emblem. |
-| `resources/views/components/public/icon.blade.php` | Small decorative interface icons, separate from the emblem artwork. |
-| `resources/css/public-home.css` | Homepage styling, responsive layouts, focus states, and reduced-motion rules. Selectors use `.rlcp-public` or `.rlcp-public-document`. |
-| `resources/js/public-home.js` | Scoped progressive enhancement for navigation and About tabs; no fetches or polling. |
+| `Frontend/views/welcome.blade.php` | Replaces Laravel starter content with the public homepage. Only static public copy; no model queries or contact form. |
+| `Frontend/views/components/public/brand.blade.php` | Header/footer identity using the supplied emblem. |
+| `Frontend/views/components/public/icon.blade.php` | Small decorative interface icons, separate from the emblem artwork. |
+| `Frontend/css/public-home.css` | Homepage styling, responsive layouts, focus states, and reduced-motion rules. Selectors use `.rlcp-public` or `.rlcp-public-document`. |
+| `Frontend/js/public-home.js` | Scoped progressive enhancement for navigation and About tabs; no fetches or polling. |
 | `vite.config.js` | Adds two public entry points alongside existing staff entry points. |
 | `public/images/branding/rlc-logo.png` | Unmodified copy of the supplied PNG. |
 | `public/images/homepage/placeholders/` | Seven small, local SVG placeholders serving eleven image positions. |
@@ -31,10 +31,10 @@ gold text on light backgrounds.
 | `tests/browser/public-homepage.test.mjs` | Existing Chromium/CDP approach; serves only isolated test markup and public assets through request interception. |
 | `docs/qa/public-homepage/` | Desktop, tablet, and mobile captures plus machine-readable browser results. |
 
-The logo source is `C:\rlcsystem\app\RLC logo.png`, confirmed as a real PNG by its
+The logo source is `Public_Assets/reference/RLC logo.png`, confirmed as a real PNG by its
 `89 50 4E 47 0D 0A 1A 0A` signature. It is 300 × 300 pixels, 32-bit RGBA, with
 transparent corner pixels. Visual inspection confirmed the RLCP circular emblem
-with the cross, red cloth, flame/dove, and Bible. The source remains in place.
+with the cross, red cloth, flame/dove, and Bible. The source is retained as a reference asset.
 Source and public copy have the identical SHA-256:
 
 ```text

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng synthetic accounts para masubukan ang staff flows gamit ang predictable account states.
+ */
+
 namespace Database\Factories;
 
 use App\Models\User;

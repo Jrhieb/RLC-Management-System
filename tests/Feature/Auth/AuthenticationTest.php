@@ -9,13 +9,17 @@ use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
+    // Ang login response ang contract na sinusukat kasama ang guest at authenticated session state.
+
     use RefreshDatabase;
 
-    public function test_login_screen_can_be_rendered(): void
+    public function test_login_redirects_to_the_staff_login_dialog(): void
     {
-        $response = $this->get(route('login'));
+        $this->get(route('login'))->assertRedirect(route('home').'#staff-login');
 
-        $response->assertOk();
+        $this->get(route('home'))->assertOk()
+            ->assertSee('id="staff-login-dialog"', false)
+            ->assertSee('action="'.route('login.store').'"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -43,13 +47,16 @@ class AuthenticationTest extends TestCase
             'password' => 'wrong-password',
         ]);
 
-        $response->assertRedirect(route('login'))
+        $response->assertRedirect(route('home').'#staff-login')
             ->assertSessionHasErrors(['email' => __('auth.failed')])
             ->assertSessionHasInput('email', $user->email)
             ->assertSessionMissing('_old_input.password');
 
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('login'))->assertOk()->assertSee(__('auth.failed'));
+            ->get(route('home'))->assertOk()
+            ->assertSee(__('auth.failed'))
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('value="'.$user->email.'"', false);
 
         $this->assertGuest();
     }

@@ -16,4 +16,5 @@ rlc-staging:true|rlc-staging-wtnr:true)
     ;;
 esac
 
+php artisan optimize --no-interaction
 exec frankenphp run --config /etc/frankenphp/Caddyfile

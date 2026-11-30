@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 class BeneficiaryApplicationTest extends TestCase
 {
+    // Sinusubaybayan ng suite ang paglipat ng application sa beneficiary workflow para mapanatili ang history at review context.
+
     use RefreshDatabase;
 
     public function test_director_enrolls_an_approved_application_through_the_beneficiary_form_once(): void

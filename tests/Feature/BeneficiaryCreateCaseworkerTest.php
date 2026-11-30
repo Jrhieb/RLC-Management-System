@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class BeneficiaryCreateCaseworkerTest extends TestCase
 {
+    // Sakop dito ang role boundary sa paglikha ng beneficiary at ang assignment state na kasama ng creation.
+
     use RefreshDatabase;
 
     protected function beforeRefreshingDatabase(): void

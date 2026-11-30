@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng synthetic PPI applications para masubukan ang staff review gamit ang controlled data.
+ */
+
 namespace Database\Factories;
 
 use App\Enums\PpiApplicationStatus;

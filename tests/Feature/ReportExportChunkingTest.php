@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class ReportExportChunkingTest extends TestCase
 {
+    // Sadyang may ties at nonmonotonic IDs ang fixtures para mahuli ang skipped o repeated rows sa pagitan ng export batches.
+
     use RefreshDatabase;
 
     private User $actor;

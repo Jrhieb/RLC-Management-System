@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nagbibigay ng test scorecard metadata para ma-test ang versioning at scorecard relationships.
+ */
+
 namespace Database\Factories;
 
 use App\Models\PpiScorecard;

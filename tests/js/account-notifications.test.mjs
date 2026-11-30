@@ -1,7 +1,8 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { accountNotificationBell } from "../../resources/js/account-notifications.js";
+import { accountNotificationBell } from "../../Frontend/js/account-notifications.js";
 
+// Controlled ang timers at responses para ma-reproduce ang polling at read-state races sa parehong order.
 const cleanup = [];
 afterEach(() => cleanup.splice(0).forEach((bell) => bell.destroy()));
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -84,6 +85,16 @@ test("unread count loads and refreshes while visible even with the dropdown clos
     h.tick();
     await settle();
     assert.equal(h.calls.at(-1).url, "/account/notifications/unread-count");
+});
+
+test("unread badge caps its display while the accessible label keeps the exact count", async () => {
+    const { bell } = harness({
+        request: async () => response({ unread_count: 147 }),
+    });
+    assert.equal(bell.unreadLabel, "Notifications, 0 unread");
+    await bell.loadCount();
+    assert.equal(bell.unreadBadge, "99+");
+    assert.equal(bell.unreadLabel, "Notifications, 147 unread");
 });
 
 test("hidden pages do not poll and repeated visibility changes keep only one timer", async () => {

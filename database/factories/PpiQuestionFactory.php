@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nagbibigay ng test question na naka-link sa scorecard para masubukan ang question order at scoring setup.
+ */
+
 namespace Database\Factories;
 
 use App\Models\PpiQuestion;
