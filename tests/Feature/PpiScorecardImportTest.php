@@ -28,6 +28,22 @@ class PpiScorecardImportTest extends TestCase
         ], $scorecard->questions->map(fn ($question): array => $question->options->pluck('points')->all())->all());
     }
 
+    public function test_staging_setup_reuses_and_activates_the_existing_official_scorecard(): void
+    {
+        $file = database_path('seeders/philippines-ppi-2018.json');
+        $this->artisan('ppi:import-scorecard', ['file' => $file])->assertSuccessful();
+        $id = PpiScorecard::query()->sole()->id;
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->artisan('ppi:import-scorecard', [
+                'file' => $file, '--activate' => true, '--reuse-existing' => true,
+            ])->assertSuccessful();
+        }
+
+        $this->assertDatabaseCount('ppi_scorecards', 1);
+        $this->assertDatabaseHas('ppi_scorecards', ['id' => $id, 'is_active' => true]);
+    }
+
     public function test_imports_the_fictional_fixture_and_activates_it(): void
     {
         $this->artisan('ppi:import-scorecard', [

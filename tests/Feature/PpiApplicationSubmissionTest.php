@@ -58,6 +58,9 @@ class PpiApplicationSubmissionTest extends TestCase
         config(['ppi.intake.render_service' => 'rlc-management-system']);
         $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'), $payload)->assertForbidden();
+
+        config(['ppi.intake.render_service' => 'rlc-staging-wtnr']);
+        $this->get(route('program-application'))->assertOk()->assertSee('Staging applications are open');
     }
 
     public function test_application_page_shows_a_four_step_preview_without_opening_intake(): void

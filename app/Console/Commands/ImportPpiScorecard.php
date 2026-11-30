@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\PpiScorecard;
+use App\Services\PpiScorecardResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -16,7 +17,7 @@ use Throwable;
  *
  * Para saan: official scorecard lang ang gagamitin ng intake at scoring.
  */
-#[Signature('ppi:import-scorecard {file : Path to the official PPI scorecard JSON file} {--activate : Make this scorecard the active one}')]
+#[Signature('ppi:import-scorecard {file : Path to the official PPI scorecard JSON file} {--activate : Make this scorecard the active one} {--reuse-existing : Reuse a valid scorecard with the same name and version}')]
 #[Description('Import an official PPI scorecard (ten questions and weighted options) from JSON')]
 class ImportPpiScorecard extends Command
 {
@@ -72,6 +73,24 @@ class ImportPpiScorecard extends Command
 
         try {
             $scorecard = DB::transaction(function () use ($data): PpiScorecard {
+                if ($this->option('reuse-existing')) {
+                    $existing = PpiScorecard::query()->where('name', $data['name'])
+                        ->where('version', $data['version'])->with('questions.options')->lockForUpdate()->first();
+
+                    if ($existing !== null) {
+                        if (! app(PpiScorecardResolver::class)->readyScorecard($existing)) {
+                            throw new \RuntimeException('The existing scorecard is incomplete or has the wrong version.');
+                        }
+
+                        if ($this->option('activate') && ! $existing->is_active) {
+                            PpiScorecard::query()->where('is_active', true)->update(['is_active' => false]);
+                            $existing->update(['is_active' => true]);
+                        }
+
+                        return $existing;
+                    }
+                }
+
                 if ($this->option('activate')) {
                     PpiScorecard::query()->update(['is_active' => false]);
                 }

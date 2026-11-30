@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-if [ "${RENDER_SERVICE_NAME:-}" = 'rlc-staging' ] && [ "${PPI_STAGING_MIGRATE:-}" = 'true' ]; then
+case "${RENDER_SERVICE_NAME:-}:${PPI_STAGING_MIGRATE:-}" in
+rlc-staging:true|rlc-staging-wtnr:true)
     printf '%s\n' 'Applying PPI schema migrations to the configured staging database.'
     php artisan migrate --force --no-interaction --isolated=75 \
         --path=database/migrations/2026_11_21_135051_create_ppi_scorecards_table.php \
@@ -11,6 +12,8 @@ if [ "${RENDER_SERVICE_NAME:-}" = 'rlc-staging' ] && [ "${PPI_STAGING_MIGRATE:-}
         --path=database/migrations/2026_11_23_050504_add_ppi_selection_to_beneficiary_applications.php \
         --path=database/migrations/2026_11_23_050636_add_child_screening_limits.php \
         --path=database/migrations/2026_11_23_050742_create_ppi_guardian_notices_table.php
-fi
+    php artisan ppi:import-scorecard database/seeders/philippines-ppi-2018.json --activate --reuse-existing --no-interaction
+    ;;
+esac
 
 exec frankenphp run --config /etc/frankenphp/Caddyfile
