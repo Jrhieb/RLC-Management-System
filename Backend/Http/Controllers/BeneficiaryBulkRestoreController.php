@@ -7,7 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
+use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -48,17 +48,11 @@ class BeneficiaryBulkRestoreController extends Controller
             $count.' '.($count === 1 ? 'beneficiary restored.' : 'beneficiaries restored.'));
     }
 
-    public function photo(int $beneficiary): StreamedResponse
+    public function photo(int $beneficiary, BeneficiaryProfilePhoto $profilePhoto): StreamedResponse
     {
         Gate::authorize('viewArchived', Beneficiary::class);
         $record = Beneficiary::onlyTrashed()->findOrFail($beneficiary);
         Gate::authorize('restore', $record);
-        $disk = Storage::disk('local');
-        abort_unless($record->photo_path && $disk->exists($record->photo_path), 404);
-
-        return $disk->response($record->photo_path, null, [
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $profilePhoto->response($record);
     }
 }

@@ -8,6 +8,7 @@ use App\Policies\BeneficiaryPolicy;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -39,6 +40,35 @@ class BeneficiaryRegistryTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+    }
+
+    public function test_replacement_photo_survives_logout_and_edits_without_a_photo(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $record = $this->record();
+        $update = route('beneficiaries.update', $record);
+        $photoUrl = route('beneficiaries.photo', $record);
+        $fields = [
+            'beneficiary_id' => $record->beneficiary_id,
+            'full_name' => $record->full_name,
+            'registered_at' => '2026-10-07',
+        ];
+
+        $first = UploadedFile::fake()->image('profile.png', 20, 20);
+        $this->actingAs($user)->put($update, $fields + ['photo' => $first])->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($first->get());
+
+        $this->post(route('logout'))->assertRedirect();
+        $this->assertGuest();
+        $this->get($photoUrl)->assertRedirect();
+
+        $this->actingAs($user)->put($update, $fields)->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($first->get());
+
+        $second = UploadedFile::fake()->image('replacement.png', 30, 30);
+        $this->put($update, $fields + ['photo' => $second])->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($second->get());
+        $this->assertDatabaseCount('beneficiary_profile_photos', 1);
     }
 
     public function test_registry_renders_real_records_columns_protected_photos_and_existing_actions(): void

@@ -39,8 +39,8 @@ use App\Http\Middleware\EnsureStaffAccess;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\User;
+use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 
 // Puwedeng buksan ng guest ang public site. May hiwalay na throttle at readiness check sa application submission.
 Route::view('/', 'welcome')->name('home');
@@ -246,16 +246,6 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
 require __DIR__.'/settings.php';
 
-Route::get('/beneficiaries/{beneficiary}/photo', function (Beneficiary $beneficiary) {
-    $disk = Storage::disk('local');
-
-    abort_unless(
-        $beneficiary->photo_path && $disk->exists($beneficiary->photo_path),
-        404
-    );
-
-    return $disk->response($beneficiary->photo_path, null, [
-        'Cache-Control' => 'private, no-store',
-        'X-Content-Type-Options' => 'nosniff',
-    ]);
+Route::get('/beneficiaries/{beneficiary}/photo', function (Beneficiary $beneficiary, BeneficiaryProfilePhoto $profilePhoto) {
+    return $profilePhoto->response($beneficiary);
 })->middleware(['auth', 'verified', EnsureStaffAccess::class])->can('view', 'beneficiary')->name('beneficiaries.photo');

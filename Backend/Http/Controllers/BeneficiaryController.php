@@ -9,6 +9,7 @@ use App\Models\BeneficiaryApplication;
 use App\Models\User;
 use App\Services\AccountNotificationService;
 use App\Services\ApplicationEmailService;
+use App\Services\BeneficiaryProfilePhoto;
 use App\Support\NfcCardUid;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -271,7 +272,7 @@ class BeneficiaryController extends Controller
         return view('beneficiaries.edit', ['beneficiary' => $beneficiary, 'registryReturn' => $this->registryReturn($request)]);
     }
 
-    public function update(Request $request, Beneficiary $beneficiary): RedirectResponse
+    public function update(Request $request, Beneficiary $beneficiary, BeneficiaryProfilePhoto $profilePhoto): RedirectResponse
     {
         Gate::authorize('update', $beneficiary);
 
@@ -298,39 +299,10 @@ class BeneficiaryController extends Controller
 
         unset($validated['photo']);
 
-        $oldPhotoPath = $beneficiary->photo_path;
-        $newPhotoPath = null;
-
         if ($request->hasFile('photo')) {
-            $newPhotoPath = $request->file('photo')
-                ->store('beneficiary-photos', 'local');
-
-            if (! $newPhotoPath) {
-                throw ValidationException::withMessages([
-                    'photo' => 'Photo could not be saved. Please try again.',
-                ]);
-            }
-
-            $validated['photo_path'] = $newPhotoPath;
-        }
-
-        try {
+            $profilePhoto->replace($beneficiary, $request->file('photo'), $validated);
+        } else {
             $beneficiary->update($validated);
-        } catch (\Throwable $exception) {
-            if ($newPhotoPath) {
-                Storage::disk('local')->delete($newPhotoPath);
-            }
-
-            throw $exception;
-        }
-
-        // Remove the previous photo only after the record is updated.
-        if ($newPhotoPath && $oldPhotoPath && $oldPhotoPath !== $newPhotoPath) {
-            try {
-                Storage::disk('local')->delete($oldPhotoPath);
-            } catch (\Throwable $exception) {
-                report($exception);
-            }
         }
 
         return redirect()
