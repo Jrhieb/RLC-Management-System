@@ -14,6 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * Ang household application ng PPI — main record ng screening at review.
+ *
+ * Para saan: dito naka-link ang members, answers, status history, at guardian notices.
+ * Paano: may reference at submission key para safe ang retries at duplicate checks.
+ *
  * @property int $id
  * @property string $reference
  * @property string $submission_key
@@ -88,6 +93,12 @@ class PpiHouseholdApplication extends Model
         ];
     }
 
+    /** @return HasMany<PpiGuardianNotice, $this> */
+    public function guardianNotices(): HasMany
+    {
+        return $this->hasMany(PpiGuardianNotice::class)->latest('id');
+    }
+
     /** @return BelongsTo<PpiScorecard, $this> */
     public function scorecard(): BelongsTo
     {
@@ -143,5 +154,24 @@ class PpiHouseholdApplication extends Model
             ->orderBy('ppi_score')
             ->orderBy('submitted_at')
             ->orderBy('id');
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeReadyToShortlist(Builder $query): Builder
+    {
+        return $query->whereIn('status', [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete])
+            ->whereNotNull('ppi_score')
+            ->where(fn (Builder $candidates) => $candidates->whereNull('beneficiary_application_id')
+                ->orWhereHas('beneficiaryApplication', fn (Builder $application) => $application
+                    ->whereNull('ppi_intake_round_id')
+                    ->whereIn('status', ['under_review', 'for_assessment', 'needs_information', 'for_decision'])));
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeNeedsAssignment(Builder $query): Builder
+    {
+        return $query->whereIn('status', [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview])
+            ->whereHas('beneficiaryApplication', fn (Builder $application) => $application
+                ->whereNotNull('ppi_intake_round_id')->whereNull('assigned_caseworker_id'));
     }
 }

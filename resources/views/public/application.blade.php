@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{{-- Dito nagsisimula ang public intake at ipinapasa ng markup ang step at field hooks sa browser script. --}}
 <html lang="en" class="rlcp-public-document">
 <head>
     <meta charset="utf-8">
@@ -17,14 +18,16 @@
         <div class="ppi-hero">
             <div class="public-container">
                 <h1>Apply for the <span>Beneficiary Program</span></h1>
-                <p>Complete the household information and assessment form. No account is required.</p>
+                <p>{{ $stagingIntake ? 'Live testing requires an approved staging staff account.' : 'Complete the household information and assessment form. No account is required.' }}</p>
             </div>
         </div>
         <div class="ppi-layout public-container">
             <section class="ppi-card" aria-label="Beneficiary program application">
-                @unless ($intakeOpen)
+                @if ($intakeOpen && $stagingIntake)
+                    <p class="ppi-preview"><strong>Staging applications are open.</strong> Use sample household details and an approved test email address.</p>
+                @elseif (! $intakeOpen)
                     <p class="ppi-preview"><strong>Sample preview.</strong> Applications are not open. Use sample details. Nothing is sent, saved, or emailed.</p>
-                @endunless
+                @endif
                 <form method="{{ $intakeOpen ? 'post' : 'dialog' }}" @if ($intakeOpen) action="{{ route('ppi-applications.store', absolute: false) }}" @endif autocomplete="{{ $intakeOpen ? 'on' : 'off' }}" data-ppi-application>
                     @if ($intakeOpen)
                         @csrf
@@ -54,6 +57,7 @@
                                         ['guardian_name', 'Parent / Guardian Name', 'text', 150, true, 'Enter full name'],
                                         ['guardian_relationship', 'Relationship to Child', 'select', 0, true, 'Choose relationship', ['Parent', 'Guardian', 'Other']],
                                         ['contact_number', 'Contact Number', 'tel', 32, true, 'Enter mobile number'],
+                                        ['contact_preference', 'How should we contact you?', 'radio', null, true, '', $contactPreferences],
                                         ['email', 'Email Address', 'email', 255, false, 'Enter email address'],
                                     ]],
                                     'Address' => ['pin', [
@@ -174,6 +178,7 @@
                     <section class="ppi-result" aria-live="polite" data-ppi-result hidden>
                         <h2 tabindex="-1" data-result-heading></h2>
                         <p data-result-message></p>
+                        @if (config('ppi.office_contact'))<p>RLCP office: {{ config('ppi.office_contact') }}</p>@endif
                         <p class="ppi-reference" data-result-reference hidden></p>
                         <a class="ppi-secondary" href="{{ route('program-application') }}">{{ $intakeOpen ? 'Back to application page' : 'Try the preview again' }}</a>
                     </section>

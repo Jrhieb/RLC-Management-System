@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Ang sagot ng isang household sa isang PPI question.
+ *
+ * Para saan: dito naka-pin ang chosen option at points, para reproducible ang score.
+ *
  * @property int $id
  * @property int $ppi_household_application_id
  * @property int $ppi_question_id

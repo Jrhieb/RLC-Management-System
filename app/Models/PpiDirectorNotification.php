@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Ang notification record para sa Director kapag may bagong PPI activity.
+ *
+ * Para saan: dito naka-track kung nabasa na, para hindi ma-miss ang pending review.
+ *
  * @property int $id
  * @property int $ppi_household_application_id
  * @property int $recipient_id

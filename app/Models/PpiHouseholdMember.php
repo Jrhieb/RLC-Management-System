@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Isang tao sa loob ng PPI household application.
+ *
+ * Para saan: household composition at income info na kailangan sa screening.
+ *
  * @property int $id
  * @property int $ppi_household_application_id
  * @property string $name

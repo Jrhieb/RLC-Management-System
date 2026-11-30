@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class PpiScorecardImportTest extends TestCase
 {
+    // Kailangang buo at valid ang scorecard bago ma-import para iwas partial questionnaire sa intake.
+
     use RefreshDatabase;
 
     public function test_imports_the_verified_may_2018_philippines_scorecard(): void

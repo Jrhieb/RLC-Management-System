@@ -17,7 +17,48 @@ use Tests\TestCase;
 
 class PpiApplicationSubmissionTest extends TestCase
 {
+    // Sensitive ang points at application data, kaya sabay na chine-check ang intake prerequisites, public output, at persisted score.
+
     use RefreshDatabase;
+
+    public function test_staging_intake_requires_staff_access_and_an_approved_email(): void
+    {
+        $this->enableIntake();
+        config([
+            'ppi.intake.render_service' => 'rlc-staging',
+            'ppi.intake.staging_recipients' => [' approved@example.test '],
+            'services.brevo.sms_enabled' => true,
+        ]);
+        $scorecard = PpiTestScorecard::create();
+
+        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->postJson(route('ppi-applications.store'))->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $submissionKey = $this->get(route('program-application'))->assertOk()
+            ->assertSee('Staging applications are open')
+            ->assertDontSee('value="sms"', false)
+            ->assertDontSee('value="phone"', false)
+            ->viewData('submissionKey');
+
+        $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
+            'submission_key' => $submissionKey,
+            'contact_preference' => 'email',
+            'email' => 'outside@example.test',
+        ]);
+        $this->postJson(route('ppi-applications.store'), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseCount('ppi_household_applications', 0);
+
+        Mail::fake();
+        $payload['email'] = 'Approved@example.test';
+        $this->postJson(route('ppi-applications.store'), $payload)->assertCreated();
+        $this->assertDatabaseCount('ppi_household_applications', 1);
+
+        config(['ppi.intake.render_service' => 'rlc-management-system']);
+        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->postJson(route('ppi-applications.store'), $payload)->assertForbidden();
+    }
 
     public function test_application_page_shows_a_four_step_preview_without_opening_intake(): void
     {
@@ -33,13 +74,14 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->assertDatabaseCount('ppi_household_applications', 0);
     }
 
-    public function test_live_form_uses_the_session_key_and_requires_both_notification_channels(): void
+    public function test_live_form_offers_only_configured_channels_and_always_offers_phone_follow_up(): void
     {
         $this->enableIntake();
         PpiTestScorecard::create();
         config(['services.brevo.sms_enabled' => false]);
-        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
-        $this->postJson(route('ppi-applications.store'), [])->assertStatus(503);
+        $this->get(route('program-application'))->assertOk()->assertDontSee('Sample preview')
+            ->assertSee('Phone follow-up')->assertDontSee('value="sms"', false);
+        $this->postJson(route('ppi-applications.store'), ['contact_preference' => 'sms'])->assertUnprocessable()->assertJsonValidationErrors('contact_preference');
 
         config(['services.brevo.sms_enabled' => true]);
         $firstForm = $this->get(route('program-application'))->assertOk()
@@ -51,16 +93,17 @@ class PpiApplicationSubmissionTest extends TestCase
         $otherForm = $this->get(route('program-application'))->assertOk()->viewData('submissionKey');
 
         $this->assertNotSame($firstForm, $otherForm);
-        $this->assertSame([$firstForm, $otherForm], session('ppi_opened_forms'));
+        $this->assertContains($firstForm, session('ppi_opened_forms'));
+        $this->assertContains($otherForm, session('ppi_opened_forms'));
     }
 
     public function test_phone_only_results_use_sms_once_and_delivery_failure_preserves_the_application(): void
     {
         $this->enableIntake();
         Http::preventStrayRequests();
-        Http::fake(['https://api.brevo.com/v3/transactionalSMS/send' => Http::response([], 503)]);
+        Http::fake(['https://api.brevo.com/v3/transactionalSMS/send' => Http::response([], 422)]);
         $scorecard = PpiTestScorecard::create();
-        $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), ['email' => null]);
+        $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), ['email' => null, 'contact_preference' => 'sms']);
 
         $first = $this->withSession(['ppi_submission_key' => $payload['submission_key']])
             ->postJson(route('ppi-applications.store'), $payload)->assertCreated()->json('reference');
@@ -70,7 +113,7 @@ class PpiApplicationSubmissionTest extends TestCase
         Http::assertSent(fn ($request): bool => $request['recipient'] === '+639171234567'
             && str_contains($request['content'], $first)
             && ! str_contains($request['content'], 'score'));
-        $this->assertDatabaseHas('ppi_household_applications', ['reference' => $first, 'guardian_delivery_status' => 'failed']);
+        $this->assertDatabaseHas('ppi_guardian_notices', ['channel' => 'sms', 'kind' => 'receipt', 'status' => 'failed']);
         Mail::assertNothingOutgoing();
     }
 
@@ -86,6 +129,7 @@ class PpiApplicationSubmissionTest extends TestCase
             $answers = array_replace($zero, array_slice($positive, 0, 6), [$lastAnswer => $positive[$lastAnswer]]);
             $payload = PpiTestScorecard::payload($answers, [
                 'complete_address' => $score.' Test Street',
+                'child_first_name' => 'Child '.$score,
                 'household_members' => [['name' => 'Sample member', 'monthly_income' => null]],
             ]);
 
@@ -98,21 +142,26 @@ class PpiApplicationSubmissionTest extends TestCase
             if ($score === 28) {
                 $this->assertNotEmpty($response->json('reference'));
             } else {
-                $response->assertJsonMissingPath('reference')->assertJsonPath(
-                    'message',
-                    'Thank you for taking the time to apply to RLCP. After our initial review, we’re unable to move your application to the next stage of the program.',
-                );
+                $response->assertJsonMissingPath('reference')
+                    ->assertJsonPath('reapply_on', now()->addDays(30)->toDateString());
+                $this->postJson(route('ppi-applications.store'), $payload)->assertOk()
+                    ->assertExactJson($response->json());
+                $payload['answers'] = $zero;
+                $payload['child_first_name'] = 'Changed after submission';
+                $this->postJson(route('ppi-applications.store'), $payload)->assertOk()
+                    ->assertExactJson($response->json());
             }
         }
 
         $this->assertDatabaseHas('ppi_household_applications', ['ppi_score' => 28, 'status' => 'submitted']);
-        $this->assertDatabaseHas('ppi_household_applications', ['ppi_score' => 29, 'status' => 'did_not_pass_screening']);
+        $this->assertDatabaseCount('ppi_household_applications', 1);
+        $this->assertDatabaseCount('ppi_application_answers', 10);
+        $this->assertDatabaseCount('ppi_household_members', 1);
+        $this->assertDatabaseCount('ppi_application_status_events', 1);
+        $this->assertDatabaseCount('ppi_screening_cooldowns', 1);
         $this->assertDatabaseHas('ppi_household_members', ['name' => 'Sample member', 'monthly_income' => null]);
-        Mail::assertSentCount(2);
-        Mail::assertSent(ApplicationNoticeMail::class, fn (ApplicationNoticeMail $mail): bool => $mail->reference === null
-            && str_contains($mail->applicantMessage, 'unable to move your application'));
         $this->actingAs($director)->getJson(route('dashboard.notifications'))->assertOk()
-            ->assertJsonCount(2, 'items')->assertJsonPath('items.0.title', 'New PPI application');
+            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.title', 'New PPI application');
     }
 
     public function test_intake_stays_closed_until_privacy_configuration_is_complete(): void
@@ -135,6 +184,39 @@ class PpiApplicationSubmissionTest extends TestCase
 
         $this->postJson(route('ppi-applications.store'), [])->assertForbidden();
         $this->assertDatabaseCount('ppi_household_applications', 0);
+    }
+
+    public function test_screening_cooldown_holds_until_the_displayed_date_without_extending_on_retry(): void
+    {
+        $this->enableIntake();
+        Http::fake();
+        $scorecard = PpiTestScorecard::create();
+        $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard));
+        $expiry = today()->addDays(30);
+        $this->withSession(['ppi_submission_key' => $payload['submission_key']])
+            ->postJson(route('ppi-applications.store'), $payload)
+            ->assertCreated()->assertJsonPath('reapply_on', $expiry->toDateString());
+
+        $this->travel(29)->days();
+        $payload['submission_key'] = (string) Str::uuid();
+        $payload['child_first_name'] = '  FICTIONAL  ';
+        $payload['email'] = 'different@example.test';
+        $payload['answers'] = PpiTestScorecard::answers($scorecard, 'B');
+        $this->withSession(['ppi_submission_key' => $payload['submission_key']])
+            ->postJson(route('ppi-applications.store'), $payload)
+            ->assertOk()->assertJsonPath('reapply_on', $expiry->toDateString());
+        $this->assertDatabaseCount('ppi_household_applications', 0);
+        $this->assertDatabaseCount('ppi_director_notifications', 0);
+        Mail::assertNothingOutgoing();
+        Http::assertNothingSent();
+
+        $this->travelTo($expiry);
+        $payload['submission_key'] = (string) Str::uuid();
+        $payload['answers'] = PpiTestScorecard::answers($scorecard);
+        $this->withSession(['ppi_submission_key' => $payload['submission_key']])
+            ->postJson(route('ppi-applications.store'), $payload)
+            ->assertCreated()->assertJsonPath('reapply_on', $expiry->copy()->addDays(30)->toDateString());
+        $this->assertDatabaseCount('ppi_screening_cooldowns', 1);
     }
 
     public function test_intake_requires_an_active_scorecard(): void
@@ -239,12 +321,12 @@ class PpiApplicationSubmissionTest extends TestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_duplicate_households_are_rejected_even_with_a_new_submission_key(): void
+    public function test_a_pending_child_is_blocked_but_a_sibling_can_apply(): void
     {
         $this->enableIntake();
         $scorecard = PpiTestScorecard::create();
         $firstToken = (string) Str::uuid();
-        $firstPayload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard), [
+        $firstPayload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
             'contact_number' => '0917-123-4567',
         ]);
 
@@ -253,18 +335,18 @@ class PpiApplicationSubmissionTest extends TestCase
             ->assertCreated();
 
         $secondToken = (string) Str::uuid();
-        $secondPayload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard), [
+        $secondPayload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
             'submission_key' => $secondToken,
             'contact_number' => '+639171234567',
-            'child_first_name' => 'Another fictional child',
         ]);
 
         $this->withSession(['ppi_submission_key' => $secondToken])
             ->postJson(route('ppi-applications.store'), $secondPayload)
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'An application for this household has already been received.');
+            ->assertStatus(422);
 
-        $this->assertDatabaseCount('ppi_household_applications', 1);
+        $secondPayload['child_first_name'] = 'Another fictional child';
+        $this->postJson(route('ppi-applications.store'), $secondPayload)->assertCreated();
+        $this->assertDatabaseCount('ppi_household_applications', 2);
     }
 
     public function test_submission_requires_a_session_bound_token(): void

@@ -2,6 +2,12 @@
 
 namespace App\Enums;
 
+/**
+ * Ang official status ladder ng PPI application — submitted hanggang closed.
+ *
+ * Para saan: isang source of truth para sa labels at valid transitions;
+ * 'yung status service, dito naka-base ang allowed moves.
+ */
 enum PpiApplicationStatus: string
 {
     case Submitted = 'submitted';

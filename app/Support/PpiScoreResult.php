@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+/**
+ * Ang scoring snapshot — total score at bawat answer contribution.
+ */
 final readonly class PpiScoreResult
 {
     /** @param list<PpiScoredAnswer> $answers */

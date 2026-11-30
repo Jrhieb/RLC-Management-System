@@ -9,6 +9,11 @@ use App\Models\PpiHouseholdMember;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ang response shape ng PPI application — selected fields lang ang lumalabas.
+ *
+ * Para saan: consistent ang API payload at hindi nag-leak ng internal columns.
+ */
 class PpiHouseholdApplicationResource extends JsonResource
 {
     /**

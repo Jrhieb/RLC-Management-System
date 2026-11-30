@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 class PpiScoringServiceTest extends TestCase
 {
+    // Ang points ay mula sa versioned scorecard, kaya chine-check ang option ownership at signed totals.
+
     use RefreshDatabase;
 
     public function test_scores_all_answers_with_the_points_stored_on_the_scorecard(): void

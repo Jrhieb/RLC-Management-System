@@ -1,5 +1,6 @@
+{{-- Magkasama rito ang detalye ng application at ang actions na available sa kasalukuyang stage. --}}
 <x-layouts::app :title="__('Application details')">
-    <div class="mx-auto max-w-5xl space-y-4">
+    <div class="mx-auto min-w-0 max-w-5xl space-y-4 break-words [&_form]:grid [&_form]:gap-2 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:w-full [&_button]:w-fit [&_button]:rounded-lg [&_button]:border [&_button]:px-4 [&_button]:py-2">
         <flux:heading size="xl">Application details</flux:heading>
         <p>Reference: {{ $application->contactReference() }}</p>
         @if ($application->ppiApplication && auth()->user()->can('view', $application->ppiApplication))
@@ -21,6 +22,31 @@
         </dl>
         @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
         @if ($errors->any())<div role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+        @if ($application->ppiApplication)
+            <section class="space-y-2 rounded-xl border p-4">
+                <h2 class="text-lg font-semibold">Household visit</h2>
+                <p>{{ $application->ppiApplication->child_first_name }} {{ $application->ppiApplication->child_last_name }} &middot; {{ $application->ppiApplication->complete_address }}</p>
+                <p>Original PPI score <strong>{{ $application->ppiApplication->ppi_score }}</strong> &middot; Verified PPI score <strong>{{ $application->verified_ppi_score ?? 'Pending verification' }}</strong></p>
+                @if ($application->verified_answers && $application->verified_ppi_score !== null)
+                    @php $verifiedOptions = collect($application->verified_answers)->pluck('option_id', 'question_id'); @endphp
+                    <details><summary>Compare submitted and verified answers</summary>
+                        <ol class="list-decimal space-y-3 ps-5">
+                            @foreach ($application->ppiApplication->scorecard->questions()->with('options')->get() as $question)
+                                @php $submitted = $application->ppiApplication->answers->firstWhere('ppi_question_id', $question->id); @endphp
+                                <li><strong>{{ $question->prompt }}</strong>
+                                    <p>Submitted: {{ $question->options->find($submitted?->ppi_answer_option_id)?->label ?? 'Unavailable' }}</p>
+                                    <p>Verified: {{ $question->options->find($verifiedOptions->get($question->id))?->label ?? 'Unavailable' }}</p>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </details>
+                @endif
+                @foreach ($application->ppiApplication->members as $member)
+                    <p>{{ $member->name }} &middot; {{ $member->relationship }}</p>
+                @endforeach
+            </section>
+            @includeIf('applications.ppi-communications', ['application' => $application->ppiApplication])
+        @endif
         @if ($application->assessment_findings)
             <h2>Assessment findings</h2><p>{{ $application->assessment_findings }}</p>
             <h2>Recommendation</h2><p>{{ $application->assessment_recommendation }}</p>
@@ -31,7 +57,9 @@
         @if (auth()->user()->isProjectDirector() && $application->status === 'pending_review')
             <form method="POST" action="{{ route('applications.review', $application) }}">@csrf<button type="submit">Start review</button></form>
         @endif
-        @if (auth()->user()->isProjectDirector() && in_array($application->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true))
+        @if ($application->ppiApplication && ! $application->ppi_intake_round_id && auth()->user()->isProjectDirector())
+            <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Choose household for initial shortlist</a>
+        @elseif (auth()->user()->isProjectDirector() && in_array($application->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true))
             <form method="POST" action="{{ route('applications.assign', $application) }}">@csrf
                 <label for="caseworker_id">Assign an approved Caseworker</label>
                 <select id="caseworker_id" name="caseworker_id" required><option value="">Choose a Caseworker</option>@foreach ($caseworkers as $caseworker)<option value="{{ $caseworker->id }}">{{ $caseworker->name }}</option>@endforeach</select>
@@ -40,8 +68,29 @@
         @endif
         @if (auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id() && in_array($application->status, ['for_assessment', 'needs_information'], true))
             <form method="POST" action="{{ route('applications.assess', $application) }}">@csrf
-                <label for="findings">Assessment findings</label><textarea id="findings" name="findings" required maxlength="10000">{{ old('findings') }}</textarea>
-                <label for="recommendation">Recommendation</label><textarea id="recommendation" name="recommendation" required maxlength="5000">{{ old('recommendation') }}</textarea>
+                @if ($application->ppiApplication)
+                    @php
+                        $savedAnswers = collect($application->verified_answers ?? [])->keyBy('question_id');
+                        $originalAnswers = $application->ppiApplication->answers->keyBy('ppi_question_id');
+                    @endphp
+                    <fieldset class="space-y-4"><legend class="font-semibold">Verify household answers</legend>
+                    @foreach ($application->ppiApplication->scorecard->questions()->with('options')->get() as $question)
+                        <div><label class="block" for="answer-{{ $question->id }}">{{ $question->position }}. {{ $question->prompt }}</label>
+                            <small>Submitted answer: {{ $originalAnswers->get($question->id)?->option?->label ?? 'Unavailable' }}</small>
+                            <input type="hidden" name="answers[{{ $loop->index }}][question_id]" value="{{ $question->id }}">
+                            <select class="block w-full rounded border p-2" id="answer-{{ $question->id }}" name="answers[{{ $loop->index }}][option_id]" required>
+                                <option value="">Select verified answer</option>
+                                @foreach ($question->options as $option)
+                                    <option value="{{ $option->id }}" @selected(old("answers.{$loop->parent->index}.option_id", $savedAnswers->get($question->id)['option_id'] ?? null) == $option->id)>{{ $option->label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                    </fieldset>
+                @endif
+                <label for="findings">Assessment findings</label><textarea id="findings" name="findings" required maxlength="10000">{{ old('findings', $application->assessment_findings) }}</textarea>
+                <label for="recommendation">Recommendation</label><textarea id="recommendation" name="recommendation" required maxlength="5000">{{ old('recommendation', $application->assessment_recommendation) }}</textarea>
+                @if ($application->ppiApplication)<button type="submit" formnovalidate name="draft" value="1">Save draft</button>@endif
                 <button type="submit">Submit assessment</button>
             </form>
             @if ($application->status === 'for_assessment')
@@ -54,7 +103,15 @@
                 </form>
             @endif
         @endif
-        @if (auth()->user()->isProjectDirector() && $application->status === 'for_decision')
+        @if (auth()->user()->isProjectDirector() && $application->ppiApplication && $application->status === 'for_decision')
+            <form method="post" action="{{ route('applications.ppi-decision', $application) }}" class="space-y-3 rounded-xl border p-4">@csrf
+                <h2 class="text-lg font-semibold">Review assessment</h2>
+                <label class="block">Decision<select name="decision" required><option value="">Choose a decision</option><option value="return">Return for clarification</option><option value="orientation">Select for orientation</option><option value="close">Close application</option></select></label>
+                <a class="underline" href="{{ route('intake-rounds.index') }}">Manage intake rounds</a>
+                <label class="block">Clarification or closure reason<textarea class="block w-full" name="note" maxlength="3000"></textarea></label>
+                <button type="submit">Save decision</button>
+            </form>
+        @elseif (auth()->user()->isProjectDirector() && $application->status === 'for_decision')
             <form method="POST" action="{{ route('applications.decide', $application) }}">@csrf
                 <label for="decision">Director decision</label><select id="decision" name="decision" required><option value="">Choose a decision</option><option value="approved">Approve</option><option value="waitlisted">Waitlist</option><option value="declined">Decline</option></select>
                 @if ($application->preferred_contact === 'email')
@@ -66,18 +123,35 @@
         @endif
         <section aria-labelledby="appointments-title">
             <h2 id="appointments-title">Assessment appointments</h2>
+            @php($activeAppointment = $appointments->firstWhere('cancelled_at', null))
+            @php($maySchedule = ! $application->ppiApplication || (auth()->user()->isEligibleCaseworker() && (int) $application->assigned_caseworker_id === auth()->id() && in_array($application->status, ['for_assessment', 'needs_information'], true)))
             @foreach ($appointments as $appointment)
                 <p>{{ \Illuminate\Support\Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M d, Y g:i A') }} — {{ $appointment->location_or_method }}</p>
-                <p>{{ $appointment->instructions }}</p>
+                <p>{{ $appointment->instructions }} @if ($appointment->cancelled_at) (Cancelled or replaced) @endif</p>
             @endforeach
+            @if ($maySchedule)
             <form method="POST" action="{{ route('applications.appointments.store', $application) }}">@csrf
                 <input type="hidden" name="request_key" value="{{ old('request_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                @if ($application->ppiApplication && $activeAppointment)
+                    <input type="hidden" name="action" value="reschedule">
+                    <input type="hidden" name="appointment_id" value="{{ $activeAppointment->id }}">
+                @endif
                 <label for="scheduled_at">Confirmed date and time (Philippine time)</label><input id="scheduled_at" type="datetime-local" name="scheduled_at" value="{{ old('scheduled_at') }}" required>
                 <label for="location_or_method">Location or method</label><input id="location_or_method" name="location_or_method" value="{{ old('location_or_method') }}" maxlength="255" required>
                 <label for="appointment_instructions">Applicant instructions</label><textarea id="appointment_instructions" name="instructions" maxlength="3000" required>{{ old('instructions') }}</textarea>
                 <label><input type="checkbox" name="confirmed" value="1" required> I confirm these appointment details.</label>
-                <button type="submit">Save confirmed appointment</button>
+                <button type="submit">{{ $application->ppiApplication && $activeAppointment ? 'Reschedule appointment' : 'Save confirmed appointment' }}</button>
             </form>
+                @if ($application->ppiApplication && $activeAppointment)
+                    <form method="POST" action="{{ route('applications.appointments.store', $application) }}">@csrf
+                        <input type="hidden" name="action" value="cancel">
+                        <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                        <input type="hidden" name="appointment_id" value="{{ $activeAppointment->id }}">
+                        <label><input type="checkbox" name="confirmed" value="1" required> I confirm cancellation of this appointment.</label>
+                        <button type="submit">Cancel appointment</button>
+                    </form>
+                @endif
+            @endif
         </section>
         <section aria-labelledby="email-history-title">
             <h2 id="email-history-title">Applicant email status</h2>

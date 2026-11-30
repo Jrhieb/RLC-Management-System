@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Isang choice sa PPI question — may code, label, at points.
+ *
+ * Para saan: ito ang scoring basis, kaya consistent ang total score ng bawat application.
+ *
  * @property int $id
  * @property int $ppi_question_id
  * @property string $code

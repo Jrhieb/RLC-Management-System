@@ -5,6 +5,11 @@ namespace App\Policies;
 use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 
+/**
+ * Ang bouncer ng PPI applications — Director lang ang pwedeng mag-review at magpalit ng status.
+ *
+ * Paano: verified Director ang gate; walang caseworker access sa PPI review.
+ */
 class PpiHouseholdApplicationPolicy
 {
     public function viewAny(User $user): bool

@@ -8,6 +8,11 @@ use App\Support\PpiScoredAnswer;
 use App\Support\PpiScoreResult;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ang taga-compute ng PPI score — points lang, walang approve/reject decision.
+ *
+ * Para saan: validates the answer set at totals the household score; 'yung passing threshold, sa caller.
+ */
 class PpiScoringService
 {
     /**

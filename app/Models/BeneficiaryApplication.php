@@ -3,14 +3,25 @@
 namespace App\Models;
 
 use App\Services\ApplicationEmailService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * Ang intake record ng applicant — bago pa maging beneficiary, dito muna siya.
+ *
+ * Para saan: screening, assessment, at selection flow; may link papunta sa final beneficiary record.
+ */
 class BeneficiaryApplication extends Model
 {
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['verified_answers' => 'array', 'verified_ppi_score' => 'integer', 'orientation_consent_at' => 'datetime'];
+    }
 
     /** @return HasOne<PpiHouseholdApplication, $this> */
     public function ppiApplication(): HasOne
@@ -21,6 +32,45 @@ class BeneficiaryApplication extends Model
     public function contactReference(): string
     {
         return $this->ppiApplication?->reference ?? $this->reference;
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeWithAssessmentVisit(Builder $query, bool $scheduled): Builder
+    {
+        $visits = DB::table('application_appointments')->select('beneficiary_application_id')->whereNull('cancelled_at');
+
+        return $query->whereIn('status', ['for_assessment', 'needs_information'])
+            ->whereIn('id', $visits, not: ! $scheduled);
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeScheduledFollowUps(Builder $query): Builder
+    {
+        $visits = DB::table('application_appointments')->whereNull('cancelled_at')
+            ->select('beneficiary_application_id', 'scheduled_at as due_at')
+            ->selectRaw('CASE WHEN scheduled_at < ? THEN 1 ELSE 0 END AS overdue', [now()->utc()]);
+        $callbacks = DB::table('application_contacts as contact')->whereNotNull('contact.follow_up_on')
+            ->select('contact.beneficiary_application_id', 'contact.follow_up_on as due_at')
+            ->selectRaw('CASE WHEN contact.follow_up_on < ? THEN 1 ELSE 0 END AS overdue', [now('Asia/Manila')->toDateString()])
+            ->whereNotExists(function ($later): void {
+                $later->selectRaw('1')->from('application_contacts as later_contact')
+                    ->whereColumn('later_contact.beneficiary_application_id', 'contact.beneficiary_application_id')
+                    ->where(function ($contactOrder): void {
+                        $contactOrder->whereColumn('later_contact.contact_at', '>', 'contact.contact_at')
+                            ->orWhere(fn ($tie) => $tie->whereColumn('later_contact.contact_at', 'contact.contact_at')
+                                ->whereColumn('later_contact.id', '>', 'contact.id'));
+                    });
+            });
+        $dates = DB::query()->fromSub($visits->unionAll($callbacks), 'scheduled_follow_ups')
+            ->select('beneficiary_application_id')
+            ->selectRaw('min(due_at) as next_follow_up_at, max(overdue) as follow_up_overdue')
+            ->groupBy('beneficiary_application_id');
+
+        return $query->joinSub($dates, 'follow_up_dates', 'follow_up_dates.beneficiary_application_id', '=', 'beneficiary_applications.id')
+            ->whereIn('beneficiary_applications.status', ['for_assessment', 'needs_information'])
+            ->select('beneficiary_applications.*', 'follow_up_dates.next_follow_up_at', 'follow_up_dates.follow_up_overdue')
+            ->orderByDesc('follow_up_dates.follow_up_overdue')
+            ->orderBy('follow_up_dates.next_follow_up_at')->orderBy('beneficiary_applications.id');
     }
 
     public static function submit(array $data): self

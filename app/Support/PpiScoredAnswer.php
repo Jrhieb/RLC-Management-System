@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+/**
+ * Isang scored answer — question, option, at points.
+ */
 final readonly class PpiScoredAnswer
 {
     public function __construct(

@@ -3,7 +3,13 @@
 namespace App\Services;
 
 use App\Models\PpiScorecard;
+use App\Models\User;
 
+/**
+ * Ang taga-resolve ng active PPI scorecard — isang source of truth para sa form at scoring.
+ *
+ * Paano: cached sa instance; 'yung intake gate, dito rin chine-check bago payagan ang submission.
+ */
 class PpiScorecardResolver
 {
     private ?PpiScorecard $active = null;
@@ -13,9 +19,34 @@ class PpiScorecardResolver
     public function intakeConfigured(): bool
     {
         return config('ppi.intake.enabled') === true
+            && (blank(config('ppi.intake.render_service')) || self::staging())
+            && (! self::staging() || (self::stagingRecipients() !== [] && isset(PpiGuardianResultDelivery::preferences()['email'])))
             && filled(config('ppi.intake.privacy_contact'))
             && filled(config('ppi.intake.privacy_acknowledgment'))
             && filled(config('ppi.intake.retention_notice'));
+    }
+
+    public static function staging(): bool
+    {
+        return config('ppi.intake.render_service') === 'rlc-staging';
+    }
+
+    public function allowsApplicant(?User $user): bool
+    {
+        return ! self::staging() || $user?->canAccessStaff() === true;
+    }
+
+    public static function allowsStagingEmail(?string $email): bool
+    {
+        return in_array(strtolower(trim($email ?? '')), self::stagingRecipients(), true);
+    }
+
+    /** @return list<string> */
+    private static function stagingRecipients(): array
+    {
+        $emails = array_map(fn (string $email): string => strtolower(trim($email)), config('ppi.intake.staging_recipients', []));
+
+        return array_values(array_filter($emails, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false));
     }
 
     public function readyScorecard(?PpiScorecard $scorecard): bool

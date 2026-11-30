@@ -1,16 +1,12 @@
+{{-- Dito binabasa ang household screening details at sinusuri ang available na next steps. --}}
 <x-layouts::app :title="$application->reference">
     <div class="mx-auto max-w-5xl space-y-6">
         <a class="underline" href="{{ route('ppi-applications.index') }}">Back to PPI applications</a>
         <header class="space-y-2">
             <h1 class="text-2xl font-semibold">{{ $application->child_first_name }} {{ $application->child_middle_name }} {{ $application->child_last_name }} {{ $application->child_suffix }}</h1>
-            <p>{{ $application->reference }} · {{ $application->status->label() }}</p>
+            <p>{{ $application->reference }} · {{ $application->beneficiaryApplication ? ucwords(str_replace('_', ' ', $application->beneficiaryApplication->status)) : $application->status->label() }}</p>
             <p><strong>PPI score:</strong> {{ $application->ppi_score ?? 'Unavailable' }} · {{ $application->scorecard?->version }}</p>
-            <p><strong>Guardian notification:</strong> {{ match ($application->guardian_delivery_status) {
-                'accepted' => 'Accepted by provider',
-                'failed' => 'Delivery failed',
-                'pending', 'sending' => 'Awaiting delivery confirmation',
-                default => 'No delivery recorded',
-            } }}</p>
+            @includeIf('applications.ppi-communications', ['application' => $application])
         </header>
         <section class="space-y-2">
             <h2 class="text-lg font-semibold">Household details</h2>
@@ -35,12 +31,9 @@
         @if ($application->beneficiaryApplication)
             <a class="underline" href="{{ route('applications.show', $application->beneficiaryApplication) }}">Open staff assessment</a>
         @elseif ($application->status->allowedTransitions() !== [])
-            <form method="post" action="{{ route('ppi-applications.assessment.store', $application) }}">
-                @csrf
-                <button class="rounded border px-4 py-2" type="submit">Select for household assessment</button>
-            </form>
+            <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Select for initial shortlist</a>
         @endif
-        @if ($application->status->allowedTransitions() !== [])
+        @if (! $application->beneficiaryApplication && $application->status->allowedTransitions() !== [])
             <form method="post" action="{{ route('ppi-applications.status.update', $application) }}" class="space-y-2">
                 @csrf
                 @method('PATCH')

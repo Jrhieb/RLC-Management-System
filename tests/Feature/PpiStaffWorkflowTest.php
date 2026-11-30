@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PpiHouseholdApplication;
+use App\Models\User;
+use App\Services\PpiApplicationStatusService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\PpiTestScorecard;
+use Tests\TestCase;
+
+class PpiStaffWorkflowTest extends TestCase
+{
+    // Magkahiwalay ang original at verified screening answers para ma-review pa rin ang initial submission bago enrollment.
+
+    use RefreshDatabase;
+
+    public function test_assigned_worker_can_save_draft_and_submit_verified_answers_without_changing_original_score(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create();
+        $scorecard = PpiTestScorecard::create();
+        $ppi = PpiHouseholdApplication::factory()->create(['ppi_scorecard_id' => $scorecard->id, 'ppi_score' => 12]);
+        $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'Home visits', 'allocation' => 1])->assertSessionHasNoErrors();
+        $round = DB::table('ppi_intake_rounds')->value('id');
+        $this->get(route('ppi-applications.index', ['queue' => 'shortlist']))->assertOk()->assertSee($ppi->reference);
+        $this->post(route('intake-rounds.shortlist'), ['selected' => [$ppi->id], 'round_id' => $round])->assertSessionHasNoErrors();
+        $case = $ppi->fresh()->beneficiaryApplication;
+        $this->get(route('ppi-applications.index', ['queue' => 'unassigned']))->assertOk()->assertSee($ppi->reference)->assertDontSee($ppi->contact_number);
+        $this->post(route('applications.assign', $case), ['caseworker_id' => $worker->id])->assertSessionHasNoErrors();
+        $this->get(route('ppi-applications.index', ['queue' => 'unassigned']))->assertOk()->assertDontSee($ppi->reference);
+        $this->actingAs($worker)->get(route('applications.assigned', ['queue' => 'scheduling']))->assertOk()->assertSee($ppi->reference);
+        $this->post(route('applications.appointments.store', $case), ['request_key' => (string) Str::uuid(),
+            'scheduled_at' => now('Asia/Manila')->endOfDay()->format('Y-m-d\TH:i'), 'location_or_method' => 'Home visit',
+            'instructions' => 'Meet the assigned worker', 'confirmed' => '1'])->assertSessionHasNoErrors();
+        $this->get(route('applications.assigned', ['queue' => 'today']))->assertOk()->assertSee($ppi->reference)->assertDontSee($ppi->contact_number);
+        $this->actingAs(User::factory()->create())->get(route('applications.assigned', ['queue' => 'today']))->assertOk()->assertDontSee($ppi->reference);
+        $data = ['findings' => 'Visited family', 'recommendation' => 'Consider for orientation', 'answers' => PpiTestScorecard::answers($scorecard, 'B')];
+        $this->actingAs(User::factory()->create())->post(route('applications.assess', $case), $data)->assertForbidden();
+        $this->actingAs($worker)->post(route('applications.assess', $case), ['draft' => 1, 'findings' => 'Started'])->assertRedirect();
+        $this->assertSame('Started', $case->fresh()->assessment_findings);
+        $this->assertSame('for_assessment', $case->fresh()->status);
+        $this->post(route('applications.assess', $case), $data)->assertRedirect();
+        $this->assertSame('for_decision', $case->fresh()->status);
+        $this->assertSame(0, $case->fresh()->verified_ppi_score);
+        $this->assertSame(12, $ppi->fresh()->ppi_score);
+        $this->actingAs($director)->post(route('applications.ppi-decision', $case), ['decision' => 'return', 'note' => 'Clarify residency'])->assertSessionHasNoErrors();
+        $this->actingAs($worker)->get(route('applications.assigned', ['queue' => 'follow-up']))->assertOk()->assertSee($ppi->reference);
+        $this->post(route('applications.assess', $case), $data)->assertSessionHasNoErrors();
+        $this->actingAs($director)->post(route('applications.ppi-decision', $case), ['decision' => 'orientation'])->assertSessionHasNoErrors();
+        $this->post(route('applications.orientation-consent', $case), ['consent' => 'consented'])->assertSessionHasNoErrors();
+        $this->post(route('intake-rounds.finalize', $round), ['selected' => [$case->id]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('beneficiaries', 0);
+        $this->post(route('applications.enrollment.store', $case), ['beneficiary_id' => 'PPI-005', 'full_name' => 'Fictional Child', 'registered_at' => now()->toDateString()])->assertSessionHasNoErrors();
+        $this->assertSame('enrolled', $case->fresh()->status);
+        $this->assertDatabaseCount('beneficiaries', 1);
+
+    }
+
+    public function test_final_list_requires_consent_allocation_and_verified_average_before_explicit_enrollment(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'June intake', 'allocation' => 2])->assertRedirect();
+        $round = DB::table('ppi_intake_rounds')->value('id');
+        $cases = collect([30, 26, 29, 8])->map(function (int $score) use ($director) {
+            $ppi = PpiHouseholdApplication::factory()->create(['ppi_score' => 20]);
+            $case = app(PpiApplicationStatusService::class)->beginAssessment($ppi, $director);
+            $case->update(['status' => 'for_decision', 'verified_ppi_score' => $score]);
+
+            return $case;
+        });
+        $shortlist = route('intake-rounds.shortlist');
+        $original = $cases->map(fn ($case) => $case->ppiApplication->id);
+        $this->post($shortlist, ['round_id' => $round, 'selected' => $original->all()])->assertSessionHasErrors('selected');
+        $high = PpiHouseholdApplication::factory()->create(['ppi_score' => 35]);
+        $this->post($shortlist, ['round_id' => $round, 'selected' => [$high->id]])->assertSessionHasErrors('selected');
+        $this->post($shortlist, ['round_id' => $round, 'selected' => $original->take(3)->all()])->assertSessionHasNoErrors();
+        foreach ($cases->take(3) as $case) {
+            $this->post(route('applications.ppi-decision', $case), ['decision' => 'orientation'])->assertSessionHasNoErrors();
+        }
+        $finalize = route('intake-rounds.finalize', $round);
+        $this->post($finalize, ['selected' => [$cases[1]->id]])->assertSessionHasErrors('selected');
+        foreach ($cases->take(3) as $case) {
+            $this->post(route('applications.orientation-consent', $case), ['consent' => 'consented'])->assertSessionHasNoErrors();
+        }
+        $this->post($finalize, ['selected' => $cases->take(3)->pluck('id')->all()])->assertSessionHasErrors('selected');
+        $this->post($finalize, ['selected' => [$cases[0]->id, $cases[2]->id]])->assertSessionHasErrors('selected');
+        $this->post($finalize, ['selected' => [$cases[0]->id, $cases[1]->id]])->assertSessionHasNoErrors();
+        $this->get(route('intake-rounds.index'))->assertOk()->assertSee('28.00');
+        $this->assertSame('approved', $cases[0]->fresh()->status);
+        $this->assertSame('closed', $cases[2]->fresh()->status);
+        $this->assertDatabaseCount('beneficiaries', 0);
+        $this->post($finalize, ['selected' => [$cases[1]->id]])->assertConflict();
+    }
+}

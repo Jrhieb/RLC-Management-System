@@ -2,10 +2,16 @@
 
 namespace App\Services;
 
+use App\Mail\BrevoDeliveryException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Ang SMS adapter papuntang Brevo — ginagamit ng phone verification.
+ *
+ * Paano: isang HTTPS call lang; 'yung budget/feature gate, nasa config at caller.
+ */
 class BrevoSmsService
 {
     public function send(string $phone, #[\SensitiveParameter] string $code): void
@@ -30,8 +36,10 @@ class BrevoSmsService
                     'unicodeEnabled' => false,
                 ]);
             if ($response->status() !== 201 || ! is_numeric($response->json('messageId')) || (float) $response->json('messageId') <= 0) {
-                throw new RuntimeException('SMS rejected.');
+                throw new BrevoDeliveryException(in_array($response->status(), [400, 401, 403, 404, 422, 429], true));
             }
+        } catch (BrevoDeliveryException $exception) {
+            throw $exception;
         } catch (Throwable) {
             throw new RuntimeException('SMS delivery was not accepted; details withheld.');
         }

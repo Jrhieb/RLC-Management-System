@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 final class PpiTestScorecard
 {
+    // Predictable ang points ng fictional scorecard para madaling i-check ang total nang walang production intake data.
+
     public static function create(string $version = 'test-1'): PpiScorecard
     {
         $scorecard = PpiScorecard::factory()->create([
@@ -70,6 +72,7 @@ final class PpiTestScorecard
             'child_suffix' => null,
             'child_sex' => 'female',
             'child_date_of_birth' => '2015-05-10',
+            'contact_preference' => 'email',
             'guardian_name' => 'Fictional Guardian',
             'guardian_relationship' => 'Parent',
             'contact_number' => '09171234567',

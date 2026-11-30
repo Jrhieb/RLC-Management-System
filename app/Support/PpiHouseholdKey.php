@@ -4,6 +4,11 @@ namespace App\Support;
 
 use Illuminate\Support\Str;
 
+/**
+ * Ang duplicate key ng household — contact number + address, normalized.
+ *
+ * Para saan: isang household, isang application; hindi mag-doble ang retries.
+ */
 final class PpiHouseholdKey
 {
     /**

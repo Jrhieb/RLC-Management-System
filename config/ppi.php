@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Kinokontrol ng config ang pagbubukas ng intake, bersyon ng scorecard, passing threshold at delivery settings. Binabasa ito ng form at submission flow.
+ */
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -14,6 +18,8 @@ return [
 
     'intake' => [
         'enabled' => env('PPI_INTAKE_ENABLED', false),
+        'render_service' => env('RENDER_SERVICE_NAME'),
+        'staging_recipients' => explode(',', (string) env('PPI_STAGING_TEST_EMAILS', '')),
         'privacy_contact' => env('PPI_PRIVACY_CONTACT'),
         'privacy_acknowledgment' => env('PPI_PRIVACY_ACKNOWLEDGMENT'),
         'retention_notice' => env('PPI_RETENTION_NOTICE'),
@@ -34,6 +40,9 @@ return [
         'required_questions' => 10,
         'version' => 'ph-2015-fies-2018-05',
     ],
+
+    'notice_queue_connection' => env('PPI_NOTICE_QUEUE_CONNECTION', 'database'),
+    'office_contact' => env('PPI_OFFICE_CONTACT'),
 
     'passing_score' => 28,
 ];

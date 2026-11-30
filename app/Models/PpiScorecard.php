@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * Ang versioned PPI scoring setup — questions, effective date, at active flag.
+ *
+ * Para saan: para may official basis ang scoring at hindi basta hardcoded sa code.
+ *
  * @property int $id
  * @property string $name
  * @property string $version

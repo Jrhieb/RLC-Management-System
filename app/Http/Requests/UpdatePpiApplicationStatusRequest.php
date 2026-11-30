@@ -7,6 +7,11 @@ use App\Models\PpiHouseholdApplication;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Ang validation ng PPI status update — permission check at input rules.
+ *
+ * Para saan: 'yung status service, valid transition lang ang tatanggapin.
+ */
 class UpdatePpiApplicationStatusRequest extends FormRequest
 {
     public function authorize(): bool

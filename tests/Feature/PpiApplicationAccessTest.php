@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 class PpiApplicationAccessTest extends TestCase
 {
+    // Director review ang access boundary, habang ang tracked statuses ang basehan kung kailan puwedeng mag-handoff.
+
     use RefreshDatabase;
 
     public function test_only_the_director_can_handoff_a_passing_application_once(): void
@@ -23,6 +25,10 @@ class PpiApplicationAccessTest extends TestCase
         $this->actingAs($caseworker)->post('/ppi-applications/'.$passing->id.'/assessment')->assertForbidden();
         $this->actingAs($director)->post('/ppi-applications/'.$screenedOut->id.'/assessment')->assertConflict();
         $this->get(route('ppi-applications.index'))->assertOk()->assertSee($passing->reference)->assertDontSee($screenedOut->reference);
+        foreach (['all', 'shortlist'] as $queue) {
+            $this->get(route('ppi-applications.index', ['queue' => $queue]))->assertOk()
+                ->assertSee($passing->reference)->assertDontSee($screenedOut->reference);
+        }
         $this->get(route('ppi-applications.index', ['screening' => 'not-passed']))->assertOk()
             ->assertSee($screenedOut->reference)->assertDontSee($passing->reference);
 

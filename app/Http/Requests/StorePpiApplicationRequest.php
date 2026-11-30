@@ -3,10 +3,15 @@
 namespace App\Http\Requests;
 
 use App\Services\PpiGuardianResultDelivery;
+use App\Services\PpiScorecardResolver;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
+/**
+ * Ang validation ng PPI submission — household details at answers bago pumasok sa service.
+ */
 class StorePpiApplicationRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,7 +24,12 @@ class StorePpiApplicationRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (filled($this->input('email')) || $validator->errors()->has('contact_number')) {
+                if (PpiScorecardResolver::staging() && ! $validator->errors()->has('email')
+                    && ! PpiScorecardResolver::allowsStagingEmail($this->string('email')->toString())) {
+                    $validator->errors()->add('email', 'Enter an approved staging test email address.');
+                }
+
+                if (! in_array($this->input('contact_preference'), ['sms', 'both'], true) || $validator->errors()->has('contact_number')) {
                     return;
                 }
 
@@ -50,7 +60,8 @@ class StorePpiApplicationRequest extends FormRequest
             'guardian_name' => ['required', 'string', 'max:150'],
             'guardian_relationship' => ['required', 'in:Parent,Guardian,Other'],
             'contact_number' => ['required', 'string', 'max:32', 'regex:/^(?=(?:\D*\d){7,15}\D*$)[+0-9()\s-]+$/'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'contact_preference' => ['required', Rule::in(array_keys(PpiGuardianResultDelivery::preferences()))],
+            'email' => ['required_if:contact_preference,email,both', 'nullable', 'email', 'max:255'],
             'barangay' => ['required', 'string', 'max:255'],
             'city_municipality' => ['required', 'string', 'max:255'],
             'complete_address' => ['required', 'string', 'max:500'],

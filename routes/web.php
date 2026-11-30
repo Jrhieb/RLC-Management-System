@@ -22,6 +22,8 @@ use App\Http\Controllers\NfcAttendanceController;
 use App\Http\Controllers\NfcLookupController;
 use App\Http\Controllers\PhoneVerificationController;
 use App\Http\Controllers\PpiApplicationController;
+use App\Http\Controllers\PpiGuardianNoticeController;
+use App\Http\Controllers\PpiSelectionController;
 use App\Http\Controllers\ProgramActivityController;
 use App\Http\Controllers\PublicApplicationController;
 use App\Http\Controllers\RegistrationController;
@@ -79,6 +81,12 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
 
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
+    Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');
+    Route::get('intake-rounds', [PpiSelectionController::class, 'index'])->name('intake-rounds.index');
+    Route::post('intake-rounds', [PpiSelectionController::class, 'store'])->name('intake-rounds.store');
+    Route::post('intake-rounds/{round}/finalize', [PpiSelectionController::class, 'finalize'])->whereNumber('round')->name('intake-rounds.finalize');
+    Route::post('applications/{application}/ppi-decision', [PpiSelectionController::class, 'review'])->name('applications.ppi-decision');
+    Route::post('applications/{application}/orientation-consent', [PpiSelectionController::class, 'consent'])->name('applications.orientation-consent');
     Route::get('applications', [BeneficiaryApplicationController::class, 'index'])->name('applications.index');
     Route::get('assigned-applications', [BeneficiaryApplicationController::class, 'assigned'])->name('applications.assigned');
     Route::get('applications/{application}', [BeneficiaryApplicationController::class, 'show'])->name('applications.show');
@@ -90,6 +98,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::get('applications/{application}/enrollment', [BeneficiaryController::class, 'create'])->name('applications.enrollment.create');
     Route::post('applications/{application}/enrollment', [BeneficiaryController::class, 'store'])->name('applications.enrollment.store');
     Route::post('applications/{application}/contacts', [ApplicationContactController::class, 'store'])->name('applications.contacts.store');
+    Route::post('ppi-applications/{application}/notices/{notice}', PpiGuardianNoticeController::class)->name('ppi-notices.update');
     Route::post('applications/{application}/appointments', [ApplicationEmailController::class, 'appointment'])->name('applications.appointments.store');
     Route::post('applications/{application}/emails/{email}/retry', [ApplicationEmailController::class, 'retry'])->name('applications.emails.retry');
     Route::post('applications/{application}/emails/{email}/receipt', [ApplicationEmailController::class, 'confirmReceipt'])->name('applications.emails.receipt');

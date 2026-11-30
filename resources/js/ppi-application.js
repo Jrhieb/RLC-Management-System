@@ -1,3 +1,4 @@
+// Pinamamahalaan ng form ang screening steps at review bago ipasa ang household submission.
 export function initializePpiApplication(form) {
     if (!form) return;
 
@@ -19,6 +20,15 @@ export function initializePpiApplication(form) {
     let questionIndex = 0;
     let editing = null;
     let submitting = false;
+
+    form.addEventListener("change", event => {
+        if (event.target.name === "contact_preference") {
+            const required = ["email", "both"].includes(event.target.value);
+            form.elements.email.required = required;
+            const hint = form.querySelector('label[for="ppi-email"] span');
+            if (hint) hint.textContent = required ? "(Required)" : "(Optional)";
+        }
+    });
 
     function showError(message = "", focus = false) {
         error.textContent = message;
@@ -62,6 +72,7 @@ export function initializePpiApplication(form) {
         }
     }
 
+    // Binubuo ang review mula sa current inputs para makorek ng applicant ang entries bago mag-submit.
     function summarize() {
         renderSummary(form.querySelector("[data-ppi-summary='0']"), [...panels[0].querySelectorAll("[data-field-label]")].map(group => [
             group.dataset.fieldLabel, group.querySelector("input:checked")?.parentElement.textContent.trim()
@@ -178,6 +189,7 @@ export function initializePpiApplication(form) {
         heading.focus();
     }
 
+    // Sa live form lang ipinapadala ang payload, at ibinabalik sa tamang step ang validation feedback.
     async function send() {
         if (submitting) return;
         if (step !== 3) {

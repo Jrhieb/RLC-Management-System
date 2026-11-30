@@ -8,6 +8,11 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
+/**
+ * Ang taga-record ng Director notifications para sa bagong PPI application.
+ *
+ * Paano: dapat nasa loob ng submission transaction — 'pag wala, LogicException agad.
+ */
 class PpiDirectorNotificationService
 {
     public function recordNewApplication(PpiHouseholdApplication $application): void

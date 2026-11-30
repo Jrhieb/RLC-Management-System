@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
+/**
+ * Ang CLI import ng PPI scorecard — load, validate, at optionally activate.
+ *
+ * Para saan: official scorecard lang ang gagamitin ng intake at scoring.
+ */
 #[Signature('ppi:import-scorecard {file : Path to the official PPI scorecard JSON file} {--activate : Make this scorecard the active one}')]
 #[Description('Import an official PPI scorecard (ten questions and weighted options) from JSON')]
 class ImportPpiScorecard extends Command

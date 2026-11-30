@@ -11,8 +11,18 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * Ang state machine ng PPI application — allowed transitions lang ang tinatanggap.
+ *
+ * Para saan: status changes at history events, para may audit trail ang review.
+ */
 class PpiApplicationStatusService
 {
+    /**
+     * Simula ng case assessment — link ng PPI screening papuntang beneficiary intake record.
+     *
+     * Idempotent: 'pag may existing assessment na, ibinabalik na lang, hindi gumagawa ng bago.
+     */
     public function beginAssessment(PpiHouseholdApplication $application, User $director): BeneficiaryApplication
     {
         return DB::transaction(function () use ($application, $director): BeneficiaryApplication {
@@ -28,7 +38,11 @@ class PpiApplicationStatusService
                 'guardian_name' => $record->guardian_name,
                 'guardian_relationship' => $record->guardian_relationship,
                 'contact_number' => $record->contact_number,
-                'preferred_contact' => $record->email ? 'email' : 'phone',
+                'preferred_contact' => match ($record->contact_preference) {
+                    'email', 'both' => 'email',
+                    'sms', 'phone' => 'phone',
+                    default => $record->email ? 'email' : 'phone',
+                },
                 'email' => $record->email,
                 'barangay' => $record->barangay,
                 'municipality' => $record->city_municipality,
@@ -68,9 +82,11 @@ class PpiApplicationStatusService
         PpiApplicationStatus $status,
         ?User $actor = null,
         ?string $note = null,
+        bool $manual = false,
     ): PpiHouseholdApplication {
-        return DB::transaction(function () use ($application, $status, $actor, $note): PpiHouseholdApplication {
+        return DB::transaction(function () use ($application, $status, $actor, $note, $manual): PpiHouseholdApplication {
             $record = PpiHouseholdApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_if($manual && $record->beneficiary_application_id !== null, 409);
             $from = $record->status;
 
             if (! $from->canTransitionTo($status)) {

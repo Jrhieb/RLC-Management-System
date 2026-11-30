@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Ang status history ng PPI application — sino ang nag-move at bakit.
+ *
+ * Para saan: audit trail ng review decisions; hindi mabubura ang past status.
+ *
  * @property int $id
  * @property int $ppi_household_application_id
  * @property PpiApplicationStatus|null $from_status

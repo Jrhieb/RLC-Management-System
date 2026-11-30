@@ -4,6 +4,11 @@ namespace App\Services;
 
 use App\Models\PpiHouseholdApplication;
 
+/**
+ * Ang taga-generate ng readable PPI reference — halimbawa, PPI-2026-XXXXXXXX.
+ *
+ * Para saan: madaling hanapin at i-follow up ang application; may retry kung may collision.
+ */
 class PpiApplicationReferenceGenerator
 {
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

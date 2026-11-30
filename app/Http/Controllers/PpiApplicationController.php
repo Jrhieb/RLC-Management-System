@@ -16,16 +16,23 @@ use App\Services\PpiScorecardResolver;
 use App\Services\PpiScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Ang PPI application endpoints — public submission at staff review.
+ *
+ * Para saan: controller lang 'to; 'yung scoring at status rules, nasa services.
+ */
 class PpiApplicationController extends Controller
 {
     public function application(Request $request, PpiScorecardResolver $scorecards): Response
     {
         $definition = json_decode(file_get_contents(database_path('seeders/philippines-ppi-2018.json')), true, flags: JSON_THROW_ON_ERROR);
-        $scorecard = $scorecards->intakeConfigured() && PpiGuardianResultDelivery::configured() ? $scorecards->active() : null;
+        $stagingIntake = PpiScorecardResolver::staging();
+        $scorecard = $scorecards->intakeConfigured() && $scorecards->allowsApplicant($request->user()) ? $scorecards->active() : null;
         $intakeOpen = $scorecards->readyScorecard($scorecard);
         $submissionKey = null;
 
@@ -50,7 +57,9 @@ class PpiApplicationController extends Controller
                 'options' => array_map(fn (array $option): array => ['id' => $option['code'], 'label' => $option['label']], $question['options']),
             ], $definition['questions']);
 
-        return response()->view('public.application', compact('intakeOpen', 'submissionKey', 'questions'))
+        $contactPreferences = PpiGuardianResultDelivery::preferences();
+
+        return response()->view('public.application', compact('intakeOpen', 'stagingIntake', 'submissionKey', 'questions', 'contactPreferences'))
             ->header('Cache-Control', 'private, no-store')
             ->header('Referrer-Policy', 'same-origin');
     }
@@ -59,7 +68,6 @@ class PpiApplicationController extends Controller
         StorePpiApplicationRequest $request,
         PpiScoringService $scoring,
         PpiApplicationSubmissionService $submissions,
-        PpiGuardianResultDelivery $delivery,
     ): JsonResponse {
         $data = $request->validated();
         $sessionKey = $request->session()->get('ppi_submission_key');
@@ -69,13 +77,16 @@ class PpiApplicationController extends Controller
             403,
         );
 
+        $formResults = $request->session()->get('ppi_screening_dates', []);
+        $reapplyOn = $formResults[$data['submission_key']] ?? null;
+        if (is_string($reapplyOn) && $reapplyOn > today()->toDateString()) {
+            return $this->cooldownResponse($reapplyOn, 200);
+        }
         $existing = PpiHouseholdApplication::withTrashed()
             ->where('submission_key', $data['submission_key'])
             ->first();
 
         if ($existing !== null) {
-            $delivery->sendOnce($existing);
-
             return $this->submissionResponse($existing, 200);
         }
 
@@ -84,24 +95,47 @@ class PpiApplicationController extends Controller
 
         $score = $scoring->score($scorecard, $data['answers']);
         $application = $submissions->submit($data, $scorecard, $score);
-        $delivery->sendOnce($application);
+        if (is_array($application)) {
+            $formResults[$data['submission_key']] = $application['reapply_on'];
+            $request->session()->put('ppi_screening_dates', array_slice($formResults, -10, preserve_keys: true));
 
-        return $this->submissionResponse($application, 201);
+            return $this->cooldownResponse($application['reapply_on'], $application['created'] ? 201 : 200);
+        }
+
+        return $this->submissionResponse($application, $application->wasRecentlyCreated ? 201 : 200);
+    }
+
+    private function cooldownResponse(string $reapplyOn, int $status): JsonResponse
+    {
+        $screening = PpiApplicationStatus::DidNotPassScreening;
+
+        return response()->json([
+            'status' => $screening->value,
+            'message' => $screening->screeningMessage().' You may apply again on '.$reapplyOn.'.',
+            'reapply_on' => $reapplyOn,
+        ], $status, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', PpiHouseholdApplication::class);
 
-        $screenedOut = $request->query('screening') === 'not-passed';
+        $screenedOut = ! $request->has('queue') && $request->query('screening') === 'not-passed';
         $applications = PpiHouseholdApplication::query()
             ->where('status', $screenedOut ? '=' : '!=', PpiApplicationStatus::DidNotPassScreening->value)
-            ->withCount('members')
+            ->when($request->query('queue') === 'unassigned', fn ($query) => $query->needsAssignment())
+            ->when($request->query('queue') === 'shortlist', fn ($query) => $query->readyToShortlist())
+            ->with('beneficiaryApplication')->withCount('members')
             ->lowestScoreFirst()
             ->paginate(25)->withQueryString();
 
         if (! $request->expectsJson()) {
-            return response()->view('applications.ppi-index', compact('applications', 'screenedOut'))
+            $rounds = DB::table('ppi_intake_rounds')->whereNull('finalized_at')->orderByDesc('id')->get();
+
+            return response()->view('applications.ppi-index', compact('applications', 'screenedOut', 'rounds'))
                 ->header('Cache-Control', 'private, no-store');
         }
 
@@ -148,6 +182,7 @@ class PpiApplicationController extends Controller
             PpiApplicationStatus::from((string) $request->validated('status')),
             $request->user(),
             $request->validated('note') !== null ? (string) $request->validated('note') : null,
+            manual: true,
         );
 
         if (! $request->expectsJson()) {
@@ -167,6 +202,9 @@ class PpiApplicationController extends Controller
         $screening = $application->status === PpiApplicationStatus::DidNotPassScreening
             ? PpiApplicationStatus::DidNotPassScreening : PpiApplicationStatus::Submitted;
         $result = ['status' => $screening->value, 'message' => $screening->screeningMessage()];
+        if ($screening === PpiApplicationStatus::Submitted && PpiScorecardResolver::staging()) {
+            $result['message'] = 'Your application was received and is awaiting review. We’ll contact you about the next step.';
+        }
         if ($screening === PpiApplicationStatus::Submitted) {
             $result['reference'] = $application->reference;
         }

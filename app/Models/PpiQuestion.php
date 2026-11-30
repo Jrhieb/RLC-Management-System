@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * Isang tanong sa PPI scorecard — may prompt, position, at choices.
+ *
+ * Para saan: ito ang form structure at scoring basis; versioned sa ilalim ng scorecard.
+ *
  * @property int $id
  * @property int $ppi_scorecard_id
  * @property string $code
