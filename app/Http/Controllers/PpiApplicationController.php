@@ -9,6 +9,7 @@ use App\Http\Resources\PpiHouseholdApplicationResource;
 use App\Models\PpiDirectorNotification;
 use App\Models\PpiHouseholdApplication;
 use App\Models\PpiQuestion;
+use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiApplicationSubmissionService;
 use App\Services\PpiGuardianResultDelivery;
@@ -119,7 +120,7 @@ class PpiApplicationController extends Controller
         ]);
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, ApplicationWorkspace $workspace): Response
     {
         Gate::authorize('viewAny', PpiHouseholdApplication::class);
 
@@ -128,18 +129,18 @@ class PpiApplicationController extends Controller
             ->where('status', $screenedOut ? '=' : '!=', PpiApplicationStatus::DidNotPassScreening->value)
             ->when($request->query('queue') === 'unassigned', fn ($query) => $query->needsAssignment())
             ->when($request->query('queue') === 'shortlist', fn ($query) => $query->readyToShortlist())
-            ->with('beneficiaryApplication')->withCount('members')
-            ->lowestScoreFirst()
-            ->paginate(25)->withQueryString();
+            ->with('beneficiaryApplication.assignedCaseworker')->withCount('members');
 
         if (! $request->expectsJson()) {
+            $summary = $workspace->prepare($request, $applications, ppi: true);
+            $applications = $applications->lowestScoreFirst()->paginate(25)->withQueryString();
             $rounds = DB::table('ppi_intake_rounds')->whereNull('finalized_at')->orderByDesc('id')->get();
 
-            return response()->view('applications.ppi-index', compact('applications', 'screenedOut', 'rounds'))
+            return response()->view('applications.ppi-index', $summary + compact('applications', 'screenedOut', 'rounds'))
                 ->header('Cache-Control', 'private, no-store');
         }
 
-        return PpiHouseholdApplicationResource::collection($applications)
+        return PpiHouseholdApplicationResource::collection($applications->lowestScoreFirst()->paginate(25)->withQueryString())
             ->response()
             ->header('Cache-Control', 'private, no-store')
             ->header('X-Content-Type-Options', 'nosniff');
@@ -149,7 +150,7 @@ class PpiApplicationController extends Controller
     {
         Gate::authorize('view', $application);
 
-        $application->load(['scorecard', 'members', 'answers.question', 'answers.option', 'statusEvents.actor']);
+        $application->load(['scorecard', 'members', 'answers.question', 'answers.option', 'statusEvents.actor', 'beneficiaryApplication.assignedCaseworker']);
 
         if (! $request->expectsJson()) {
             PpiDirectorNotification::query()->forRecipient($request->user())->unread()

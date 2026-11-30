@@ -7,6 +7,7 @@ use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\User;
 use App\Services\ApplicationEmailService;
+use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiScoringService;
 use Illuminate\Http\RedirectResponse;
@@ -23,10 +24,10 @@ use Illuminate\Validation\ValidationException;
  */
 class BeneficiaryApplicationController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ApplicationWorkspace $workspace): Response
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
-        $query = BeneficiaryApplication::query()->with('ppiApplication');
+        $query = BeneficiaryApplication::query()->with(['ppiApplication', 'assignedCaseworker']);
         if ($request->query('queue') === 'assessment') {
             $query->where('status', 'for_decision');
         } elseif ($request->query('queue') === 'unassigned') {
@@ -34,14 +35,18 @@ class BeneficiaryApplicationController extends Controller
         } elseif ($request->query('queue') === 'scheduled-follow-ups') {
             $query->scheduledFollowUps();
         }
+        $summary = $workspace->prepare($request, $query);
         $applications = $query->latest('beneficiary_applications.created_at')->paginate(15)->withQueryString();
 
-        return response()->view('applications.index', compact('applications'))->header('Cache-Control', 'private, no-store');
+        return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
     }
 
     public function show(BeneficiaryApplication $application): Response
     {
         Gate::authorize('view', $application);
+        $application->load(['assignedCaseworker', 'ppiApplication.answers']);
+        $history = DB::table('beneficiary_application_audits')->where('beneficiary_application_id', $application->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->get(['event', 'status', 'created_at']);
 
         $caseworkers = User::query()->eligibleCaseworkers()->orderBy('name')->get(['id', 'name']);
         $contacts = DB::table('application_contacts')->leftJoin('users', 'users.id', '=', 'application_contacts.actor_id')
@@ -58,13 +63,13 @@ class BeneficiaryApplicationController extends Controller
         $beneficiary = $application->beneficiary_id === null ? null : Beneficiary::find($application->beneficiary_id);
         $canViewBeneficiary = $beneficiary !== null && Gate::allows('view', $beneficiary);
 
-        return response()->view('applications.show', compact('application', 'caseworkers', 'contacts', 'emails', 'appointments', 'beneficiary', 'canViewBeneficiary', 'rounds'))->header('Cache-Control', 'private, no-store');
+        return response()->view('applications.show', compact('application', 'caseworkers', 'contacts', 'emails', 'appointments', 'beneficiary', 'canViewBeneficiary', 'rounds', 'history'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function assigned(Request $request): Response
+    public function assigned(Request $request, ApplicationWorkspace $workspace): Response
     {
         abort_unless($request->user()->isEligibleCaseworker(), 403);
-        $query = BeneficiaryApplication::query()->with('ppiApplication')->where('assigned_caseworker_id', $request->user()->id);
+        $query = BeneficiaryApplication::query()->with(['ppiApplication', 'assignedCaseworker'])->where('assigned_caseworker_id', $request->user()->id);
         $visits = DB::table('application_appointments')->select('beneficiary_application_id')->whereNull('cancelled_at');
         $today = now('Asia/Manila')->startOfDay();
         switch ($request->query('queue')) {
@@ -93,9 +98,10 @@ class BeneficiaryApplicationController extends Controller
                 });
                 break;
         }
+        $summary = $workspace->prepare($request, $query);
         $applications = $query->latest('beneficiary_applications.created_at')->paginate(15)->withQueryString();
 
-        return response()->view('applications.index', compact('applications'))->header('Cache-Control', 'private, no-store');
+        return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
     }
 
     public function assign(Request $request, BeneficiaryApplication $application): RedirectResponse

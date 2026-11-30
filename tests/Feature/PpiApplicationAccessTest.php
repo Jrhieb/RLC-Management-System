@@ -6,7 +6,10 @@ use App\Enums\PpiApplicationStatus;
 use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Tests\Support\PpiTestScorecard;
+use Tests\Support\TestIsolation;
 use Tests\TestCase;
 
 class PpiApplicationAccessTest extends TestCase
@@ -14,6 +17,50 @@ class PpiApplicationAccessTest extends TestCase
     // Director review ang access boundary, habang ang tracked statuses ang basehan kung kailan puwedeng mag-handoff.
 
     use RefreshDatabase;
+
+    public function test_staff_workspace_counts_filtered_records_before_pagination(): void
+    {
+        URL::forceRootUrl('http://rlcp-staff.test');
+        Vite::useHotFile($this->app->storagePath('framework/testing/unused-applications.hot'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $scorecard = PpiTestScorecard::create();
+        $matching = PpiHouseholdApplication::factory()->count(26)->create([
+            'ppi_scorecard_id' => $scorecard->id,
+            'child_first_name' => 'Sample',
+            'child_last_name' => 'Household',
+            'barangay' => 'Test Barangay',
+            'ppi_score' => 28,
+        ]);
+        $excluded = PpiHouseholdApplication::factory()->create([
+            'ppi_scorecard_id' => $scorecard->id,
+            'child_first_name' => 'Sample',
+            'child_last_name' => 'Household',
+            'barangay' => 'Test Barangay',
+            'ppi_score' => 29,
+        ]);
+
+        $this->actingAs($director);
+        $handoff = $this->post(route('ppi-applications.assessment.store', $matching->first()))->assertRedirect();
+        $case = $matching->first()->fresh()->beneficiaryApplication;
+        $case->update(['status' => 'approved']);
+
+        $filters = ['q' => 'sample household', 'barangay' => 'Test Barangay', 'score' => 'at-most-28', 'to' => now('Asia/Manila')->toDateString()];
+        $response = $this->get(route('ppi-applications.index', $filters))
+            ->assertOk()->assertSee('Applications (26)')->assertSee('Application Status Breakdown')
+            ->assertDontSee($excluded->reference);
+        $this->assertSame(['approved' => 1, 'submitted' => 25], $response->viewData('statusCounts'));
+        $this->assertCount(25, $response->viewData('applications'));
+        $this->get(route('ppi-applications.index', $filters + ['page' => 2]))->assertOk()->assertSee('Applications (26)');
+        $this->get(route('ppi-applications.index', $filters + ['status' => 'approved']))
+            ->assertOk()->assertSee($matching->first()->reference)->assertSee('Applications (1)');
+        $this->get($handoff->headers->get('Location'))->assertOk()->assertSee('Approved for enrollment');
+
+        $fixtures = getenv('STAFF_UI_FIXTURES');
+        if (is_string($fixtures) && $fixtures !== '') {
+            TestIsolation::assertTemporaryPaths([$fixtures], sys_get_temp_dir());
+            file_put_contents($fixtures.'/current-ppi-workspace.html', $response->getContent());
+        }
+    }
 
     public function test_only_the_director_can_handoff_a_passing_application_once(): void
     {

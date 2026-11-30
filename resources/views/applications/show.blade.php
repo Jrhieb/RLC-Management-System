@@ -1,18 +1,28 @@
 {{-- Magkasama rito ang detalye ng application at ang actions na available sa kasalukuyang stage. --}}
 <x-layouts::app :title="__('Application details')">
-    <div class="mx-auto min-w-0 max-w-5xl space-y-4 break-words [&_form]:grid [&_form]:gap-2 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:w-full [&_button]:w-fit [&_button]:rounded-lg [&_button]:border [&_button]:px-4 [&_button]:py-2">
-        <flux:heading size="xl">Application details</flux:heading>
-        <p>Reference: {{ $application->contactReference() }}</p>
+    <div class="mx-auto min-w-0 max-w-screen-2xl space-y-5 break-words [&_form]:grid [&_form]:gap-2 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:w-full [&_button]:w-fit [&_button]:rounded-lg [&_button]:border [&_button]:px-4 [&_button]:py-2">
+        @include('applications.workspace-detail-header', [
+            'backUrl' => route(auth()->user()->isProjectDirector() ? 'applications.index' : 'applications.assigned'),
+            'recordStatus' => $application->status,
+            'recordReference' => $application->contactReference(),
+            'recordName' => $application->guardian_name,
+            'recordBarangay' => $application->barangay,
+            'recordDate' => $application->ppiApplication?->submitted_at ?? $application->created_at,
+            'recordScore' => $application->ppiApplication?->ppi_score,
+            'recordCaseworker' => $application->assignedCaseworker?->name,
+        ])
         @if ($application->ppiApplication && auth()->user()->can('view', $application->ppiApplication))
             <a class="underline" href="{{ route('ppi-applications.show', $application->ppiApplication) }}">View PPI application</a>
         @endif
-        <p>Status: {{ ucwords(str_replace('_', ' ', $application->status)) }}</p>
         @if ($application->status === 'approved' && auth()->user()->isProjectDirector())
             <flux:link :href="route('applications.enrollment.create', $application)">Enroll beneficiary</flux:link>
         @elseif ($canViewBeneficiary)
             <flux:link :href="route('beneficiaries.show', $beneficiary)">View enrolled beneficiary</flux:link>
         @endif
-        <dl class="space-y-2">
+        <div class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+        <h2 class="mb-3 text-lg font-semibold">Household details</h2>
+        <dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-sm [&_dt]:font-medium">
             <dt>Parent or guardian</dt><dd>{{ $application->guardian_name }}</dd>
             <dt>Contact number</dt><dd>{{ $application->contact_number }}</dd>
             <dt>Email</dt><dd>{{ $application->email ?? 'Not provided' }}</dd>
@@ -20,6 +30,21 @@
             <dt>City or municipality</dt><dd>{{ $application->municipality }}</dd>
             <dt>Reason for applying</dt><dd>{{ $application->reason }}</dd>
         </dl>
+        </section>
+        <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+            <h2 class="mb-3 text-lg font-semibold">Review history</h2>
+            <ol class="space-y-3 border-s border-zinc-200 ps-4 text-sm dark:border-zinc-700">
+                @forelse ($history as $event)
+                    <li>
+                        <p class="font-medium">{{ \Illuminate\Support\Str::headline($event->event) }}</p>
+                        <p>{{ \App\Services\ApplicationWorkspace::label($event->status) }} · {{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>
+                    </li>
+                @empty
+                    <li>No review history yet.</li>
+                @endforelse
+            </ol>
+        </section>
+        </div>
         @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
         @if ($errors->any())<div role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
         @if ($application->ppiApplication)

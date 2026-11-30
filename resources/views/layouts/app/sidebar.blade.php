@@ -18,7 +18,7 @@
                 ],
                 __('Beneficiary Management') => [
                     ...($canReviewApplications || $staff->isEligibleCaseworker() ? [
-                        [__('Applications'), 'document-text', $canReviewApplications ? 'applications.index' : 'applications.assigned', request()->routeIs('applications.*', 'ppi-applications.*', 'intake-rounds.*')],
+                        [__('Applications'), 'document-text', $canReviewApplications ? 'ppi-applications.index' : 'applications.assigned', request()->routeIs('applications.*', 'ppi-applications.*', 'intake-rounds.*')],
                     ] : []),
                     [__('Beneficiary Registry'), 'users', 'beneficiaries.index', request()->routeIs('beneficiaries.*') && ! $viewingAssistance],
                     ...($staff->can('viewMyCaseload', \App\Models\Beneficiary::class) ? [

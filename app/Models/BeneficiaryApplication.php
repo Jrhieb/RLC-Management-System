@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\ApplicationEmailService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,6 +28,12 @@ class BeneficiaryApplication extends Model
     public function ppiApplication(): HasOne
     {
         return $this->hasOne(PpiHouseholdApplication::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function assignedCaseworker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_caseworker_id');
     }
 
     public function contactReference(): string

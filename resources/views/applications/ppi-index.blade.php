@@ -1,8 +1,8 @@
 {{-- Dito nagsisimula ang staff review ng PPI household applications gamit ang listahan at mga filter. --}}
 <x-layouts::app title="PPI Applications">
-    <div class="mx-auto max-w-5xl space-y-6">
+    <div class="mx-auto min-w-0 max-w-screen-2xl space-y-5">
+        @include('applications.workspace-summary', ['title' => match (request('queue')) { 'unassigned' => 'Needs assignment', 'all' => 'All PPI applications', 'shortlist' => 'Initial shortlist', default => 'PPI Applications' }])
         @include('applications.queues')
-        <h1 class="text-2xl font-semibold">{{ match (request('queue')) { 'unassigned' => 'Needs assignment', 'all' => 'All PPI applications', 'shortlist' => 'Initial shortlist', default => 'PPI Applications' } }}</h1>
         <nav aria-label="Application lists" class="flex flex-wrap gap-4">
             <a class="underline" href="{{ route('ppi-applications.index') }}" @unless ($screenedOut) aria-current="page" @endunless>Review queue</a>
             <a class="underline" href="{{ route('ppi-applications.index', ['screening' => 'not-passed']) }}" @if ($screenedOut) aria-current="page" @endif>Did not pass screening</a>
@@ -18,16 +18,6 @@
                 <button type="submit" class="rlc-button">Add selected households</button>
             </form>
         @endif
-        @forelse ($applications as $application)
-            <article class="rounded-xl border p-4">
-                @if (request('queue') === 'shortlist')<label class="block"><input form="initial-shortlist" type="checkbox" name="selected[]" value="{{ $application->id }}"> Select {{ $application->reference }}</label>@endif
-                <a class="font-semibold underline" href="{{ route('ppi-applications.show', $application) }}">{{ $application->child_first_name }} {{ $application->child_last_name }}</a>
-                <p>{{ $application->barangay }} &middot; Phone ending {{ substr($application->contact_number, -4) }}</p>
-                <p>{{ $application->reference }} · {{ $application->beneficiaryApplication ? ucwords(str_replace('_', ' ', $application->beneficiaryApplication->status)) : $application->status->label() }} · PPI score {{ $application->ppi_score ?? 'Unavailable' }}</p>
-            </article>
-        @empty
-            <p>No applications in this list.</p>
-        @endforelse
-        {{ $applications->links() }}
+        @include('applications.workspace-table', ['isPpi' => true])
     </div>
 </x-layouts::app>
