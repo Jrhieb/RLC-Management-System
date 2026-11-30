@@ -133,7 +133,7 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_about_is_a_public_placeholder_page_without_record_access(): void
+    public function test_about_shows_church_photos_without_record_access(): void
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
@@ -151,9 +151,9 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(2, (new DOMXPath($document))->query('//img[not(ancestor::dialog)]'));
+        $this->assertCount(2, (new DOMXPath($document))->query('//main//img'));
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
             $this->assertTrue($image->hasAttribute('alt'));
             $this->assertNotEmpty($image->parentNode->getAttribute('aria-label'));
@@ -224,7 +224,7 @@ class PublicHomepageTest extends TestCase
             $this->assertStringContainsString('Read Article', $preview->textContent);
             $this->assertStringContainsString('Draft preview', $preview->textContent);
         }
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
         }
         $directory = getenv('HOMEPAGE_UI_FIXTURES');

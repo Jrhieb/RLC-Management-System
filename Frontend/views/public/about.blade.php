@@ -19,9 +19,8 @@
         <section class="about-hero" aria-labelledby="about-title">
             <div class="public-container">
                 <div class="about-hero__frame">
-                    <p class="about-hero__label"><x-public.icon name="image" /> Approved hero photo — placeholder · 3:1</p>
+                    <img class="about-hero__photo" src="{{ asset('images/Image assets/471735445_122219737868015911_1544898421702549143_n.jpg') }}" alt="" fetchpriority="high">
                     <h1 id="about-title">About RLCP</h1>
-                    <p class="about-hero__note">Photograph pending RLCP approval</p>
                 </div>
             </div>
         </section>
@@ -49,10 +48,10 @@
                     @endforeach
                 </div>
 
-                <div class="about-media" aria-label="Community media placeholders" data-public-reveal>
+                <div class="about-media" aria-label="Community media" data-public-reveal>
                     <figure class="about-community-photo">
-                        <div class="about-community-photo__art" role="img" aria-label="Community photo placeholder. No approved photograph has been supplied."><x-public.icon name="image" /></div>
-                        <figcaption><strong>Community photo — placeholder · 3:2</strong><span>Approved photograph pending</span></figcaption>
+                        <img class="about-community-photo__image" src="{{ asset('images/Image assets/475705819_1028373129331586_3566612749568777442_n.jpg') }}" alt="A group gathers at the front of a church hall" loading="lazy" decoding="async">
+                        <figcaption class="sr-only">Community photo</figcaption>
                     </figure>
                     <aside class="about-video" aria-label="Optional video placeholder">
                         <x-public.icon name="image" />
