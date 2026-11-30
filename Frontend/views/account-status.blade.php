@@ -29,9 +29,7 @@
             <flux:link :href="route('verification.notice')" class="text-center" wire:navigate>{{ __('Verify your email') }}</flux:link>
         @endif
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <flux:button type="submit" variant="primary" class="w-full">{{ __('Log out') }}</flux:button>
-        </form>
+        <flux:button type="button" x-data x-on:click="$flux.modal('confirm-logout').show()" variant="primary" class="w-full">{{ __('Log out') }}</flux:button>
+        <x-logout-confirmation />
     </div>
 </x-layouts::auth>

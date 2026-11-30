@@ -109,12 +109,9 @@
                         {{ __('Display and Accessibility') }}
                     </flux:sidebar.item>
                 @endif
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <flux:sidebar.item icon="arrow-right-start-on-rectangle" type="submit" :aria-label="__('Logout')">
-                        {{ __('Logout') }}
-                    </flux:sidebar.item>
-                </form>
+                <flux:sidebar.item icon="arrow-right-start-on-rectangle" type="button" x-data x-on:click="$flux.modal('confirm-logout').show()" :aria-label="__('Logout')">
+                    {{ __('Logout') }}
+                </flux:sidebar.item>
             </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
@@ -173,18 +170,15 @@
 
                     <flux:menu.separator />
 
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
-                        @csrf
-                        <flux:menu.item
-                            as="button"
-                            type="submit"
-                            icon="arrow-right-start-on-rectangle"
-                            class="w-full cursor-pointer"
-                            data-test="logout-button"
-                        >
-                            {{ __('Log out') }}
-                        </flux:menu.item>
-                    </form>
+                    <flux:menu.item
+                        as="button"
+                        type="button" x-data x-on:click="$flux.modal('confirm-logout').show()"
+                        icon="arrow-right-start-on-rectangle"
+                        class="w-full cursor-pointer"
+                        data-test="logout-button"
+                    >
+                        {{ __('Log out') }}
+                    </flux:menu.item>
                 </flux:menu>
             </flux:dropdown>
         </flux:header>
@@ -196,6 +190,8 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        <x-logout-confirmation />
 
         @fluxScripts
     </body>

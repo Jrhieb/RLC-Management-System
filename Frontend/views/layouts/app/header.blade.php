@@ -80,6 +80,8 @@
             </flux:toast.group>
         @endpersist
 
+        <x-logout-confirmation />
+
         @fluxScripts
     </body>
 </html>

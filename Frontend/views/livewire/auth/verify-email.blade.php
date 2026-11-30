@@ -19,12 +19,10 @@
                 </flux:button>
             </form>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button">
-                    {{ __('Log out') }}
-                </flux:button>
-            </form>
+            <flux:button variant="ghost" type="button" x-data x-on:click="$flux.modal('confirm-logout').show()" class="text-sm cursor-pointer" data-test="logout-button">
+                {{ __('Log out') }}
+            </flux:button>
+            <x-logout-confirmation />
         </div>
     </div>
 </x-layouts::auth>
