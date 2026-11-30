@@ -1,34 +1,81 @@
 {{-- Pinagdurugtong dito ang profile at history para masundan ng staff ang case sa iisang record. --}}
 <x-layouts::app :title="$beneficiary->full_name">
-    <div class="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
-        <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm">
-            <a class="underline" href="{{ $registryReturn ?? route('beneficiaries.index') }}">Beneficiaries</a>
+    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8 print:p-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm print:hidden">
+            <a class="font-medium text-red-700 underline underline-offset-4 dark:text-red-300" href="{{ $registryReturn ?? route('beneficiaries.index') }}">Beneficiaries</a>
             <span aria-hidden="true">/</span><span aria-current="page">{{ $beneficiary->full_name }}</span>
         </nav>
 
-        @can('update', $beneficiary)
-        <div class="flex justify-end">
-            <a href="{{ route('beneficiaries.edit', [$beneficiary, 'return' => $registryReturn]) }}"
-               class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
-                Edit Profile
-            </a>
-        </div>
-        @endcan
+        @if (session('success'))
+            <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                {{ session('success') }}
+            </div>
+        @endif
 
-        <div class="flex flex-wrap items-center justify-end gap-3">
-            {{-- rlc-archive-link-permission --}}
-@can('viewArchived', \App\Models\Beneficiary::class)
-<a href="{{ route('beneficiaries.archived') }}"
-               class="rounded-xl border border-zinc-300 px-5 py-3 text-sm dark:border-zinc-600">
-                View Archived
-            </a>
-@endcan
+        <section class="rounded-3xl border border-zinc-200 bg-gradient-to-b from-rose-100 via-white to-white p-5 shadow-sm sm:p-7 dark:border-zinc-700 dark:from-rose-950 dark:via-zinc-900 dark:to-zinc-900" aria-labelledby="beneficiary-name">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                @if ($beneficiary->photo_path)
+                    <img src="{{ route('beneficiaries.photo', $beneficiary) }}" alt="Profile photo of {{ $beneficiary->full_name }}"
+                         class="aspect-[4/5] w-28 shrink-0 rounded-2xl border-2 border-white bg-zinc-100 object-cover shadow-sm sm:w-36 dark:border-zinc-700">
+                @else
+                    <div aria-hidden="true" class="grid aspect-[4/5] w-28 shrink-0 place-items-center rounded-2xl border-2 border-white bg-rose-100 text-4xl font-semibold text-red-800 sm:w-36 dark:border-zinc-700 dark:bg-rose-950 dark:text-rose-200">
+                        {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($beneficiary->full_name, 0, 1)) }}
+                    </div>
+                @endif
 
-            {{-- rlc-archive-button-permission --}}
-@can('delete', $beneficiary)
-<button type="button" class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-semibold text-red-700 dark:border-zinc-600 dark:text-red-300"
-        aria-haspopup="dialog" onclick="document.getElementById('profile-archive-dialog').showModal()">Archive beneficiary</button>
-<dialog id="profile-archive-dialog" class="rlcr-archive-dialog rlcr-profile-archive" aria-labelledby="profile-archive-title" x-data="{ saving: false }">
+                <div class="min-w-0 space-y-3">
+                    <div>
+                        <h1 id="beneficiary-name" class="break-words text-3xl font-bold tracking-tight sm:text-4xl">{{ $beneficiary->full_name }}</h1>
+                        <p class="mt-1 text-zinc-600 dark:text-zinc-300">Program Beneficiary</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <x-registry-beneficiary-status :status="$beneficiary->status" />
+                        <span class="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">ID: {{ $beneficiary->beneficiary_id }}</span>
+                        @if ($beneficiary->birthdate)
+                            <span class="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">{{ $beneficiary->birthdate->age }} yrs</span>
+                        @endif
+                    </div>
+                    @if ($beneficiary->address)
+                        <p class="flex items-start gap-2 break-words text-sm text-zinc-600 dark:text-zinc-300">
+                            <flux:icon.map-pin variant="micro" class="mt-0.5 shrink-0" />
+                            <span class="min-w-0 break-words">{{ $beneficiary->address }}</span>
+                        </p>
+                    @endif
+                </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center gap-2 print:hidden">
+                @if (\Illuminate\Support\Facades\Gate::allows('viewArchived', \App\Models\Beneficiary::class) || ($beneficiary->status === 'active' && \Illuminate\Support\Facades\Gate::allows('update', $beneficiary)))
+                    <flux:dropdown>
+                        <flux:button type="button" icon="ellipsis-horizontal" icon:trailing="chevron-down">More</flux:button>
+                        <flux:menu>
+                            @can('viewArchived', \App\Models\Beneficiary::class)
+                                <flux:menu.item :href="route('beneficiaries.archived')" icon="archive-box">View Archived</flux:menu.item>
+                            @endcan
+                            @can('update', $beneficiary)
+                                @if ($beneficiary->status === 'active')
+                                    <flux:menu.item as="button" type="button" icon="plus" aria-haspopup="dialog"
+                                        onclick="document.getElementById('assistance-release-dialog').showModal()">Record Assistance Release</flux:menu.item>
+                                @endif
+                            @endcan
+                            @can('delete', $beneficiary)
+                                <flux:menu.separator />
+                                <flux:menu.item as="button" type="button" variant="danger" icon="archive-box" aria-haspopup="dialog"
+                                    onclick="document.getElementById('profile-archive-dialog').showModal()">Archive beneficiary</flux:menu.item>
+                            @endcan
+                        </flux:menu>
+                    </flux:dropdown>
+                @endif
+                <flux:button type="button" icon="printer" onclick="window.print()">Print / PDF</flux:button>
+                @can('update', $beneficiary)
+                    <flux:button :href="route('beneficiaries.edit', [$beneficiary, 'return' => $registryReturn])"
+                                 variant="primary" color="red" icon="pencil-square">Edit Profile</flux:button>
+                @endcan
+            </div>
+        </section>
+
+        @can('delete', $beneficiary)
+            <dialog id="profile-archive-dialog" class="rlcr-archive-dialog rlcr-profile-archive" aria-labelledby="profile-archive-title" x-data="{ saving: false }">
     <h2 id="profile-archive-title" class="text-lg font-semibold">Archive beneficiary?</h2>
     <p class="my-3">Archive {{ $beneficiary->full_name }}? Their history will be retained.</p>
     <form method="POST" action="{{ route('beneficiaries.destroy', [$beneficiary, 'return' => $registryReturn]) }}"
@@ -43,70 +90,50 @@
                 </button>
             </form>
 </dialog>
-@endcan
-        </div>
-
-        {{-- rlc-active-assistance-button --}}
-        @can('update', $beneficiary)
-            @if ($beneficiary->status === 'active')
-                <div class="flex justify-end">
-                    <button type="button"
-        onclick="document.getElementById('assistance-release-dialog').showModal()"
-        class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
-    Record Assistance Release
-</button>
-                </div>
-            @endif
         @endcan
 
-        @if (session('success'))
-            <div role="status"
-                 class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
-        <section class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-            <div class="h-24 bg-violet-600"></div>
-
-            <div class="px-6 pb-6">
-                <div class="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div> 
-                        @if ($beneficiary->photo_path)
-                            <img src="{{ route('beneficiaries.photo', $beneficiary) }}"
-                                 alt="Profile photo of {{ $beneficiary->full_name }}"
-                                 class="size-24 rounded-2xl border-4 border-white bg-white object-cover dark:border-zinc-900">
-                        @else
-                            <div class="flex size-24 items-center justify-center rounded-2xl border-4 border-white bg-violet-100 text-3xl font-bold text-violet-700 dark:border-zinc-900">
-                                {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($beneficiary->full_name, 0, 1)) }}
-                            </div>
-                        @endif
-
-                        <h1 class="mt-4 break-words text-2xl font-bold">
-                            {{ $beneficiary->full_name }}
-                        </h1>
-                        <p class="mt-1 text-sm text-zinc-500">
-                            Beneficiary ID: {{ $beneficiary->beneficiary_id }}
-                        </p>
-                    </div>
-
-                    <span @class([
-                        'self-start rounded-full px-4 py-2 text-sm font-semibold',
-                        'bg-green-100 text-green-800' => $beneficiary->status === 'active',
-                        'bg-zinc-100 text-zinc-700' => $beneficiary->status !== 'active',
-                    ])>
-                        {{ ucfirst($beneficiary->status) }}
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Program summary">
+            @foreach ([
+                ['clock', 'Years in program', $beneficiary->registered_at ? trans_choice(':count year|:count years', $beneficiary->registered_at->age) : 'Not recorded'],
+                ['calendar-days', 'Date registered', $beneficiary->registered_at?->format('M j, Y') ?? 'Not recorded'],
+                ['check-circle', 'Program status', ucfirst($beneficiary->status)],
+                ['clipboard-document-check', 'Attendance check-ins', number_format($attendances->total())],
+            ] as [$icon, $label, $value])
+                <div class="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-red-700 dark:bg-rose-950 dark:text-rose-200">
+                        <flux:icon :name="$icon" />
                     </span>
+                    <div class="min-w-0">
+                        <dt class="text-sm text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
+                        <dd class="break-words font-semibold tabular-nums">{{ $value }}</dd>
+                    </div>
                 </div>
-            </div>
-        </section>
+            @endforeach
+        </dl>
 
-        <nav aria-label="Beneficiary record sections" class="rlcr-detail-tabs">
-            @foreach (['profile' => 'Profile', 'attendance' => 'Attendance', 'assistance' => 'Assistance'] as $key => $label)
-                <a href="{{ route('beneficiaries.show', [$beneficiary, 'tab' => $key, 'return' => $registryReturn]) }}"
-                   @if ($detailsTab === $key) aria-current="page" @endif>{{ $label }}</a>
+        <nav aria-label="Beneficiary record sections" class="rlcr-detail-tabs print:hidden">
+            @foreach (['profile' => ['Profile', 'user'], 'attendance' => ['Attendance', 'calendar-days'], 'assistance' => ['Assistance', 'heart']] as $key => [$label, $icon])
+                <a class="inline-flex items-center gap-2" href="{{ route('beneficiaries.show', [$beneficiary, 'tab' => $key, 'return' => $registryReturn]) }}"
+                   @if ($detailsTab === $key) aria-current="page" @endif><flux:icon :name="$icon" variant="micro" />{{ $label }}</a>
             @endforeach
         </nav>
+
+        @if ($detailsTab === 'profile')
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 print:hidden" aria-label="Activity overview">
+                <a href="{{ route('beneficiaries.show', [$beneficiary, 'tab' => 'attendance', 'return' => $registryReturn]) }}"
+                   class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-rose-400 dark:border-zinc-700 dark:bg-zinc-900">
+                    <span class="block text-sm font-semibold">Attendance</span>
+                    <span class="block text-3xl font-bold tabular-nums">{{ number_format($attendances->total()) }}</span>
+                    <span class="text-sm text-zinc-600 dark:text-zinc-300">Recorded check-ins</span>
+                </a>
+                <a href="{{ route('beneficiaries.show', [$beneficiary, 'tab' => 'assistance', 'return' => $registryReturn]) }}"
+                   class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm hover:border-rose-400 dark:border-zinc-700 dark:bg-zinc-900">
+                    <span class="block text-sm font-semibold">Assistance</span>
+                    <span class="block text-3xl font-bold tabular-nums">{{ number_format($assistanceTransactions->total()) }}</span>
+                    <span class="text-sm text-zinc-600 dark:text-zinc-300">Recorded releases</span>
+                </a>
+            </div>
+        @endif
         <div class="grid gap-6 lg:grid-cols-2" @if ($detailsTab !== 'profile') hidden @endif>
             <section class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <h2 class="mb-5 text-lg font-semibold">Personal information</h2>
