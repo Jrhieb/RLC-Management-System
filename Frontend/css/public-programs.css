@@ -14,11 +14,8 @@
 .rlcp-public.public-programs-page .programs-hero__copy > p:not(.public-eyebrow) { margin-top: 22px; color: var(--public-muted); font-size: .96rem; }
 .rlcp-public.public-programs-page .programs-hero .public-eyebrow { font-size: .75rem; letter-spacing: .06em; }
 .rlcp-public.public-programs-page .programs-button { justify-content: center; border-radius: 12px; gap: 18px; padding: 13px 22px; margin-top: 24px; color: #181818; }
-.rlcp-public.public-programs-page .public-media-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px; min-width: 0; border: 1px solid #c9c1b4; border-radius: 20px; background: linear-gradient(140deg, #eee8dc, #deddd0); color: #554b3c; text-align: center; }
-.rlcp-public.public-programs-page .public-media-placeholder > svg { width: 48px; height: 48px; stroke-width: 1.2; }
-.rlcp-public.public-programs-page .public-media-placeholder > strong { font-size: .85rem; line-height: 1.5; max-width: 30ch; }
-.rlcp-public.public-programs-page .public-media-placeholder > span { font-size: .75rem; max-width: 30ch; }
-.rlcp-public.public-programs-page .programs-hero__photo { aspect-ratio: 3 / 2; width: 100%; min-height: 320px; background: linear-gradient(145deg, #f9f1dc, #cdd8ca); }
+.rlcp-public.public-programs-page main img { display: block; object-fit: cover; border-radius: 20px; }
+.rlcp-public.public-programs-page .programs-hero__photo { aspect-ratio: 3 / 2; width: 100%; min-height: 320px; }
 .rlcp-public.public-programs-page .programs-overview { padding-block: 72px; }
 .rlcp-public.public-programs-page .programs-section-title { position: relative; padding-left: 66px; font-size: clamp(2rem, 3.4vw, 2.85rem); }
 .rlcp-public.public-programs-page .programs-section-title::before { content: ""; position: absolute; left: 0; top: .55em; width: 44px; height: 2px; background: #ad761a; }
@@ -38,12 +35,9 @@
 .rlcp-public.public-programs-page .programs-stories { background: var(--public-soft); padding-block: 72px; }
 .rlcp-public.public-programs-page .programs-stories__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 28px; margin-top: 32px; align-items: start; }
 .rlcp-public.public-programs-page .programs-article { display: grid; grid-template-columns: minmax(110px, .6fr) minmax(0, 1fr); gap: 22px; padding: 20px; border: 1px solid var(--public-border); border-radius: 24px; background: var(--public-surface); box-shadow: 0 4px 12px #1818180c; }
-.rlcp-public.public-programs-page .programs-article__photo { aspect-ratio: 3 / 4; padding: 20px 14px; border-radius: 16px; }
-.rlcp-public.public-programs-page .programs-article__photo > svg { width: 36px; height: 36px; }
-.rlcp-public.public-programs-page .programs-article__photo > strong { font-size: .75rem; }
-.rlcp-public.public-programs-page .programs-article__photo > span { font-size: .7rem; }
+.rlcp-public.public-programs-page .programs-article__photo { aspect-ratio: 3 / 4; border-radius: 16px; }
 .rlcp-public.public-programs-page .programs-article--featured { display: block; grid-row: span 2; }
-.rlcp-public.public-programs-page .programs-article--featured .programs-article__photo { width: 100%; aspect-ratio: 16 / 7; min-height: 210px; padding: 24px; }
+.rlcp-public.public-programs-page .programs-article--featured .programs-article__photo { width: 100%; aspect-ratio: 16 / 7; min-height: 210px; }
 .rlcp-public.public-programs-page .programs-article--featured .programs-article__content { padding: 22px 12px 10px; }
 .rlcp-public.public-programs-page .programs-article h3 { font-size: 1.45rem; margin-block: 14px 12px; }
 .rlcp-public.public-programs-page .programs-article--featured h3 { font-size: clamp(1.8rem, 2.8vw, 2.35rem); }
@@ -63,7 +57,7 @@
 .rlcp-public.public-programs-page .programs-article-preview__notice { color: var(--public-warm-link); font-size: .8rem; }
 .rlcp-public.public-programs-page .programs-application { padding-block: 56px; }
 .rlcp-public.public-programs-page .programs-application__grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 48px; align-items: center; }
-.rlcp-public.public-programs-page .programs-application__photo { width: 100%; aspect-ratio: 3 / 1; background: linear-gradient(145deg, #fff1d1, #f1c5ca); }
+.rlcp-public.public-programs-page .programs-application__photo { width: 100%; aspect-ratio: 3 / 1; }
 .rlcp-public.public-programs-page .programs-application__copy { border-left: 1px solid #ad761a; padding-left: 48px; }
 .rlcp-public.public-programs-page .programs-application h2 { font-size: clamp(2rem, 3.2vw, 2.8rem); }
 .rlcp-public.public-programs-page .programs-application p { color: var(--public-muted); margin-top: 18px; font-size: .95rem; max-width: 60ch; }
@@ -91,7 +85,7 @@
     .rlcp-public.public-programs-page .programs-hero__copy { padding: 24px 20px; border-radius: 16px; }
     .rlcp-public.public-programs-page .programs-hero .public-eyebrow { font-size: .7rem; }
     .rlcp-public.public-programs-page .programs-hero h1 { font-size: clamp(2rem, 8vw, 3rem); }
-    .rlcp-public.public-programs-page .programs-hero__photo { aspect-ratio: 3 / 2; padding: 24px; }
+    .rlcp-public.public-programs-page .programs-hero__photo { aspect-ratio: 3 / 2; }
     .rlcp-public.public-programs-page :is(.programs-overview, .programs-stories) { padding-block: 48px; }
     .rlcp-public.public-programs-page .programs-section-title { padding-left: 42px; font-size: 2rem; }
     .rlcp-public.public-programs-page .programs-section-title::before { width: 26px; }
