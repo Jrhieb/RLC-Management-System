@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+if [ "${RENDER_SERVICE_NAME:-}" = 'rlc-staging' ] && [ "${PPI_STAGING_MIGRATE:-}" = 'true' ]; then
+    printf '%s\n' 'Applying PPI schema migrations to the configured staging database.'
+    php artisan migrate --force --no-interaction --isolated=75 \
+        --path=database/migrations/2026_11_21_135051_create_ppi_scorecards_table.php \
+        --path=database/migrations/2026_11_21_135109_create_ppi_household_applications_table.php \
+        --path=database/migrations/2026_11_21_135124_create_ppi_director_notifications_table.php \
+        --path=database/migrations/2026_11_22_111052_add_guardian_delivery_to_ppi_household_applications_table.php \
+        --path=database/migrations/2026_11_23_050504_add_ppi_selection_to_beneficiary_applications.php \
+        --path=database/migrations/2026_11_23_050636_add_child_screening_limits.php \
+        --path=database/migrations/2026_11_23_050742_create_ppi_guardian_notices_table.php
+fi
+
+exec frankenphp run --config /etc/frankenphp/Caddyfile

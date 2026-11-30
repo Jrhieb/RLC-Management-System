@@ -52,4 +52,4 @@ USER www-data
 
 EXPOSE 10000
 
-CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+CMD ["sh", "/app/docker-entrypoint.sh"]
