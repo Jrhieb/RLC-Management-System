@@ -69,18 +69,58 @@
     display: flex; align-items: center; justify-content: space-between; gap: 24px;
     padding-block: 24px; color: var(--public-white);
 }
+.rlcp-public.has-public-menu .public-header {
+    position: fixed;
+    inset: 12px 0 auto;
+    transform: none;
+    padding: 10px 18px;
+    border: 1px solid var(--public-border);
+    border-radius: 24px;
+    background: var(--public-surface);
+    color: var(--public-ink);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+.rlcp-public.has-public-menu .public-header-space { height: 98px; }
+.rlcp-public.has-public-menu :where(section, article, [id]) { scroll-margin-top: 82px; }
+.rlcp-public.has-public-menu .public-skip { position: fixed; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .rlcp-public.has-public-menu .public-header {
+        --public-nav-blur: 8px;
+        --public-nav-opacity: 88%;
+        background: color-mix(in srgb, var(--public-surface) var(--public-nav-opacity), transparent);
+        -webkit-backdrop-filter: blur(var(--public-nav-blur));
+        backdrop-filter: blur(var(--public-nav-blur));
+    }
+    .rlcp-public.has-public-menu.public-nav-scrolled .public-header {
+        --public-nav-blur: 20px;
+        --public-nav-opacity: 94%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .rlcp-public.has-public-menu .public-header { transition: background-color 180ms ease, backdrop-filter 180ms ease; }
+    }
+}
 .rlcp-public .public-brand { display: inline-flex; align-items: center; gap: 14px; flex-shrink: 0; }
 .rlcp-public .public-brand__emblem { width: 80px; height: 80px; object-fit: contain; background: var(--public-white); border-radius: 50%; padding: 3px; }
 .rlcp-public .public-brand__wordmark { display: flex; flex-direction: column; }
 .rlcp-public .public-brand__wordmark strong { font-family: Georgia, serif; font-size: 2.8rem; line-height: 1.1; letter-spacing: -.025em; }
 .rlcp-public .public-brand__wordmark > span { font-size: .73rem; font-weight: 600; margin-top: 4px; }
-.rlcp-public .public-navigation { display: flex; align-items: center; gap: 14px; font-size: .8rem; font-weight: 600; }
-.rlcp-public .public-navigation > a:not(.public-button) { padding-block: 10px; text-underline-offset: 9px; }
-.rlcp-public .public-navigation > a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
-.rlcp-public .public-navigation > a:hover { text-decoration: underline; text-underline-offset: 6px; }
-.rlcp-public .public-header .public-brand__emblem { width: 64px; height: 64px; }
-.rlcp-public .public-header .public-brand__wordmark strong { font-size: 2.4rem; }
-.rlcp-public .public-header .public-brand__wordmark > span { font-size: .62rem; }
+.rlcp-public .public-navigation { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; }
+.rlcp-public .public-navigation > a:not(.public-button) {
+    display: flex; align-items: center; min-height: 44px; padding: 8px 10px;
+    border-radius: 10px; font-weight: 500;
+}
+.rlcp-public .public-navigation > a:not(.public-button):hover {
+    background: color-mix(in srgb, var(--public-ink) 8%, transparent);
+}
+.rlcp-public .public-navigation > a:not(.public-button)[aria-current] {
+    background: color-mix(in srgb, var(--public-accent-text) 16%, transparent);
+    color: var(--public-accent-text);
+    font-weight: 600;
+}
+.rlcp-public .public-header .public-brand { gap: 10px; }
+.rlcp-public .public-header .public-brand__emblem { width: 56px; height: 56px; }
+.rlcp-public .public-header .public-brand__wordmark strong { font-family: inherit; font-size: 2rem; font-weight: 600; }
+.rlcp-public .public-header .public-brand__wordmark > span { margin-top: 2px; font-size: .62rem; }
 .rlcp-public .public-navigation .public-button { min-height: 44px; padding: 10px 16px; font-size: .78rem; white-space: nowrap; }
 .rlcp-public .public-navigation .public-nav-login { margin-left: 0; color: #181818; background: #fff; border-color: #e6dfd5; }
 .rlcp-public .public-menu-toggle { display: none; }
@@ -231,10 +271,20 @@
     .rlcp-public .public-section { padding-block: 80px; }
     .rlcp-public .public-header { position: relative; left: auto; transform: none; flex-wrap: wrap; padding-block: 24px; color: var(--public-charcoal); }
     .rlcp-public .public-navigation { width: 100%; flex-wrap: wrap; gap: 12px 28px; }
-    .rlcp-public.has-public-menu .public-header { position: absolute; left: 50%; transform: translateX(-50%); color: var(--public-white); }
+    .rlcp-public.has-public-menu .public-header { flex-wrap: nowrap; width: calc(100% - 32px); }
     .rlcp-public.has-public-menu .public-menu-toggle { display: inline-flex; gap: 12px; align-items: center; min-height: 48px; border: 1px solid #cdb7ad; border-radius: 6px; color: var(--public-white); background: #32120f; padding: 8px 14px; font-size: .9rem; }
     .rlcp-public.has-public-menu .public-navigation { border: 1px solid #e6dfd5; border-radius: 6px; padding: 20px; background: var(--public-ivory); color: var(--public-charcoal); display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; box-shadow: 0 12px 24px rgb(0 0 0 / 20%); }
-    .rlcp-public.has-public-menu .public-navigation > a { padding: 12px; }
+    .rlcp-public.has-public-menu .public-navigation {
+        position: absolute;
+        inset: calc(100% + 8px) 0 auto;
+        width: auto;
+        max-height: calc(100dvh - 120px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-color: var(--public-border);
+        border-radius: 18px;
+    }
+    .rlcp-public.has-public-menu .public-navigation > a:not(.public-button) { padding: 10px 12px; }
     .rlcp-public.has-public-menu .public-navigation .public-nav-login { padding: 5px 5px 5px 18px; }
     .rlcp-public .public-hero__content { padding-block: 72px 80px; min-height: 550px; }
     .rlcp-public.has-public-menu .public-hero__content { padding-top: 174px; min-height: 650px; }
@@ -338,18 +388,27 @@
 }
 .rlcp-public[data-public-theme="dark"] :where(a, button, summary, input, [tabindex]):focus-visible { outline-color: #ffc107; }
 .rlcp-public .public-theme-toggle {
-    display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
-    min-height: 44px; padding: 4px; border: 1px solid #d3c4b9; border-radius: 999px;
-    color: #181818; background: #fff;
+    position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; place-items: center; flex-shrink: 0;
+    width: 68px; height: 44px; padding: 0 3px; border: 1px solid var(--public-border); border-radius: 999px;
+    color: var(--public-ink); background: var(--public-soft);
 }
-.rlcp-public .public-theme-toggle > span:not(.public-sr-only) { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
-.rlcp-public .public-theme-toggle svg { width: 17px; height: 17px; }
-.rlcp-public .public-theme-toggle__sun { background: var(--public-gold); }
-.rlcp-public .public-theme-toggle[aria-pressed="true"] .public-theme-toggle__sun { background: transparent; }
-.rlcp-public .public-theme-toggle[aria-pressed="true"] .public-theme-toggle__moon { background: var(--public-gold); }
+.rlcp-public .public-theme-toggle:hover { background: color-mix(in srgb, var(--public-ink) 8%, transparent); }
+.rlcp-public .public-theme-toggle::before {
+    content: ""; position: absolute; top: 6px; inset-inline-start: 3px;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--public-gold);
+    transition: inset-inline-start 180ms ease;
+}
+.rlcp-public .public-theme-toggle[aria-pressed="true"]::before { inset-inline-start: calc(100% - 33px); }
+.rlcp-public .public-theme-toggle > span[aria-hidden] { position: relative; display: grid; place-items: center; }
+.rlcp-public .public-theme-toggle svg { width: 16px; height: 16px; }
+.rlcp-public .public-theme-toggle[aria-pressed="false"] .public-theme-toggle__sun,
+.rlcp-public .public-theme-toggle[aria-pressed="true"] .public-theme-toggle__moon { color: var(--public-charcoal); }
+@media (min-width: 961px) {
+    .rlcp-public .public-theme-toggle { margin-inline-start: 8px; }
+}
 .rlcp-public.has-public-menu .public-navigation { background-color: transparent; }
 .rlcp-public.public-application-page { background: var(--public-soft); }
-.rlcp-public.public-application-page .public-header { position: relative; left: auto; transform: none; color: var(--public-ink); }
+.rlcp-public.public-application-page:not(.has-public-menu) .public-header { position: relative; left: auto; transform: none; color: var(--public-ink); }
 .rlcp-public .public-application { padding-block: 64px 96px; }
 .rlcp-public .public-application__intro { max-width: 850px; margin-bottom: 56px; }
 .rlcp-public .public-application__intro h1 { font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.15; }
@@ -409,8 +468,8 @@
     .rlcp-public .public-application { padding-block: 40px 64px; }
 }
 @media (max-width: 640px) {
-    .rlcp-public .public-header .public-brand__emblem { width: 52px; height: 52px; }
-    .rlcp-public .public-header .public-brand__wordmark strong { font-size: 2rem; }
+    .rlcp-public .public-header .public-brand__emblem { width: 48px; height: 48px; }
+    .rlcp-public .public-header .public-brand__wordmark strong { font-size: 1.75rem; }
     .rlcp-public .public-header .public-brand__wordmark > span { font-size: .58rem; }
     .rlcp-public .public-application__intro { margin-bottom: 36px; }
     .rlcp-public .public-application__card { padding: 26px 20px; border-radius: 16px; }
@@ -418,8 +477,9 @@
     .rlcp-public .public-application__footer > div, .rlcp-public .public-application__footer nav { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 380px) {
-    .rlcp-public .public-header .public-brand__emblem { width: 44px; height: 44px; }
-    .rlcp-public .public-header .public-brand__wordmark strong { font-size: 1.8rem; }
+    .rlcp-public.has-public-menu .public-header { width: calc(100% - 20px); padding-inline: 10px; }
+    .rlcp-public .public-header .public-brand__emblem { width: 40px; height: 40px; }
+    .rlcp-public .public-header .public-brand__wordmark strong { font-size: 1.6rem; }
     .rlcp-public .public-header { gap: 12px; }
     .rlcp-public.has-public-menu .public-navigation { gap: 12px; padding: 16px; }
     .rlcp-public .public-navigation .public-nav-apply { grid-column: 1 / -1; justify-content: center; }

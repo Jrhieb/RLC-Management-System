@@ -1,7 +1,7 @@
 /* Public Programs preview; no staff or other public page styling. */
 .rlcp-public.public-programs-page { --public-red: #a50021; --public-gold: #d4a039; --public-accent-text: #a50021; --public-warm-link: #765016; }
 .rlcp-public.public-programs-page[data-public-theme="dark"] { --public-accent-text: #ffb7c6; --public-warm-link: #edc36a; }
-.rlcp-public.public-programs-page .programs-header .public-header { position: relative; left: auto; transform: none; color: var(--public-ink); }
+.rlcp-public.public-programs-page:not(.has-public-menu) .programs-header .public-header { position: relative; left: auto; transform: none; color: var(--public-ink); }
 .rlcp-public.public-programs-page .programs-header .public-brand__wordmark strong,
 .rlcp-public.public-programs-page .public-navigation > a[aria-current="page"] { color: var(--public-accent-text); }
 .rlcp-public.public-programs-page .public-footer nav a[aria-current="page"] { color: var(--public-gold); text-decoration: underline; text-underline-offset: 5px; }

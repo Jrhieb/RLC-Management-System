@@ -1,7 +1,7 @@
 /* About presentation only; public tokens and responsive navigation are shared. */
 .rlcp-public.public-about-page { background: var(--public-soft); }
 .rlcp-public.public-about-page .about-header { background: #950f1b; border-bottom: 1px solid #c45b62; }
-.rlcp-public.public-about-page .about-header .public-header { position: relative; left: auto; transform: none; color: #fff; }
+.rlcp-public.public-about-page:not(.has-public-menu) .about-header .public-header { position: relative; left: auto; transform: none; color: #fff; }
 .rlcp-public.public-about-page .public-navigation > a[aria-current="page"] { color: var(--public-gold); }
 .rlcp-public.public-about-page .public-footer nav a[aria-current="page"] { color: var(--public-gold); text-decoration: underline; text-underline-offset: 5px; }
 .rlcp-public.public-about-page .about-hero { padding-block: 28px; background: linear-gradient(120deg, #790c19, #b91c1c 55%, #5b0b17); color: #fff; }

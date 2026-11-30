@@ -1,7 +1,7 @@
 /* Public Activities only; staff activity screens use their existing assets. */
 .rlcp-public.public-activities-page { background: var(--public-surface); }
 .rlcp-public.public-activities-page .activities-masthead { color: var(--public-white); background: linear-gradient(115deg, #32120f, var(--public-charcoal)); border-bottom: 3px solid var(--public-gold); }
-.rlcp-public.public-activities-page .activities-masthead .public-header { position: relative; left: auto; transform: none; color: var(--public-white); }
+.rlcp-public.public-activities-page:not(.has-public-menu) .activities-masthead .public-header { position: relative; left: auto; transform: none; color: var(--public-white); }
 .rlcp-public.public-activities-page .activities-masthead .public-navigation > a[aria-current="page"] { text-decoration-color: var(--public-gold); text-decoration-thickness: 3px; }
 .rlcp-public.public-activities-page :is(.activities-hero h1, .activities-feature-empty h2, .activities-filtered-empty h2) { font-family: Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
 .rlcp-public.public-activities-page .activities-hero { padding-block: 54px 64px; text-align: center; }

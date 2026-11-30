@@ -59,6 +59,9 @@ export function initializePublicHome(root) {
             setMenu(false, compact.matches && focusedInside);
         });
         root.classList.add("has-public-menu");
+        const updateHeader = () => root.classList.toggle("public-nav-scrolled", view.scrollY > 32);
+        view.addEventListener("scroll", updateHeader, { passive: true });
+        updateHeader();
         toggle.hidden = false;
         setMenu(false);
     }
