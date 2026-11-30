@@ -9,7 +9,7 @@
     @endif
     <ul class="rlcr-caseload-grid" aria-label="Caseworker caseloads">
         @foreach ($registryCaseworkers as $account)
-            <li>
+            <li class="relative">
                 <a href="{{ route('beneficiaries.index', ['caseworker' => $account->id]) }}" class="rlcr-caseload-card" data-caseload="{{ $account->id }}"
                    @if ($caseworkerFilter === (string) $account->id) aria-current="page" @endif>
                     <svg class="rlcr-folder-art" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -37,6 +37,14 @@
                     <p class="rlcr-caseload-count"><strong>{{ number_format($account->assigned_beneficiaries_count) }}</strong> {{ $account->assigned_beneficiaries_count === 1 ? 'beneficiary' : 'beneficiaries' }}</p>
                     <span class="rlcr-caseload-open">{{ $account->assigned_beneficiaries_count ? 'Open caseload' : 'No beneficiaries assigned' }} <x-rlcp-icon name="arrow" /></span>
                 </a>
+                <div class="absolute end-4 top-2">
+                    <x-registry-menu :label="'Actions for '.$account->name.' caseload'" :id="'rlcr-caseload-actions-'.$account->id" horizontal>
+                        <a href="{{ route('beneficiaries.index', ['caseworker' => $account->id]) }}"><x-rlcp-icon name="arrow" /> Open caseload</a>
+                        @can('create', \App\Models\Beneficiary::class)
+                            <a href="{{ route('beneficiaries.create', ['caseworker' => $account->id]) }}"><flux:icon.plus variant="micro" /> Add beneficiary</a>
+                        @endcan
+                    </x-registry-menu>
+                </div>
             </li>
         @endforeach
         @can('assignCaseworker', \App\Models\Beneficiary::class)

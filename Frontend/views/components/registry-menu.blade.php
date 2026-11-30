@@ -1,5 +1,5 @@
 {{-- Shared ang row action menu kaya pare-pareho ang open at close interaction sa registry. --}}
-@props(['label', 'id'])
+@props(['label', 'id', 'horizontal' => false])
 
 <details class="rlcr-more" x-data="{
     positionMenu() {
@@ -15,7 +15,7 @@
          x-on:click.outside="$el.open = false" x-on:keydown.escape.stop.prevent="if ($el.open) { $el.open = false; $refs.trigger.focus(); }"
          x-on:resize.window="if ($el.open) positionMenu()" x-on:scroll.window="$el.open = false">
     <summary x-ref="trigger" aria-label="{{ $label }}" aria-controls="{{ $id }}" title="{{ $label }}">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg @if ($horizontal) class="rotate-90" @endif width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" />
         </svg>
     </summary>

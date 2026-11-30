@@ -11,6 +11,9 @@
             @if (! auth()->user()->requiresAccountReview())
                 <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
             @endif
+            @can('viewArchived', \App\Models\Beneficiary::class)
+                <flux:navlist.item :href="route('beneficiaries.archived')" icon="trash" wire:navigate>{{ __('Trash') }}</flux:navlist.item>
+            @endcan
         </flux:navlist>
     </div>
 
