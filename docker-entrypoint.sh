@@ -1,8 +1,19 @@
 #!/bin/sh
 set -eu
 
-case "${RENDER_SERVICE_NAME:-}:${PPI_STAGING_MIGRATE:-}" in
-rlc-staging:true|rlc-staging-wtnr:true)
+# Bootstrap only the verified staging target when the migration flag is absent.
+if [ "${RENDER_EXTERNAL_HOSTNAME:-}" = "rlc-staging-i6sc.onrender.com" ] &&
+    [ "${DB_CONNECTION:-}" = "pgsql" ] &&
+    [ -z "${DB_URL:-}" ] &&
+    [ "${DB_HOST:-}" = "aws-0-ap-northeast-2.pooler.supabase.com" ] &&
+    [ "${DB_DATABASE:-}" = "postgres" ] &&
+    [ "${DB_USERNAME:-}" = "postgres.kbsabvcjfqzuyjvjltjb" ] &&
+    [ "${DB_SEARCH_PATH:-}" = "laravel" ]; then
+    PPI_STAGING_MIGRATE="${PPI_STAGING_MIGRATE:-true}"
+fi
+
+case "${RENDER_EXTERNAL_HOSTNAME:-}:${RENDER_SERVICE_NAME:-}:${PPI_STAGING_MIGRATE:-}" in
+rlc-staging-i6sc.onrender.com:*:true|*:rlc-staging:true|*:rlc-staging-wtnr:true)
     printf '%s\n' 'Applying PPI schema migrations to the configured staging database.'
     php artisan migrate --force --no-interaction --isolated=75 \
         --path=database/migrations/2026_11_21_135051_create_ppi_scorecards_table.php \
