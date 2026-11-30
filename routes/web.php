@@ -88,6 +88,7 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
 
 // Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
+    Route::view('notifications', 'notifications')->name('notifications.index');
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
     Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');
     Route::get('intake-rounds', [PpiSelectionController::class, 'index'])->name('intake-rounds.index');

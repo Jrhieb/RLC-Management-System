@@ -1,14 +1,20 @@
 {{-- Ikinokonekta ang notification bell sa Alpine at pinipili kung kasama ang staff activity feed. --}}
-@props(['activityFeed' => null])
+@props(['activityFeed' => null, 'inline' => false])
 @php($activityFeed ??= auth()->user()->canAccessStaff())
-<div class="rlc-notifications" x-data="accountNotificationBell"
+<div @class(['rlc-notifications', 'rlc-notifications-inline' => $inline]) x-data="accountNotificationBell"
      data-endpoint="{{ route('account.notifications.index', absolute: false) }}"
      data-count-endpoint="{{ route('account.notifications.count', absolute: false) }}"
      data-read-all-endpoint="{{ route('account.notifications.read-all', absolute: false) }}"
      data-csrf="{{ csrf_token() }}"
      @if ($activityFeed) data-activity-endpoint="{{ route('dashboard.notifications', absolute: false) }}" @endif
+     @if ($inline)
+     x-init="toggle()"
+     @else
      x-on:click.outside="close()" x-on:keydown.escape="if (open && !$event.defaultPrevented && !$event.target.closest('ui-menu')) { $event.stopPropagation(); close(); $refs.bell.focus(); }"
-     x-on:focusout="if (!$el.contains($event.relatedTarget)) close()">
+     x-on:focusout="if (!$el.contains($event.relatedTarget)) close()"
+     @endif
+>
+    @unless ($inline)
     <button type="button" class="rlc-theme-button rlc-notification-button" aria-label="Notifications"
             x-ref="bell" title="Notifications" :aria-label="unreadLabel"
             aria-controls="rlc-notification-panel" :aria-expanded="open.toString()" x-on:click="toggle()">
@@ -18,6 +24,7 @@
         <span class="rlc-notification-count" x-cloak x-show="unreadCount > 0" x-text="unreadBadge" aria-hidden="true"></span>
         <span class="sr-only" role="status" aria-live="polite" x-text="`${unreadCount} unread notifications`"></span>
     </button>
+    @endunless
     <section id="rlc-notification-panel" class="rlc-notification-panel" aria-label="Notifications"
              x-cloak x-show="open" x-transition.opacity.duration.150ms>
         <div class="rlc-notification-heading">

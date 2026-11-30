@@ -197,3 +197,11 @@
         transition: none;
     }
 }
+
+.rlc-notifications-inline .rlc-notification-panel {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    box-shadow: none;
+}

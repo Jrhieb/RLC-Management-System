@@ -11,7 +11,6 @@
             $canReviewApplications = $staff->can('viewAny', \App\Models\BeneficiaryApplication::class);
             $canViewRegistry = $staff->can('viewAny', \App\Models\Beneficiary::class);
             $canViewActivities = $staff->can('viewAny', \App\Models\ProgramActivity::class);
-            $viewingAssistance = request()->routeIs('beneficiaries.assistance.*');
 
             $navigationGroups = $hasStaffAccess ? [
                 __('Overview') => [
@@ -21,7 +20,7 @@
                     ...($canReviewApplications || $staff->isEligibleCaseworker() ? [
                         [__('Applications'), 'document-text', $canReviewApplications ? 'ppi-applications.index' : 'applications.assigned', request()->routeIs('applications.*', 'ppi-applications.*', 'intake-rounds.*')],
                     ] : []),
-                    [__('Beneficiary Registry'), 'users', 'beneficiaries.index', request()->routeIs('beneficiaries.*') && ! $viewingAssistance],
+                    [__('Beneficiary Registry'), 'users', 'beneficiaries.index', request()->routeIs('beneficiaries.*')],
                     ...($staff->can('viewMyCaseload', \App\Models\Beneficiary::class) ? [
                         [__('My Caseload'), 'user-group', 'my-caseload.index', request()->routeIs('my-caseload.*')],
                     ] : []),
@@ -37,7 +36,7 @@
                         [__('Attendance'), 'calendar-days', 'attendance.index', request()->routeIs('attendance.*')],
                         [__('Activities'), 'calendar', 'activities.index', request()->routeIs('activities.*')],
                     ] : []),
-                    [__('Assistance'), 'heart', 'beneficiaries.index', $viewingAssistance],
+                    [__('Notifications'), 'bell', 'notifications.index', request()->routeIs('notifications.index')],
                     ...($canViewRegistry ? [
                         [__('NFC Lookup'), 'magnifying-glass', 'nfc.index', request()->routeIs('nfc.*')],
                     ] : []),
@@ -117,7 +116,7 @@
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
-        @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*'))
+        @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*', 'notifications.index'))
         <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$mobileOnlyHeader ? 'lg:hidden' : ''">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
 
