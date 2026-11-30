@@ -336,6 +336,22 @@
 .rlc-registry.rlc-registry-index .rlcr-caseload-grid li {
     min-width: 0;
 }
+.rlc-registry.rlc-registry-index .rlcr-caseload-with-menu {
+    position: relative;
+}
+.rlc-registry.rlc-registry-index .rlcr-caseload-menu {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 46px;
+    inset-inline-end: 16px;
+}
+.rlc-registry.rlc-registry-index .rlcr-caseload-menu summary {
+    min-width: 44px;
+    min-height: 44px;
+}
+.rlc-registry.rlc-registry-index .rlcr-caseload-with-menu .rlcr-caseload-person {
+    padding-inline-end: 44px;
+}
 /* Decorative covers form the folder; its accessible content remains ordinary HTML. */
 .rlc-registry.rlc-registry-index .rlcr-caseload-card {
     --caseload-selected: var(--rlc-violet);
