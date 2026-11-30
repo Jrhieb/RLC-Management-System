@@ -125,9 +125,11 @@
             @endif
             <flux:spacer />
 
-            @can('viewAny', \App\Models\Beneficiary::class)
-                <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
-            @endcan
+            @unless (request()->routeIs('beneficiaries.*'))
+                @can('viewAny', \App\Models\Beneficiary::class)
+                    <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
+                @endcan
+            @endunless
             @if (request()->routeIs('dashboard'))
                 <flux:radio.group x-data x-model="$flux.appearance" variant="segmented" size="sm" aria-label="Dashboard appearance">
                     <flux:radio value="light" icon="sun" aria-label="Light theme" />
@@ -135,7 +137,9 @@
                 </flux:radio.group>
             @endif
 
-            <x-rlcp-notifications />
+            @unless (request()->routeIs('beneficiaries.*'))
+                <x-rlcp-notifications />
+            @endunless
 
             <flux:dropdown position="bottom" align="end" :class="request()->routeIs('dashboard') ? '' : 'lg:hidden'">
                 <flux:profile
