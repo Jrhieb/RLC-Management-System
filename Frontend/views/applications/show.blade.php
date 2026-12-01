@@ -17,6 +17,27 @@
         @if ($application->ppiApplication)
             @include('applications.guardian-verification', ['ppi' => $application->ppiApplication])
         @endif
+        @if (in_array($application->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information', 'for_decision', 'orientation', 'waitlisted'], true))
+            <details>
+                <summary>Mark as Withdrawn</summary>
+                <form method="post" action="{{ route('applications.withdraw', $application) }}">
+                    @csrf
+                    <label>Reason <textarea name="reason" required maxlength="500"></textarea></label>
+                    <flux:button type="submit">Confirm withdrawal</flux:button>
+                </form>
+            </details>
+        @endif
+        @if ($application->status === 'enrolled' && auth()->user()->isProjectDirector())
+            <details>
+                <summary>Record or correct official program exit</summary>
+                <form method="post" action="{{ route('applications.program-exit', $application) }}">
+                    @csrf
+                    <label>Official exit date <input name="official_exit_date" type="date" required value="{{ old('official_exit_date', substr((string) $application->program_exited_at, 0, 10)) }}"></label>
+                    <label>Reason <textarea name="reason" required maxlength="500"></textarea></label>
+                    <flux:button type="submit">Save official exit date</flux:button>
+                </form>
+            </details>
+        @endif
         @if ($application->status === 'approved' && auth()->user()->isProjectDirector())
             <flux:link :href="route('applications.enrollment.create', $application)">Enroll beneficiary</flux:link>
         @elseif ($canViewBeneficiary)

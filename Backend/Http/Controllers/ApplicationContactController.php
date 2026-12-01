@@ -31,10 +31,15 @@ class ApplicationContactController extends Controller
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             Gate::forUser($actor)->authorize('view', $record);
+            $contactAt = Carbon::createFromFormat('Y-m-d\TH:i', $data['contact_at'], 'Asia/Manila')->utc();
+            if ($data['outcome'] === 'reached' && $contactAt->lessThanOrEqualTo(now())) {
+                $record->recordApplicantActivity($contactAt->toImmutable());
+                $record->save();
+            }
             DB::table('application_contacts')->insert([
                 'beneficiary_application_id' => $record->id,
                 'actor_id' => $actor->id,
-                'contact_at' => Carbon::createFromFormat('Y-m-d\TH:i', $data['contact_at'], 'Asia/Manila')->utc(),
+                'contact_at' => $contactAt,
                 'method' => $data['method'],
                 'outcome' => $data['outcome'],
                 'summary' => $data['summary'],

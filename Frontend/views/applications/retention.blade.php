@@ -39,6 +39,16 @@
                             <flux:button type="submit" name="action" value="return">Return for review</flux:button>
                         </form>
                     @endif
+                    @if ($review->status === 'authorized' && ! $review->next_review_at && (int) $review->approver_id === auth()->id())
+                        <details>
+                            <summary>Execute approved disposal</summary>
+                            <form method="post" action="{{ route('retention.execute', $review->id) }}" class="mt-2 space-y-2">
+                                @csrf
+                                <label><input type="checkbox" name="confirm" value="1" required> I confirm this disposal is permanent.</label>
+                                <flux:button type="submit" variant="danger">Execute disposal</flux:button>
+                            </form>
+                        </details>
+                    @endif
                     @if ($review->next_review_at)
                         <form method="post" action="{{ route('retention.update', $review->id) }}">
                             @csrf

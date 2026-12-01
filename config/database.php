@@ -103,6 +103,24 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        'retention_ledger' => [
+            'driver' => 'pgsql',
+            'url' => env('RETENTION_LEDGER_READ_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
+        ],
+
+        'retention_ledger_writer' => [
+            'driver' => 'pgsql',
+            'url' => env('RETENTION_LEDGER_WRITE_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

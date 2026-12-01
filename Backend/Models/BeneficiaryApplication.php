@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Services\ApplicationEmailService;
+use App\Services\RetentionDueDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,6 +41,28 @@ class BeneficiaryApplication extends Model
     public function contactReference(): string
     {
         return $this->ppiApplication?->reference ?? $this->reference;
+    }
+
+    public function recordApplicantActivity(CarbonImmutable $occurredAt): void
+    {
+        $previous = $this->last_meaningful_applicant_activity_at;
+        if ($previous !== null && $occurredAt->lessThanOrEqualTo(CarbonImmutable::parse($previous))) {
+            return;
+        }
+
+        $this->last_meaningful_applicant_activity_at = $occurredAt;
+        if ($this->status === 'needs_information') {
+            $this->startIncompleteRetention();
+        }
+    }
+
+    public function startIncompleteRetention(): void
+    {
+        $activity = $this->last_meaningful_applicant_activity_at;
+        $this->retention_classification = 'incomplete';
+        $this->retention_due_at = app(RetentionDueDate::class)->calculate(
+            'incomplete', $activity === null ? null : CarbonImmutable::parse($activity),
+        );
     }
 
     /** @param Builder<static> $query */
@@ -87,6 +111,7 @@ class BeneficiaryApplication extends Model
             $application->fill(collect($data)->only(['guardian_name', 'guardian_relationship', 'contact_number', 'preferred_contact', 'email', 'barangay', 'municipality', 'reason', 'submission_key'])->all());
             $application->reference = (string) Str::uuid();
             $application->status = 'pending_review';
+            $application->recordApplicantActivity(now()->toImmutable());
             $application->save();
             DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $application->id, 'actor_id' => null, 'event' => 'submitted', 'status' => 'pending_review', 'created_at' => now()]);
             app(ApplicationEmailService::class)->record($application, 'received', 'received', 'Application received', 'Your application has been received and is pending review. Submission does not guarantee acceptance.');

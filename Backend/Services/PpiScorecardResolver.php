@@ -54,7 +54,7 @@ class PpiScorecardResolver
 
     public static function staging(): bool
     {
-        return config('ppi.intake.render_service') === 'rlc-staging';
+        return in_array(config('ppi.intake.render_service'), ['rlc-staging', 'rlc-staging-wtnr'], true);
     }
 
     public function allowsApplicant(?User $user): bool

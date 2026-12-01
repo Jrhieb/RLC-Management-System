@@ -105,6 +105,9 @@ class PpiSelectionController extends Controller
                 $case->retention_due_at = app(RetentionDueDate::class)->calculate('declined', now()->toImmutable());
             }
             $case->information_needed = $data['note'] ?? null;
+            if ($case->status === 'needs_information') {
+                $case->startIncompleteRetention();
+            }
             $case->save();
             $this->audit($case, $request, 'director_'.$data['decision']);
         });
@@ -122,7 +125,14 @@ class PpiSelectionController extends Controller
             abort_unless($round && ! $round->finalized_at && $case->status === 'orientation', 409);
             $case->orientation_consent = $data['consent'];
             $case->orientation_consent_at = now();
-            $case->last_meaningful_applicant_activity_at = $case->orientation_consent_at;
+            $case->recordApplicantActivity($case->orientation_consent_at->toImmutable());
+            if ($data['consent'] === 'declined') {
+                $case->status = 'closed';
+                $case->withdrawn_at = $case->orientation_consent_at;
+                $case->retention_classification = 'withdrawn';
+                $case->retention_due_at = app(RetentionDueDate::class)->calculate('withdrawn', $case->orientation_consent_at->toImmutable());
+                $this->closePpi($case, $request);
+            }
             $case->save();
             $this->audit($case, $request, 'orientation_'.$data['consent']);
         });

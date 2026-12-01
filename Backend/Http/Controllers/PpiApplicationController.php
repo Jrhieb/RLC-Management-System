@@ -175,7 +175,8 @@ class PpiApplicationController extends Controller
             'status' => ['required', 'in:pending,verified,unable_to_verify'],
             'method' => ['required', 'in:in_person,home_visit,phone'],
             'evidence' => ['nullable', 'in:parent_birth_certificate_and_id,court_order_and_id,dswd_document_and_id,parent_authorization_and_barangay_certificate_and_id'],
-            'contact_confirmed' => ['nullable', 'accepted'],
+            'contact_confirmed' => ['sometimes', 'accepted'],
+            'applicant_responded' => ['sometimes', 'accepted'],
             'remarks' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -210,6 +211,10 @@ class PpiApplicationController extends Controller
                 'remarks' => $data['remarks'] ?? null,
                 'recorded_at' => now(),
             ]);
+            if ($case !== null && $request->boolean('applicant_responded')) {
+                $case->recordApplicantActivity(now()->toImmutable());
+                $case->save();
+            }
         });
 
         return back()->with('status', 'Guardian verification recorded.');

@@ -56,7 +56,7 @@ class BeneficiaryPolicy
 
     public function restore(User $user, Beneficiary $beneficiary): bool
     {
-        return $user->isProjectDirector() && $beneficiary->trashed();
+        return $user->isProjectDirector() && $beneficiary->trashed() && $beneficiary->retention_disposed_at === null;
     }
 
     public function forceDelete(User $user, Beneficiary $beneficiary): bool

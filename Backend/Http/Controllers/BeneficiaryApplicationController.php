@@ -10,7 +10,6 @@ use App\Services\ApplicationEmailService;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiScoringService;
-use App\Services\RetentionDueDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -164,6 +163,10 @@ class BeneficiaryApplicationController extends Controller
                 app(PpiApplicationStatusService::class)->transition($record->ppiApplication, PpiApplicationStatus::AssessmentComplete, $request->user(), 'Verified household assessment submitted.');
             }
             $record->status = 'for_decision';
+            if ($record->retention_classification === 'incomplete') {
+                $record->retention_classification = null;
+                $record->retention_due_at = null;
+            }
             $record->save();
             DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'assessment_submitted', 'status' => $record->status, 'created_at' => now()]);
         });
@@ -196,6 +199,7 @@ class BeneficiaryApplicationController extends Controller
             abort_unless($record->status === 'for_assessment', 409);
             $record->information_needed = $data['findings'];
             $record->status = 'needs_information';
+            $record->startIncompleteRetention();
             $record->save();
             $auditId = DB::table('beneficiary_application_audits')->insertGetId(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'information_needed', 'status' => $record->status, 'created_at' => now()]);
             app(ApplicationEmailService::class)->record($record, 'information:'.$auditId, 'information_needed', 'More information needed', $data['applicant_message'] ?? '', $request->user()->id);
@@ -214,7 +218,7 @@ class BeneficiaryApplicationController extends Controller
             $record->status = $data['decision'];
             if ($record->status === 'declined') {
                 $record->retention_classification = 'declined';
-                $record->retention_due_at = app(RetentionDueDate::class)->calculate('declined', now()->toImmutable());
+                $record->retention_due_at = app(\App\Services\RetentionDueDate::class)->calculate('declined', now()->toImmutable());
             } elseif ($record->status === 'approved') {
                 $record->retention_classification = 'approved';
                 $record->retention_due_at = null;

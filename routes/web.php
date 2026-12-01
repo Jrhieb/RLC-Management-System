@@ -91,6 +91,10 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
     Route::get('retention-reviews', [RetentionReviewController::class, 'index'])->name('retention.index');
     Route::post('retention-reviews/{review}', [RetentionReviewController::class, 'update'])->whereNumber('review')->name('retention.update');
+    Route::post('retention-reviews/{review}/execute', [RetentionReviewController::class, 'execute'])->whereNumber('review')->name('retention.execute');
+    Route::post('applications/{application}/withdraw', [RetentionReviewController::class, 'withdraw'])->name('applications.withdraw');
+    Route::post('applications/{application}/program-exit', [RetentionReviewController::class, 'recordExit'])->name('applications.program-exit');
+    Route::post('ppi-applications/{ppi}/withdraw', [RetentionReviewController::class, 'withdrawPpi'])->whereNumber('ppi')->name('ppi-applications.withdraw');
     Route::view('notifications', 'notifications')->name('notifications.index');
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
     Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');

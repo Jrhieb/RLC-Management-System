@@ -22,6 +22,16 @@ class PpiApplicationSubmissionTest extends TestCase
 
     use RefreshDatabase;
 
+    public function test_both_render_staging_services_require_staff_for_ppi_intake(): void
+    {
+        $resolver = new PpiScorecardResolver;
+        foreach (['rlc-staging', 'rlc-staging-wtnr'] as $service) {
+            config(['ppi.intake.render_service' => $service]);
+            $this->assertTrue(PpiScorecardResolver::staging());
+            $this->assertFalse($resolver->allowsApplicant(null));
+        }
+    }
+
     public function test_staging_intake_requires_staff_access_and_an_approved_email(): void
     {
         $this->enableIntake();

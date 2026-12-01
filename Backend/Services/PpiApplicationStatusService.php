@@ -48,6 +48,7 @@ class PpiApplicationStatusService
                 'municipality' => $record->city_municipality,
                 'reason' => "Household assessment for {$record->child_first_name} {$record->child_last_name}.",
                 'status' => 'under_review',
+                'last_meaningful_applicant_activity_at' => $record->submitted_at,
             ]);
             DB::table('beneficiary_application_audits')->insert([
                 'beneficiary_application_id' => $assessment->id,

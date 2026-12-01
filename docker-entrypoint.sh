@@ -29,7 +29,8 @@ rlc-staging-i6sc.onrender.com:*:true|*:rlc-staging:true|*:rlc-staging-wtnr:true)
         --path=database/migrations/2026_12_01_135906_create_ppi_guardian_verifications_table.php \
         --path=database/migrations/2026_12_01_140803_add_retention_lifecycle_to_beneficiary_applications_table.php \
         --path=database/migrations/2026_12_01_140912_create_retention_reviews_table.php \
-        --path=database/migrations/2026_12_01_141120_create_retention_holds_and_events_tables.php
+        --path=database/migrations/2026_12_01_141120_create_retention_holds_and_events_tables.php \
+        --path=database/migrations/2026_12_01_142936_create_retention_disposal_records.php
     php artisan ppi:import-scorecard database/seeders/philippines-ppi-2018.json --activate --reuse-existing --no-interaction
     ;;
 esac

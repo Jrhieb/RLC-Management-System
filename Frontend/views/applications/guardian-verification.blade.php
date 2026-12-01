@@ -35,6 +35,7 @@
                         </select>
                     </label>
                     <label><input type="checkbox" name="contact_confirmed" value="1"> Confirmed the guardian can be reached through the recorded contact channel</label>
+                    <label><input type="checkbox" name="applicant_responded" value="1"> The applicant or guardian responded or presented evidence during this check</label>
                     <label>Remarks (optional)<textarea name="remarks" maxlength="500" placeholder="Do not enter ID numbers or document details."></textarea></label>
                     @foreach (['guardian_verification', 'status', 'method', 'evidence', 'contact_confirmed', 'remarks'] as $field)
                         @error($field)<p role="alert">{{ $message }}</p>@enderror

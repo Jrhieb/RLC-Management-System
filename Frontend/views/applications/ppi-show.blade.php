@@ -53,6 +53,14 @@
             <a class="underline" href="{{ route('applications.show', $application->beneficiaryApplication) }}">Open staff assessment</a>
         @elseif ($application->status->allowedTransitions() !== [])
             <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Select for initial shortlist</a>
+            <details>
+                <summary>Mark as Withdrawn</summary>
+                <form method="post" action="{{ route('ppi-applications.withdraw', $application) }}" class="grid max-w-xl gap-2">
+                    @csrf
+                    <label>Reason <textarea name="reason" required maxlength="500"></textarea></label>
+                    <flux:button type="submit">Confirm withdrawal</flux:button>
+                </form>
+            </details>
         @endif
         @if (! $application->beneficiaryApplication && $application->status->allowedTransitions() !== [])
             <form method="post" action="{{ route('ppi-applications.status.update', $application) }}" class="space-y-2">
