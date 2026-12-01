@@ -103,6 +103,11 @@ class PpiApplicationSubmissionService
                 $application->status = PpiApplicationStatus::Submitted;
                 $application->guardian_delivery_status = 'pending';
                 $application->privacy_acknowledged_at = $submittedAt;
+                $application->privacy_notice_version = $data['privacy_notice_version'];
+                if (isset($data['guardian_consent'])) {
+                    $application->guardian_consented_at = $submittedAt;
+                    $application->guardian_consent_notice_version = $data['privacy_notice_version'];
+                }
                 $application->submitted_at = $submittedAt;
                 $application->scored_at = $submittedAt;
                 $application->save();

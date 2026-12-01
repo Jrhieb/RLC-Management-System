@@ -8,6 +8,7 @@ use App\Models\PpiHouseholdApplication;
 use App\Models\PpiQuestion;
 use App\Models\PpiScorecard;
 use App\Models\User;
+use App\Services\PpiScorecardResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -35,11 +36,16 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->postJson(route('ppi-applications.store'))->assertForbidden();
 
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
-        $submissionKey = $this->get(route('program-application'))->assertOk()
+        $form = $this->get(route('program-application'))->assertOk()
             ->assertSee('Staging applications are open')
             ->assertDontSee('value="sms"', false)
-            ->assertDontSee('value="phone"', false)
-            ->viewData('submissionKey');
+            ->assertDontSee('value="phone"', false)->assertSee('28 or below')->assertSee('above 28');
+
+        $submissionKey = $form->viewData('submissionKey');
+        $notice = PpiScorecardResolver::stagingPrivacyNotice();
+        $version = hash('sha256', $notice);
+        $form->assertSee(Str::markdown($notice, ['html_input' => 'strip', 'allow_unsafe_links' => false]), false)
+            ->assertSee('name="privacy_notice_version" value="'.$version.'"', false);
 
         $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
             'submission_key' => $submissionKey,
@@ -52,15 +58,18 @@ class PpiApplicationSubmissionTest extends TestCase
 
         Mail::fake();
         $payload['email'] = 'Approved@example.test';
+        config(['ppi.passing_score' => 29]);
+        $this->postJson(route('ppi-applications.store'), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('privacy_notice_version');
+        $this->assertDatabaseCount('ppi_household_applications', 0);
+        config(['ppi.passing_score' => 28]);
         $this->postJson(route('ppi-applications.store'), $payload)->assertCreated();
         $this->assertDatabaseCount('ppi_household_applications', 1);
+        $this->assertDatabaseHas('ppi_household_applications', ['privacy_notice_version' => $version]);
 
         config(['ppi.intake.render_service' => 'rlc-management-system']);
         $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'), $payload)->assertForbidden();
-
-        config(['ppi.intake.render_service' => 'rlc-staging-wtnr']);
-        $this->get(route('program-application'))->assertOk()->assertSee('Staging applications are open');
     }
 
     public function test_application_page_shows_a_four_step_preview_without_opening_intake(): void
@@ -280,6 +289,9 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->assertSame(0, $application->ppi_score);
         $this->assertSame('submitted', $application->status->value);
         $this->assertNotNull($application->privacy_acknowledged_at);
+        $this->assertNotNull($application->guardian_consented_at);
+        $this->assertSame($application->privacy_notice_version, $application->guardian_consent_notice_version);
+        $this->assertSame(PpiScorecardResolver::privacyNoticeVersion(), $application->privacy_notice_version);
         $this->assertNotNull($application->submitted_at);
         $this->assertNotNull($application->scored_at);
         $this->assertSame(10, $application->answers()->count());

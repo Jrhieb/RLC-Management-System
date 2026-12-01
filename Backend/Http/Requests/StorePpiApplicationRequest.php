@@ -48,6 +48,8 @@ class StorePpiApplicationRequest extends FormRequest
     public function rules(): array
     {
         $requiredAnswers = (int) config('ppi.scorecard.required_questions');
+        $birthdate = $this->input('child_date_of_birth');
+        $requiresGuardianConsent = is_string($birthdate) && $birthdate > today()->subYearsNoOverflow(18)->toDateString();
 
         return [
             'submission_key' => ['required', 'uuid'],
@@ -58,7 +60,8 @@ class StorePpiApplicationRequest extends FormRequest
             'child_sex' => ['required', 'in:male,female'],
             'child_date_of_birth' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after:1900-01-01'],
             'guardian_name' => ['required', 'string', 'max:150'],
-            'guardian_relationship' => ['required', 'in:Parent,Guardian,Other'],
+            'guardian_relationship' => ['required', Rule::in($requiresGuardianConsent ? ['Parent', 'Guardian'] : ['Parent', 'Guardian', 'Other'])],
+            'guardian_consent' => [Rule::excludeIf(! $requiresGuardianConsent), 'required', 'accepted'],
             'contact_number' => ['required', 'string', 'max:32', 'regex:/^(?=(?:\D*\d){7,15}\D*$)[+0-9()\s-]+$/'],
             'contact_preference' => ['required', Rule::in(array_keys(PpiGuardianResultDelivery::preferences()))],
             'email' => ['required_if:contact_preference,email,both', 'nullable', 'email', 'max:255'],
@@ -66,6 +69,7 @@ class StorePpiApplicationRequest extends FormRequest
             'city_municipality' => ['required', 'string', 'max:255'],
             'complete_address' => ['required', 'string', 'max:500'],
             'privacy_acknowledgment' => ['accepted'],
+            'privacy_notice_version' => ['required', 'string', Rule::in([PpiScorecardResolver::privacyNoticeVersion()])],
             'answers' => ['required', 'array', 'size:'.$requiredAnswers],
             'answers.*.question_id' => ['required', 'integer'],
             'answers.*.option_id' => ['required', 'integer'],

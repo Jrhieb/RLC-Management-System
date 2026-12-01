@@ -48,6 +48,7 @@
         </section>
         </div>
         @includeIf('applications.ppi-communications', ['application' => $application])
+        @include('applications.guardian-verification', ['ppi' => $application])
         @if ($application->beneficiaryApplication)
             <a class="underline" href="{{ route('applications.show', $application->beneficiaryApplication) }}">Open staff assessment</a>
         @elseif ($application->status->allowedTransitions() !== [])

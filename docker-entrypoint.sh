@@ -23,7 +23,13 @@ rlc-staging-i6sc.onrender.com:*:true|*:rlc-staging:true|*:rlc-staging-wtnr:true)
         --path=database/migrations/2026_11_23_050504_add_ppi_selection_to_beneficiary_applications.php \
         --path=database/migrations/2026_11_23_050636_add_child_screening_limits.php \
         --path=database/migrations/2026_11_23_050742_create_ppi_guardian_notices_table.php \
-        --path=database/migrations/2026_11_30_165615_create_beneficiary_profile_photos_table.php
+        --path=database/migrations/2026_11_30_165615_create_beneficiary_profile_photos_table.php \
+        --path=database/migrations/2026_12_01_132648_add_privacy_notice_version_to_ppi_household_applications_table.php \
+        --path=database/migrations/2026_12_01_135657_add_guardian_consent_to_ppi_household_applications_table.php \
+        --path=database/migrations/2026_12_01_135906_create_ppi_guardian_verifications_table.php \
+        --path=database/migrations/2026_12_01_140803_add_retention_lifecycle_to_beneficiary_applications_table.php \
+        --path=database/migrations/2026_12_01_140912_create_retention_reviews_table.php \
+        --path=database/migrations/2026_12_01_141120_create_retention_holds_and_events_tables.php
     php artisan ppi:import-scorecard database/seeders/philippines-ppi-2018.json --activate --reuse-existing --no-interaction
     ;;
 esac

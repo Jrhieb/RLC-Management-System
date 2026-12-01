@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Models\PpiAnswerOption;
 use App\Models\PpiQuestion;
 use App\Models\PpiScorecard;
+use App\Services\PpiScorecardResolver;
 use Illuminate\Support\Str;
 
 final class PpiTestScorecard
@@ -81,6 +82,8 @@ final class PpiTestScorecard
             'city_municipality' => 'Fictional City',
             'complete_address' => '123 Fictional Street',
             'privacy_acknowledgment' => '1',
+            'guardian_consent' => '1',
+            'privacy_notice_version' => PpiScorecardResolver::privacyNoticeVersion(),
             'answers' => $answers,
             'household_members' => [
                 ['name' => 'Fictional Member', 'relationship' => 'Mother', 'monthly_income' => 5000],

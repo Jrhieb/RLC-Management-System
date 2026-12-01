@@ -150,3 +150,18 @@
     .ppi-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .ppi-layout { padding-bottom: 36px; }
 }
+
+.ppi-page [hidden] { display: none; }
+.ppi-page .ppi-privacy-dialog {
+    width: min(44rem, calc(100% - 2rem));
+    max-height: 85dvh;
+    margin: auto;
+    overflow: auto;
+}
+.ppi-privacy-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.ppi-privacy-copy { line-height: 1.6; }
+.ppi-privacy-copy :is(p, ol, ul, table) { margin-block: .75rem; }
+.ppi-privacy-copy :is(ol, ul) { padding-inline-start: 1.5rem; }
+.ppi-privacy-copy ol { list-style: decimal; }
+.ppi-privacy-copy ul { list-style: disc; }
+.ppi-privacy-copy :is(th, td) { padding: .4rem; border: 1px solid var(--ppi-line); }

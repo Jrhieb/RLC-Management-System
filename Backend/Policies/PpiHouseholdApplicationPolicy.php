@@ -22,6 +22,13 @@ class PpiHouseholdApplicationPolicy
         return $this->viewAny($user);
     }
 
+    public function verifyGuardian(User $user, PpiHouseholdApplication $application): bool
+    {
+        return $this->viewAny($user)
+            || ($user->hasVerifiedEmail() && $user->isEligibleCaseworker()
+                && $application->beneficiaryApplication?->assigned_caseworker_id === $user->id);
+    }
+
     public function updateStatus(User $user, PpiHouseholdApplication $application): bool
     {
         return $this->viewAny($user);

@@ -87,10 +87,29 @@ class PpiHouseholdApplication extends Model
             'reviewed_by' => 'integer',
             'status' => PpiApplicationStatus::class,
             'privacy_acknowledged_at' => 'datetime',
+            'guardian_consented_at' => 'datetime',
             'submitted_at' => 'datetime',
             'scored_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    public function requiresGuardianVerification(): bool
+    {
+        return $this->child_date_of_birth !== null
+            && $this->child_date_of_birth->toDateString() > ($this->submitted_at ?? today())->copy()->subYearsNoOverflow(18)->toDateString();
+    }
+
+    public function guardianVerificationStatus(): string
+    {
+        return $this->getConnection()->table('ppi_guardian_verifications')
+            ->where('ppi_household_application_id', $this->id)->latest('id')->value('status') ?? 'pending';
+    }
+
+    public function guardianReadyForApproval(): bool
+    {
+        return ! $this->requiresGuardianVerification()
+            || ($this->guardian_consented_at !== null && $this->guardianVerificationStatus() === 'verified');
     }
 
     /** @return HasMany<PpiGuardianNotice, $this> */

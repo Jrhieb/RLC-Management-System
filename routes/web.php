@@ -34,6 +34,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReportPdfExportController;
+use App\Http\Controllers\RetentionReviewController;
 use App\Http\Middleware\EnsurePpiIntakeReady;
 use App\Http\Middleware\EnsureStaffAccess;
 use App\Models\Beneficiary;
@@ -88,6 +89,8 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
 
 // Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
+    Route::get('retention-reviews', [RetentionReviewController::class, 'index'])->name('retention.index');
+    Route::post('retention-reviews/{review}', [RetentionReviewController::class, 'update'])->whereNumber('review')->name('retention.update');
     Route::view('notifications', 'notifications')->name('notifications.index');
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
     Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');
@@ -119,6 +122,8 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
             ->whereNumber('application')->name('show');
         Route::patch('{application}/status', [PpiApplicationController::class, 'updateStatus'])
             ->whereNumber('application')->name('status.update');
+        Route::post('{application}/guardian-verification', [PpiApplicationController::class, 'verifyGuardian'])
+            ->whereNumber('application')->name('guardian-verification.store');
         Route::post('{application}/assessment', [PpiApplicationController::class, 'beginAssessment'])
             ->whereNumber('application')->name('assessment.store');
     });

@@ -202,6 +202,8 @@ class BeneficiaryController extends Controller
                     $enrollment = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
                     Gate::forUser(User::query()->lockForUpdate()->findOrFail($request->user()->id))->authorize('viewAny', BeneficiaryApplication::class);
                     abort_unless($enrollment->status === 'approved' && $enrollment->beneficiary_id === null, 409);
+                    $ppi = $enrollment->ppiApplication()->lockForUpdate()->first();
+                    abort_if($ppi !== null && ! $ppi->guardianReadyForApproval(), 409, 'Guardian consent and verification are required before enrollment.');
                 }
                 $caseworker = null;
                 if ($caseworkerId !== null) {

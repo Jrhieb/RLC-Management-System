@@ -6,6 +6,8 @@ use App\Enums\PpiApplicationStatus;
 use App\Models\BeneficiaryApplication;
 use App\Models\PpiHouseholdApplication;
 use App\Services\PpiApplicationStatusService;
+use App\Services\RetentionDueDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -98,6 +100,10 @@ class PpiSelectionController extends Controller
             if ($case->status === 'closed') {
                 $this->closePpi($case, $request);
             }
+            if ($case->status === 'closed') {
+                $case->retention_classification = 'declined';
+                $case->retention_due_at = app(RetentionDueDate::class)->calculate('declined', now()->toImmutable());
+            }
             $case->information_needed = $data['note'] ?? null;
             $case->save();
             $this->audit($case, $request, 'director_'.$data['decision']);
@@ -116,6 +122,7 @@ class PpiSelectionController extends Controller
             abort_unless($round && ! $round->finalized_at && $case->status === 'orientation', 409);
             $case->orientation_consent = $data['consent'];
             $case->orientation_consent_at = now();
+            $case->last_meaningful_applicant_activity_at = $case->orientation_consent_at;
             $case->save();
             $this->audit($case, $request, 'orientation_'.$data['consent']);
         });
@@ -140,11 +147,29 @@ class PpiSelectionController extends Controller
                 || $selected->contains(fn ($case): bool => $case->status !== 'orientation' || $case->orientation_consent !== 'consented' || $case->verified_ppi_score === null)) {
                 throw ValidationException::withMessages(['selected' => 'Choose consenting households in this round within the allocation.']);
             }
+            foreach ($selected as $case) {
+                $ppi = $case->ppiApplication()->lockForUpdate()->first();
+                if ($ppi !== null && ! $ppi->guardianReadyForApproval()) {
+                    throw ValidationException::withMessages(['selected' => 'Verify the guardian of each selected minor before approval.']);
+                }
+            }
             if ($selected->sum('verified_ppi_score') > 28 * $selected->count()) {
                 throw ValidationException::withMessages(['selected' => 'The average verified PPI score must be 28 or lower.']);
             }
             foreach ($cases as $case) {
                 $case->status = $selected->contains('id', $case->id) ? 'approved' : 'closed';
+                if ($case->status === 'approved') {
+                    $case->retention_classification = 'approved';
+                    $case->retention_due_at = null;
+                } elseif ($case->retention_classification === null || $case->retention_classification === 'incomplete') {
+                    $withdrawn = $case->orientation_consent === 'declined';
+                    $case->retention_classification = $withdrawn ? 'withdrawn' : 'declined';
+                    if ($withdrawn) {
+                        $case->withdrawn_at = $case->orientation_consent_at ?? now();
+                    }
+                    $lifecycleDate = $withdrawn ? CarbonImmutable::parse($case->withdrawn_at) : now()->toImmutable();
+                    $case->retention_due_at = app(RetentionDueDate::class)->calculate($case->retention_classification, $lifecycleDate);
+                }
                 $case->save();
                 $this->closePpi($case, $request);
                 $this->audit($case, $request, 'round_finalized');

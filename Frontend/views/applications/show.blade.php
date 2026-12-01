@@ -14,6 +14,9 @@
         @if ($application->ppiApplication && auth()->user()->can('view', $application->ppiApplication))
             <a class="underline" href="{{ route('ppi-applications.show', $application->ppiApplication) }}">View PPI application</a>
         @endif
+        @if ($application->ppiApplication)
+            @include('applications.guardian-verification', ['ppi' => $application->ppiApplication])
+        @endif
         @if ($application->status === 'approved' && auth()->user()->isProjectDirector())
             <flux:link :href="route('applications.enrollment.create', $application)">Enroll beneficiary</flux:link>
         @elseif ($canViewBeneficiary)

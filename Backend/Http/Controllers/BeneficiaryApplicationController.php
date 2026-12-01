@@ -10,6 +10,7 @@ use App\Services\ApplicationEmailService;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiScoringService;
+use App\Services\RetentionDueDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -211,6 +212,13 @@ class BeneficiaryApplicationController extends Controller
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
             abort_unless($record->status === 'for_decision' && ! $record->ppiApplication, 409);
             $record->status = $data['decision'];
+            if ($record->status === 'declined') {
+                $record->retention_classification = 'declined';
+                $record->retention_due_at = app(RetentionDueDate::class)->calculate('declined', now()->toImmutable());
+            } elseif ($record->status === 'approved') {
+                $record->retention_classification = 'approved';
+                $record->retention_due_at = null;
+            }
             $record->save();
             DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'decision', 'status' => $record->status, 'created_at' => now()]);
             $message = match ($record->status) {

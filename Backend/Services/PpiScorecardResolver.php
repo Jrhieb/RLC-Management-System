@@ -26,9 +26,35 @@ class PpiScorecardResolver
             && filled(config('ppi.intake.retention_notice'));
     }
 
+    public static function stagingPrivacyNotice(): ?string
+    {
+        return self::staging()
+            ? str_replace(
+                '{{passing_score}}',
+                (string) config('ppi.passing_score'),
+                file_get_contents(base_path('Frontend/views/public/ppi-privacy-staging-v1.md')),
+            )
+            : null;
+    }
+
+    public static function privacyNoticeVersion(): string
+    {
+        $stagingNotice = self::stagingPrivacyNotice();
+
+        if ($stagingNotice !== null) {
+            return hash('sha256', $stagingNotice);
+        }
+
+        return hash('sha256', json_encode([
+            config('ppi.intake.privacy_contact'),
+            config('ppi.intake.privacy_acknowledgment'),
+            config('ppi.intake.retention_notice'),
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public static function staging(): bool
     {
-        return in_array(config('ppi.intake.render_service'), ['rlc-staging', 'rlc-staging-wtnr'], true);
+        return config('ppi.intake.render_service') === 'rlc-staging';
     }
 
     public function allowsApplicant(?User $user): bool

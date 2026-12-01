@@ -23,6 +23,7 @@ class PpiStaffWorkflowTest extends TestCase
         $worker = User::factory()->create();
         $scorecard = PpiTestScorecard::create();
         $ppi = PpiHouseholdApplication::factory()->create(['ppi_scorecard_id' => $scorecard->id, 'ppi_score' => 12]);
+        $ppi->forceFill(['guardian_relationship' => 'Parent', 'guardian_consented_at' => now()])->save();
         $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'Home visits', 'allocation' => 1])->assertSessionHasNoErrors();
         $round = DB::table('ppi_intake_rounds')->value('id');
         $this->get(route('ppi-applications.index', ['queue' => 'shortlist']))->assertOk()->assertSee($ppi->reference);
@@ -51,6 +52,14 @@ class PpiStaffWorkflowTest extends TestCase
         $this->post(route('applications.assess', $case), $data)->assertSessionHasNoErrors();
         $this->actingAs($director)->post(route('applications.ppi-decision', $case), ['decision' => 'orientation'])->assertSessionHasNoErrors();
         $this->post(route('applications.orientation-consent', $case), ['consent' => 'consented'])->assertSessionHasNoErrors();
+        $this->post(route('intake-rounds.finalize', $round), ['selected' => [$case->id]])->assertSessionHasErrors('selected');
+        $verification = route('ppi-applications.guardian-verification.store', $ppi);
+        $evidence = ['status' => 'verified', 'method' => 'home_visit', 'evidence' => 'parent_birth_certificate_and_id', 'contact_confirmed' => '1'];
+        $this->actingAs(User::factory()->create())->post($verification, $evidence)->assertForbidden();
+        $this->actingAs($worker)->post($verification, ['method' => 'phone'] + $evidence)->assertSessionHasErrors('guardian_verification');
+        $this->post($verification, $evidence)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('ppi_guardian_verifications', ['ppi_household_application_id' => $ppi->id, 'verifier_id' => $worker->id, 'status' => 'verified']);
+        $this->actingAs($director);
         $this->post(route('intake-rounds.finalize', $round), ['selected' => [$case->id]])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('beneficiaries', 0);
         $this->post(route('applications.enrollment.store', $case), ['beneficiary_id' => 'PPI-005', 'full_name' => 'Fictional Child', 'registered_at' => now()->toDateString()])->assertSessionHasNoErrors();
@@ -65,7 +74,7 @@ class PpiStaffWorkflowTest extends TestCase
         $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'June intake', 'allocation' => 2])->assertRedirect();
         $round = DB::table('ppi_intake_rounds')->value('id');
         $cases = collect([30, 26, 29, 8])->map(function (int $score) use ($director) {
-            $ppi = PpiHouseholdApplication::factory()->create(['ppi_score' => 20]);
+            $ppi = PpiHouseholdApplication::factory()->create(['ppi_score' => 20, 'child_date_of_birth' => now()->subYears(20)]);
             $case = app(PpiApplicationStatusService::class)->beginAssessment($ppi, $director);
             $case->update(['status' => 'for_decision', 'verified_ppi_score' => $score]);
 
@@ -91,7 +100,42 @@ class PpiStaffWorkflowTest extends TestCase
         $this->get(route('intake-rounds.index'))->assertOk()->assertSee('28.00');
         $this->assertSame('approved', $cases[0]->fresh()->status);
         $this->assertSame('closed', $cases[2]->fresh()->status);
+        $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[0]->id, 'retention_classification' => 'approved', 'retention_due_at' => null]);
+        $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[2]->id, 'retention_classification' => 'declined']);
+        $this->assertNotNull($cases[2]->fresh()->retention_due_at);
         $this->assertDatabaseCount('beneficiaries', 0);
         $this->post($finalize, ['selected' => [$cases[1]->id]])->assertConflict();
+    }
+
+    public function test_retention_requires_assigned_review_and_separate_director_authorization(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $reviewer = User::factory()->create();
+        $ppi = PpiHouseholdApplication::factory()->create();
+        $case = app(PpiApplicationStatusService::class)->beginAssessment($ppi, $director);
+        $case->forceFill(['retention_classification' => 'declined', 'retention_due_at' => now()->subDay()])->save();
+
+        $this->artisan('retention:flag-due')->assertSuccessful();
+        $this->artisan('retention:flag-due')->assertSuccessful();
+        $this->assertDatabaseCount('retention_reviews', 1);
+        $review = DB::table('retention_reviews')->value('id');
+        $url = route('retention.update', $review);
+
+        $this->actingAs($reviewer)->get(route('retention.index'))->assertOk()->assertSee('No retention reviews');
+        $this->post($url, ['action' => 'review'])->assertForbidden();
+        $this->actingAs($director)->post($url, ['action' => 'assign', 'reviewer_id' => $reviewer->id])->assertRedirect();
+        $this->post($url, ['action' => 'approve'])->assertConflict();
+        $this->actingAs($reviewer)->get(route('retention.index'))->assertOk()->assertSee('Recommend disposal');
+        $this->post($url, ['action' => 'review'])->assertRedirect();
+        $this->actingAs($director)->post($url, ['action' => 'hold', 'reason' => 'Record dispute',
+            'lawful_purpose' => 'Preserve requested review evidence', 'next_review_at' => today()->addMonth()->toDateString()])->assertRedirect();
+        $this->post($url, ['action' => 'approve'])->assertConflict();
+        $this->post($url, ['action' => 'release_hold'])->assertRedirect();
+        $this->actingAs($reviewer)->post($url, ['action' => 'review'])->assertRedirect();
+        $this->actingAs($director)->post($url, ['action' => 'approve'])->assertRedirect();
+
+        $this->assertDatabaseHas('retention_reviews', ['id' => $review, 'status' => 'authorized', 'approver_id' => $director->id]);
+        $this->assertDatabaseHas('retention_events', ['retention_review_id' => $review, 'actor_id' => $reviewer->id, 'event' => 'review']);
+        $this->assertDatabaseHas('beneficiary_applications', ['id' => $case->id]);
     }
 }

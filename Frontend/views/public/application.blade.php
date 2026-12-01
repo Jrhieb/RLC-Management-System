@@ -32,13 +32,35 @@
                     @if ($intakeOpen)
                         @csrf
                         <input type="hidden" name="submission_key" value="{{ $submissionKey }}">
+                        <input type="hidden" name="privacy_notice_version" value="{{ \App\Services\PpiScorecardResolver::privacyNoticeVersion() }}">
+                        <button type="button" class="ppi-button" data-ppi-privacy-open>Read privacy notice</button>
+                        <dialog class="ppi-card ppi-privacy-dialog" data-ppi-privacy aria-labelledby="ppi-privacy-title">
+                            <h2 id="ppi-privacy-title" tabindex="-1" autofocus>Privacy Acknowledgement</h2>
+                            <div class="ppi-privacy-copy">
+                                @if ($stagingIntake)
+                                    {!! \Illuminate\Support\Str::markdown(\App\Services\PpiScorecardResolver::stagingPrivacyNotice(), ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+                                @else
+                                    {!! \Illuminate\Support\Str::markdown(config('ppi.intake.privacy_acknowledgment'), ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+                                    {!! \Illuminate\Support\Str::markdown(config('ppi.intake.retention_notice'), ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+                                    <p>Privacy contact: {{ config('ppi.intake.privacy_contact') }}</p>
+                                @endif
+                            </div>
+                            <label class="ppi-acknowledgment">
+                                <input type="checkbox" name="privacy_acknowledgment" value="1" required>
+                                I have read and understood the Privacy Notice and Application Data Retention Notice.
+                            </label>
+                            <div class="ppi-actions">
+                                <button type="button" class="ppi-secondary" data-ppi-privacy-cancel>Cancel</button>
+                                <button type="button" class="ppi-button" data-ppi-privacy-continue disabled>Acknowledge &amp; Continue</button>
+                            </div>
+                        </dialog>
                     @endif
-                    <ol class="ppi-steps" aria-label="Application steps">
+                    <ol class="ppi-steps" aria-label="Application steps" @if ($intakeOpen) hidden @endif>
                         @foreach (['Household Details', 'PPI Questions', 'Household Members', 'Review & Submit'] as $stepLabel)
                             <li @if ($loop->first) aria-current="step" @endif><span>{{ $loop->iteration }}</span>{{ $stepLabel }}</li>
                         @endforeach
                     </ol>
-                    <fieldset disabled>
+                    <fieldset disabled @if ($intakeOpen) hidden @endif>
                         <legend class="public-sr-only">Program application</legend>
                         <section data-ppi-step="0">
                             <h2 tabindex="-1">Household Details</h2>
@@ -101,6 +123,16 @@
                                     @endforeach
                                 </div>
                             @endforeach
+                            @if ($intakeOpen)
+                                <div class="ppi-guidance" data-ppi-guardian-consent data-adult-cutoff="{{ today()->subYearsNoOverflow(18)->toDateString() }}" hidden>
+                                    <h3>Parent or legal guardian consent</h3>
+                                    <label class="ppi-acknowledgment">
+                                        <input type="checkbox" name="guardian_consent" value="1" data-field-name="guardian_consent" disabled>
+                                        I confirm that I am the parent or legally authorized guardian and consent to the processing of the minor applicant’s information as described in the Privacy Notice.
+                                    </label>
+                                    <p class="ppi-error" data-error-for="guardian_consent" id="ppi-guardian_consent-error" hidden></p>
+                                </div>
+                            @endif
                             <div class="ppi-actions"><button type="button" class="ppi-button ppi-next" data-ppi-next>Next: PPI Questions <x-public.icon name="arrow" /></button></div>
                         </section>
                         <section data-ppi-step="1" hidden>
@@ -162,14 +194,11 @@
                                 @endforeach
                             </div>
                             <div class="ppi-guidance">
-                                <h3>Privacy notice</h3>
                                 @if ($intakeOpen)
-                                    <p>{{ config('ppi.intake.retention_notice') }}</p>
-                                    <p>Privacy contact: {{ config('ppi.intake.privacy_contact') }}</p>
+                                    <button type="button" class="ppi-link" data-ppi-privacy-open>Review the Privacy Notice</button>
                                 @else
-                                    <p>The live application will show RLCP’s privacy notice here.</p>
+                                    <label class="ppi-acknowledgment"><input type="checkbox" name="privacy_acknowledgment" value="1" required> I acknowledge the sample privacy notice.</label>
                                 @endif
-                                <label class="ppi-acknowledgment"><input type="checkbox" name="privacy_acknowledgment" value="1" required> {{ $intakeOpen ? config('ppi.intake.privacy_acknowledgment') : 'I acknowledge the sample privacy notice.' }}</label>
                             </div>
                             <div class="ppi-actions"><button type="button" class="ppi-secondary" data-ppi-back>Back</button><button type="submit" class="ppi-button ppi-next">{{ $intakeOpen ? 'Submit application' : 'Submit sample application' }}</button></div>
                         </section>

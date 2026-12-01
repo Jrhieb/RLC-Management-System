@@ -26,3 +26,24 @@ Schedule::call(function (): void {
             }
         });
 })->name('recover-pending-guardian-notices')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('retention:flag-due', function (): void {
+    $flaggedAt = now();
+
+    DB::table('beneficiary_applications')
+        ->whereNotNull('retention_classification')
+        ->where('retention_due_at', '<=', $flaggedAt)
+        ->select(['id', 'retention_classification', 'retention_due_at'])
+        ->chunkById(100, function ($applications) use ($flaggedAt): void {
+            DB::table('retention_reviews')->insertOrIgnore($applications->map(fn ($application): array => [
+                'beneficiary_application_id' => $application->id,
+                'classification' => $application->retention_classification,
+                'due_at' => $application->retention_due_at,
+                'status' => 'due',
+                'created_at' => $flaggedAt,
+                'updated_at' => $flaggedAt,
+            ])->all());
+        });
+})->purpose('Flag due application records for retention review');
+
+Schedule::command('retention:flag-due')->daily()->withoutOverlapping();

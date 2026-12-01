@@ -16,10 +16,12 @@ use App\Services\PpiGuardianResultDelivery;
 use App\Services\PpiScorecardResolver;
 use App\Services\PpiScoringService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -164,6 +166,53 @@ class PpiApplicationController extends Controller
             ->response()
             ->header('Cache-Control', 'private, no-store')
             ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function verifyGuardian(Request $request, PpiHouseholdApplication $application): RedirectResponse
+    {
+        Gate::authorize('verifyGuardian', $application);
+        $data = $request->validate([
+            'status' => ['required', 'in:pending,verified,unable_to_verify'],
+            'method' => ['required', 'in:in_person,home_visit,phone'],
+            'evidence' => ['nullable', 'in:parent_birth_certificate_and_id,court_order_and_id,dswd_document_and_id,parent_authorization_and_barangay_certificate_and_id'],
+            'contact_confirmed' => ['nullable', 'accepted'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($application, $request, $data): void {
+            $case = $application->beneficiaryApplication()->lockForUpdate()->first();
+            $record = PpiHouseholdApplication::query()->lockForUpdate()->findOrFail($application->id);
+            $record->setRelation('beneficiaryApplication', $case);
+            Gate::authorize('verifyGuardian', $record);
+            abort_if($case?->status === 'enrolled' || ! $record->requiresGuardianVerification(), 409);
+
+            $evidence = $data['evidence'] ?? null;
+            $eligibleEvidence = match ($record->guardian_relationship) {
+                'Parent' => ['parent_birth_certificate_and_id'],
+                'Guardian' => ['court_order_and_id', 'dswd_document_and_id', 'parent_authorization_and_barangay_certificate_and_id'],
+                default => [],
+            };
+            if ($data['status'] === 'verified' && ($record->guardian_consented_at === null
+                || $data['method'] === 'phone' || ! $request->boolean('contact_confirmed')
+                || ! in_array($evidence, $eligibleEvidence, true))) {
+                throw ValidationException::withMessages([
+                    'guardian_verification' => 'Record guardian consent, confirm contact, and check eligible evidence in person or during a home visit.',
+                ]);
+            }
+
+            DB::table('ppi_guardian_verifications')->insert([
+                'ppi_household_application_id' => $record->id,
+                'verifier_id' => $request->user()->id,
+                'status' => $data['status'],
+                'method' => $data['method'],
+                'evidence' => $evidence,
+                'contact_confirmed' => $request->boolean('contact_confirmed'),
+                'remarks' => $data['remarks'] ?? null,
+                'recorded_at' => now(),
+            ]);
+        });
+
+        return back()->with('status', 'Guardian verification recorded.');
     }
 
     public function beginAssessment(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): Response

@@ -90,6 +90,14 @@ $app->handleRequest(Illuminate\\Http\\Request::capture());
             const width = passed ? 390 : 1280;
             await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: passed });
             await command('Page.navigate', { url: origin + '/application' });
+            await until("document.readyState === 'complete' && !!document.querySelector('[data-ppi-privacy-open]')");
+            assert.equal(await evaluate("document.querySelector('[data-ppi-application] > fieldset').disabled"), true);
+            await evaluate("document.querySelector('[data-ppi-privacy-open]').click()");
+            await until("document.querySelector('[data-ppi-privacy]').open");
+            assert.equal(await evaluate("document.querySelector('[data-ppi-privacy-continue]').disabled"), true);
+            await evaluate("document.querySelector('[data-ppi-privacy-cancel]').click()");
+            assert.equal(await evaluate("document.querySelector('[data-ppi-application] > fieldset').disabled"), true);
+            await evaluate("document.querySelector('[data-ppi-privacy-open]').click(); document.querySelector('[name=privacy_acknowledgment]').click(); document.querySelector('[data-ppi-privacy-continue]').click()");
             await until("!!document.querySelector('[data-ppi-application][action] > fieldset:enabled:not([hidden])')");
             await evaluate(`(() => {
             const form = document.querySelector('[data-ppi-application]');
@@ -98,6 +106,8 @@ $app->handleRequest(Illuminate\\Http\\Request::capture());
                 email: 'synthetic@example.test', barangay: 'Sample Barangay', city_municipality: 'Sample City',
                 complete_address: ${JSON.stringify(address)} };
             for (const [name, value] of Object.entries(details)) form.elements.namedItem(name).value = value;
+            form.elements.child_date_of_birth.dispatchEvent(new Event('change', { bubbles: true }));
+            form.elements.guardian_consent.click();
             const preference = form.elements.namedItem('contact_preference');
             preference.value = 'phone';
             form.querySelector('[name=child_sex][value=female]').checked = true;
@@ -113,7 +123,6 @@ $app->handleRequest(Illuminate\\Http\\Request::capture());
                 form.querySelector('[data-ppi-step="1"] [data-ppi-next]').click();
             }
             form.querySelector('[data-skip-members]').click();
-            form.elements.privacy_acknowledgment.checked = true;
             form.requestSubmit();
             })()`);
         }

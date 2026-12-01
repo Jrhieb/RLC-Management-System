@@ -21,7 +21,21 @@ export function initializePpiApplication(form) {
     let editing = null;
     let submitting = false;
 
+    const guardianConsent = form.querySelector("[data-ppi-guardian-consent]");
+    function updateGuardianConsent() {
+        if (!guardianConsent) return;
+        const birthdate = form.elements.child_date_of_birth.value;
+        const required = Boolean(birthdate && birthdate > guardianConsent.dataset.adultCutoff);
+        const checkbox = form.elements.guardian_consent;
+        guardianConsent.hidden = !required;
+        checkbox.disabled = !required;
+        checkbox.required = required;
+        if (!required) checkbox.checked = false;
+    }
+
+    updateGuardianConsent();
     form.addEventListener("change", event => {
+        if (event.target.name === "child_date_of_birth") updateGuardianConsent();
         if (event.target.name === "contact_preference") {
             const required = ["email", "both"].includes(event.target.value);
             form.elements.email.required = required;
@@ -220,6 +234,8 @@ export function initializePpiApplication(form) {
                     ...details,
                     submission_key: values.get("submission_key"),
                     privacy_acknowledgment: values.get("privacy_acknowledgment"),
+                    guardian_consent: values.get("guardian_consent"),
+                    privacy_notice_version: values.get("privacy_notice_version"),
                     household_members: memberData(),
                     answers: questions.map(question => ({
                         question_id: Number(question.dataset.ppiQuestion),
@@ -299,6 +315,37 @@ export function initializePpiApplication(form) {
         }
     });
 
+    const privacy = form.querySelector("[data-ppi-privacy]");
+    if (privacy) {
+        const acknowledgment = privacy.querySelector('input[name="privacy_acknowledgment"]');
+        const proceed = privacy.querySelector("[data-ppi-privacy-continue]");
+        const start = form.querySelector("[data-ppi-privacy-open]");
+        let accepted = false;
+
+        for (const trigger of form.querySelectorAll("[data-ppi-privacy-open]")) {
+            trigger.addEventListener("click", () => privacy.showModal());
+        }
+
+        acknowledgment.addEventListener("change", () => { proceed.disabled = !acknowledgment.checked; });
+        privacy.querySelector("[data-ppi-privacy-cancel]").addEventListener("click", () => privacy.close());
+        privacy.addEventListener("close", () => {
+            acknowledgment.checked = accepted;
+            proceed.disabled = !accepted;
+        });
+        proceed.addEventListener("click", () => {
+            if (!acknowledgment.checked) return;
+            const wasAccepted = accepted;
+            accepted = true;
+            privacy.close();
+            if (wasAccepted) return;
+            fields.hidden = false;
+            fields.disabled = false;
+            form.querySelector(".ppi-steps").hidden = false;
+            start.hidden = true;
+            showStep(0);
+        });
+    }
+
     form.noValidate = true;
-    fields.disabled = false;
+    if (!live) fields.disabled = false;
 }

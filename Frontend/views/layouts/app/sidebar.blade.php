@@ -97,6 +97,11 @@
 
             <flux:sidebar.nav class="rlc-sidebar-footer" aria-label="{{ __('System') }}">
                 <div class="rlc-sidebar-heading" aria-hidden="true">{{ __('System') }}</div>
+                @if ($hasStaffAccess && ($staff->isProjectDirector() || $staff->isEligibleCaseworker()))
+                    <flux:sidebar.item icon="archive-box" :href="route('retention.index')" :current="request()->routeIs('retention.*')" aria-label="Records Retention" wire:navigate>
+                        Records Retention
+                    </flux:sidebar.item>
+                @endif
                 <flux:sidebar.item icon="cog" :href="route($staff->requiresAccountReview() ? 'security.edit' : 'profile.edit')"
                     :current="request()->routeIs('profile.*', 'security.*')" :aria-current="request()->routeIs('profile.*', 'security.*') ? 'page' : null"
                     :aria-label="__('Settings and Privacy')" wire:navigate>
