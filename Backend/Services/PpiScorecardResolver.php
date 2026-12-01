@@ -19,7 +19,7 @@ class PpiScorecardResolver
     public function intakeConfigured(): bool
     {
         return config('ppi.intake.enabled') === true
-            && (blank(config('ppi.intake.render_service')) || self::staging())
+            && (self::staging() || (blank(config('ppi.intake.render_service')) && blank(config('ppi.intake.render_hostname'))))
             && (! self::staging() || (self::stagingRecipients() !== [] && isset(PpiGuardianResultDelivery::preferences()['email'])))
             && filled(config('ppi.intake.privacy_contact'))
             && filled(config('ppi.intake.privacy_acknowledgment'))
@@ -54,7 +54,8 @@ class PpiScorecardResolver
 
     public static function staging(): bool
     {
-        return in_array(config('ppi.intake.render_service'), ['rlc-staging', 'rlc-staging-wtnr'], true);
+        return in_array(config('ppi.intake.render_service'), ['rlc-staging', 'rlc-staging-wtnr', 'rlc-staging-i6sc'], true)
+            || strtolower(trim((string) config('ppi.intake.render_hostname'))) === 'rlc-staging-i6sc.onrender.com';
     }
 
     public function allowsApplicant(?User $user): bool

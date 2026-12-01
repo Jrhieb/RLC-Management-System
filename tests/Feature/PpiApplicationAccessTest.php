@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PpiApplicationStatus;
 use App\Models\PpiHouseholdApplication;
 use App\Models\User;
+use App\Services\PpiScorecardResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -17,6 +18,41 @@ class PpiApplicationAccessTest extends TestCase
     // Director review ang access boundary, habang ang tracked statuses ang basehan kung kailan puwedeng mag-handoff.
 
     use RefreshDatabase;
+
+    public function test_staging_hostname_fallback_keeps_ppi_intake_staff_only(): void
+    {
+        config([
+            'ppi.intake.enabled' => true,
+            'ppi.intake.render_service' => 'unexpected-service-name',
+            'ppi.intake.render_hostname' => ' RLC-STAGING-I6SC.ONRENDER.COM ',
+            'ppi.intake.staging_recipients' => ['approved@example.test'],
+            'ppi.intake.privacy_contact' => 'Synthetic contact',
+            'ppi.intake.privacy_acknowledgment' => 'Synthetic acknowledgment',
+            'ppi.intake.retention_notice' => 'Synthetic retention notice',
+            'mail.mailers.brevo.key' => 'synthetic-key',
+            'mail.from.address' => 'sender@example.test',
+        ]);
+        PpiTestScorecard::create((string) config('ppi.scorecard.version'));
+
+        $this->assertTrue(PpiScorecardResolver::staging());
+        $this->get(route('program-application'))->assertOk()
+            ->assertSee('Live testing requires an approved staging staff account.')
+            ->assertSee('Sample preview');
+        $this->postJson(route('ppi-applications.store'))->assertForbidden();
+
+        $this->actingAs(User::factory()->create())->get(route('program-application'))->assertOk()
+            ->assertSee('Staging applications are open')
+            ->assertDontSee('Sample preview');
+
+        config([
+            'ppi.intake.render_service' => null,
+            'ppi.intake.render_hostname' => 'rlc-management-system.onrender.com',
+        ]);
+
+        $this->assertFalse(PpiScorecardResolver::staging());
+        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->postJson(route('ppi-applications.store'))->assertForbidden();
+    }
 
     public function test_staff_workspace_counts_filtered_records_before_pagination(): void
     {
