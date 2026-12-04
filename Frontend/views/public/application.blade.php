@@ -18,7 +18,7 @@
         <div class="ppi-hero">
             <div class="public-container">
                 <h1>Apply for the <span>Beneficiary Program</span></h1>
-                <p>{{ $stagingIntake ? 'Live testing requires an approved staging staff account.' : 'Complete the household information and assessment form. No account is required.' }}</p>
+                <p>{{ \App\Services\PpiScorecardResolver::requiresStaffLogin() ? 'Live testing requires an approved staging staff account.' : 'Complete the household information and assessment form. No account is required.' }}</p>
             </div>
         </div>
         <div class="ppi-layout public-container">

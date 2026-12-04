@@ -18,6 +18,7 @@ return [
 
     'intake' => [
         'enabled' => env('PPI_INTAKE_ENABLED', false),
+        'staging_guest_enabled' => env('PPI_STAGING_GUEST_ENABLED', false),
         'render_service' => env('RENDER_SERVICE_NAME'),
         'render_hostname' => env('RENDER_EXTERNAL_HOSTNAME'),
         'staging_recipients' => explode(',', (string) env('PPI_STAGING_TEST_EMAILS', '')),

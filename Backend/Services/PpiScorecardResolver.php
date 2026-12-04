@@ -60,7 +60,12 @@ class PpiScorecardResolver
 
     public function allowsApplicant(?User $user): bool
     {
-        return ! self::staging() || $user?->canAccessStaff() === true;
+        return ! self::requiresStaffLogin() || $user?->canAccessStaff() === true;
+    }
+
+    public static function requiresStaffLogin(): bool
+    {
+        return self::staging() && config('ppi.intake.staging_guest_enabled') !== true;
     }
 
     public static function allowsStagingEmail(?string $email): bool

@@ -22,6 +22,34 @@ class PpiApplicationSubmissionTest extends TestCase
 
     use RefreshDatabase;
 
+    public function test_staging_guest_intake_requires_opt_in_and_keeps_the_email_allowlist(): void
+    {
+        $this->enableIntake();
+        config([
+            'ppi.intake.render_service' => 'rlc-staging',
+            'ppi.intake.staging_guest_enabled' => true,
+            'ppi.intake.staging_recipients' => ['approved@example.test'],
+        ]);
+        $scorecard = PpiTestScorecard::create();
+        Mail::fake();
+        $director = User::factory()->create(['role' => 'project_director']);
+
+        $form = $this->get(route('program-application'))->assertOk()->assertSee('Staging applications are open');
+        $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
+            'submission_key' => $form->viewData('submissionKey'),
+            'contact_preference' => 'email',
+            'email' => 'outside@example.test',
+        ]);
+        $this->postJson(route('ppi-applications.store'), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $payload['email'] = 'approved@example.test';
+        $this->postJson(route('ppi-applications.store'), $payload)->assertCreated();
+        $this->assertDatabaseCount('ppi_household_applications', 1);
+
+        $this->actingAs($director)->get(route('ppi-applications.index'))->assertOk()
+            ->assertSee(PpiHouseholdApplication::query()->sole()->reference);
+    }
+
     public function test_both_render_staging_services_require_staff_for_ppi_intake(): void
     {
         $resolver = new PpiScorecardResolver;
