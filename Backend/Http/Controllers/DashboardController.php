@@ -82,14 +82,18 @@ class DashboardController extends Controller
 
     private function directorMetrics(Carbon $today): array
     {
-        return Cache::remember('staff-dashboard:metrics:'.$today->toDateString(), 30, fn (): array => [
+        $metrics = Cache::remember('staff-dashboard:metrics:v2:'.$today->toDateString(), 30, fn (): array => [
             'activeBeneficiariesCount' => Beneficiary::query()->where('status', 'active')->count(),
             'activitiesCount' => ProgramActivity::query()->count(),
             'attendanceCount' => ActivityAttendance::query()->count(),
             'assistanceReleasesCount' => AssistanceTransaction::query()->count(),
             'pendingApplicationsCount' => BeneficiaryApplication::query()->whereIn('status', ['pending_review', 'under_review'])->count(),
-            'attendanceTrend' => $this->attendanceTrend($today),
+            'attendanceTrend' => $this->attendanceTrend($today)->all(),
         ]);
+
+        $metrics['attendanceTrend'] = collect($metrics['attendanceTrend']);
+
+        return $metrics;
 
     }
 

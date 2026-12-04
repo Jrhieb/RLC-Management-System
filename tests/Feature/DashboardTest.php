@@ -81,6 +81,7 @@ class DashboardTest extends TestCase
     public function test_staff_dashboard_reuses_cached_totals_until_they_expire(): void
     {
         $this->withoutVite();
+        config(['cache.default' => 'database', 'cache.serializable_classes' => false]);
         $director = User::factory()->create(['role' => 'project_director']);
         $this->actingAs($director);
         $this->get(route('dashboard'))->assertOk()->assertViewHas('activitiesCount', 0);
