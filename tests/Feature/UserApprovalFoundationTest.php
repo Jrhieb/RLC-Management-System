@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class UserApprovalFoundationTest extends TestCase
 {
+    // May pre-upgrade records sa fixtures para ma-check ang backfill at rollback kasama ang legacy account data.
+
     private const APPROVAL_COLUMNS = [
         'approval_status', 'approval_reviewed_by', 'approval_reviewed_at', 'rejection_reason',
     ];

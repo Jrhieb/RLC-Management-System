@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class ApplicationEmailTest extends TestCase
 {
+    // Magkaiba ang provider acceptance at confirmed delivery, kaya may sariling expectations ang bawat state.
+
     use RefreshDatabase;
 
     public function test_applicant_notice_identifies_the_reference_to_keep_for_follow_up(): void

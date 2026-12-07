@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class ApplicationContactTest extends TestCase
 {
+    // Mahalagang i-check ang actor at appointment retries dahil private ang contact history at dapat isang beses lang ma-confirm ang appointment.
+
     use RefreshDatabase;
 
     public function test_only_director_and_assigned_caseworker_can_record_private_contact(): void

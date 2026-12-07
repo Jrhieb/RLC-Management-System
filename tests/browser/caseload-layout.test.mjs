@@ -8,6 +8,7 @@ import path from "node:path";
 // Optional browser check using an already installed Chromium browser. Fixtures
 // come only from CaseworkerCaseloadTest's guarded memory database. All scripts
 // and external resources are removed: this never requests the real application.
+// Sinusukat sa actual browser ang layout dahil doon lumalabas ang overflow at alignment issues sa iba-ibang viewport.
 const browserBinary = process.env.CASELOAD_UI_BROWSER;
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
 const directory = path.join(workspace, "storage/framework/testing/caseload-ui");
@@ -100,7 +101,7 @@ before(
             await readFile(path.join(workspace, "public/build/manifest.json"), "utf8"),
         );
         css = await readFile(
-            path.join(workspace, "public/build", manifest["resources/css/app.css"].file),
+            path.join(workspace, "public/build", manifest["Frontend/css/app.css"].file),
             "utf8",
         );
     },
@@ -134,7 +135,7 @@ after(
     { timeout: 15000 },
 );
 
-for (const view of ["dashboard", "my-caseload"]) {
+for (const view of ["dashboard", "director-dashboard", "my-caseload"]) {
     for (const dark of [false, true]) {
         for (const width of [375, 768, 1440]) {
             test(
@@ -162,15 +163,16 @@ for (const view of ["dashboard", "my-caseload"]) {
                         new Promise(resolve => requestAnimationFrame(() => {
                             const root = document.querySelector('.rlc-dashboard');
                             const style = getComputedStyle(root);
-                            const stats = root.querySelector('.rlc-caseload-stats');
-                            const panels = root.querySelector('.rlc-caseload-panels');
+                            const stats = root.querySelector('.rlc-wire-stats');
+                            const panels = root.querySelector('.rlc-wire-lower');
                             const counts = [...root.querySelectorAll('[data-caseload-count]')].map(node => node.textContent);
                             resolve({ width: innerWidth, pageWidth: document.documentElement.scrollWidth,
                                 ink: style.color, surface: style.getPropertyValue('--rlc-surface').trim(),
-                                title: root.querySelector('h1').textContent,
+                                title: document.querySelector('h1').textContent,
+                                columns: style.gridTemplateColumns.split(' ').length,
                                 stats: stats ? getComputedStyle(stats).gridTemplateColumns.split(' ').length : null,
                                 panels: panels ? getComputedStyle(panels).gridTemplateColumns.split(' ').length : null,
-                                counts, search: !!root.querySelector('input[type=search]') });
+                                counts, search: !!document.querySelector('input[type=search]') });
                         }))`,
                     });
                     const layout = result.value;
@@ -180,12 +182,14 @@ for (const view of ["dashboard", "my-caseload"]) {
                         `Page overflow: ${layout.pageWidth}px > ${width}px`,
                     );
                     assert.ok(layout.search);
-                    assert.match(layout.ink, dark ? /246, 245, 252/ : /17, 19, 46/);
+                    assert.equal(layout.ink, dark ? "rgb(255, 249, 239)" : "rgb(24, 24, 24)");
                     assert.notEqual(layout.surface, dark ? "#fff" : "#191a23");
-                    if (view === "dashboard") {
-                        assert.deepEqual(layout.counts, ["13", "7", "6"]);
-                        assert.equal(layout.stats, width <= 700 ? 1 : 3);
-                        assert.equal(layout.panels, width <= 1100 ? 1 : 2);
+                    if (view !== "my-caseload") {
+                        assert.equal(layout.title, "Dashboard");
+                        assert.deepEqual(layout.counts, view === "dashboard" ? ["7"] : []);
+                        assert.equal(layout.columns, width <= 1150 ? 1 : 2);
+                        assert.equal(layout.stats, width <= 650 ? 1 : width <= 1150 ? 2 : 4);
+                        assert.equal(layout.panels, width <= 650 ? 1 : 2);
                     } else {
                         assert.equal(layout.title, "My Caseload");
                         const { result: grid } = await command("Runtime.evaluate", {

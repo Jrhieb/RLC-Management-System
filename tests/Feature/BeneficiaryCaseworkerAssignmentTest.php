@@ -25,6 +25,8 @@ use Tests\TestCase;
 
 class BeneficiaryCaseworkerAssignmentTest extends TestCase
 {
+    // Kailangang consistent ang assignment rules sa individual at bulk actions dahil pareho silang nagbabago ng ownership.
+
     use RefreshDatabase;
 
     private int $recordNumber = 0;

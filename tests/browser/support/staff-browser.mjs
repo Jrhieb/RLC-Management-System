@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 // Same installed-Chromium/CDP approach as the existing offline homepage harness.
 // Every page request is intercepted; the live Laravel server is never contacted.
+// Hinihiwalay ng helper ang staff fixture session para repeatable ang role at workspace checks.
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
 const origin = "http://rlcp-staff.test";
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -70,11 +71,23 @@ export async function staffBrowser(binary, fixtureDirectory) {
         const routes = {
             "/dashboard": role,
             "/settings/appearance": "appearance",
+            "/ppi-applications": "ppi-workspace",
             "/scope-probe": "module-probe",
             "/beneficiaries": "module-probe",
             "/beneficiaries/9100": "module-probe",
         };
-        if (routes[pathname])
+        if (role === "registry" && /^\/beneficiaries\/\d+$/.test(pathname) && url.searchParams.get("preview") === "1") {
+            body = {
+                name: "Angel Reyes",
+                identifier: "0027947780",
+                status: "Active",
+                registeredOn: "Oct 7, 2026",
+                caseworker: null,
+            };
+        } else if (role === "registry" && /^\/beneficiaries\/\d+\/photo$/.test(pathname)) {
+            type = "image/png";
+            body = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3wcAAAAASUVORK5CYII=", "base64");
+        } else if (routes[pathname])
             body = await readFile(path.join(fixtures, stage + "-" + routes[pathname] + ".html"));
         else if (pathname === "/account/notifications/unread-count") {
             body = { unread_count: 2 };
@@ -266,7 +279,9 @@ export async function staffBrowser(binary, fixtureDirectory) {
                 "document.readyState === 'complete' && !!window.Alpine && !!document.querySelector('.rlc-notification-button')",
             );
             await evaluate("document.fonts.ready.then(() => true)");
-            await until("document.querySelector('.rlc-notification-count').textContent === '2'");
+            if (route !== "/ppi-applications") {
+                await until("document.querySelector('.rlc-notification-count').textContent === '2'");
+            }
             await delay(800);
         },
         async viewport(width, height = 1000) {

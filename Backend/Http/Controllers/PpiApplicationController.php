@@ -1,0 +1,272 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\PpiApplicationStatus;
+use App\Http\Requests\StorePpiApplicationRequest;
+use App\Http\Requests\UpdatePpiApplicationStatusRequest;
+use App\Http\Resources\PpiHouseholdApplicationResource;
+use App\Models\PpiDirectorNotification;
+use App\Models\PpiHouseholdApplication;
+use App\Models\PpiQuestion;
+use App\Services\ApplicationWorkspace;
+use App\Services\PpiApplicationStatusService;
+use App\Services\PpiApplicationSubmissionService;
+use App\Services\PpiGuardianResultDelivery;
+use App\Services\PpiScorecardResolver;
+use App\Services\PpiScoringService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Ang PPI application endpoints — public submission at staff review.
+ *
+ * Para saan: controller lang 'to; 'yung scoring at status rules, nasa services.
+ */
+class PpiApplicationController extends Controller
+{
+    public function application(Request $request, PpiScorecardResolver $scorecards): Response
+    {
+        $definition = json_decode(file_get_contents(database_path('seeders/philippines-ppi-2018.json')), true, flags: JSON_THROW_ON_ERROR);
+        $stagingIntake = PpiScorecardResolver::staging();
+        $scorecard = $scorecards->intakeConfigured() && $scorecards->allowsApplicant($request->user()) ? $scorecards->active() : null;
+        $intakeOpen = $scorecards->readyScorecard($scorecard);
+        $submissionKey = null;
+
+        if ($intakeOpen) {
+            $submissionKey = (string) Str::uuid();
+            $openedForms = $request->session()->get('ppi_opened_forms', []);
+            $request->session()->put('ppi_opened_forms', array_slice([...$openedForms, $submissionKey], -10));
+        }
+
+        $guidance = array_column($definition['questions'], 'guidance', 'code');
+        $questions = $intakeOpen
+            ? $scorecard->questions->map(fn (PpiQuestion $question): array => [
+                'id' => $question->id,
+                'prompt' => $question->prompt,
+                'guidance' => $guidance[$question->code] ?? null,
+                'options' => $question->options->map->only(['id', 'label'])->all(),
+            ])->all()
+            : array_map(fn (array $question): array => [
+                'id' => $question['code'],
+                'prompt' => $question['prompt'],
+                'guidance' => $question['guidance'] ?? null,
+                'options' => array_map(fn (array $option): array => ['id' => $option['code'], 'label' => $option['label']], $question['options']),
+            ], $definition['questions']);
+
+        $contactPreferences = PpiGuardianResultDelivery::preferences();
+
+        return response()->view('public.application', compact('intakeOpen', 'stagingIntake', 'submissionKey', 'questions', 'contactPreferences'))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'same-origin');
+    }
+
+    public function store(
+        StorePpiApplicationRequest $request,
+        PpiScoringService $scoring,
+        PpiApplicationSubmissionService $submissions,
+    ): JsonResponse {
+        $data = $request->validated();
+        $sessionKey = $request->session()->get('ppi_submission_key');
+        abort_unless(
+            in_array($data['submission_key'], $request->session()->get('ppi_opened_forms', []), true)
+            || (is_string($sessionKey) && hash_equals($sessionKey, $data['submission_key'])),
+            403,
+        );
+
+        $formResults = $request->session()->get('ppi_screening_dates', []);
+        $reapplyOn = $formResults[$data['submission_key']] ?? null;
+        if (is_string($reapplyOn) && $reapplyOn > today()->toDateString()) {
+            return $this->cooldownResponse($reapplyOn, 200);
+        }
+        $existing = PpiHouseholdApplication::withTrashed()
+            ->where('submission_key', $data['submission_key'])
+            ->first();
+
+        if ($existing !== null) {
+            return $this->submissionResponse($existing, 200);
+        }
+
+        $scorecard = $request->attributes->get('ppi_scorecard');
+        abort_if($scorecard === null, 503, 'PPI scorecard is not configured.');
+
+        $score = $scoring->score($scorecard, $data['answers']);
+        $application = $submissions->submit($data, $scorecard, $score);
+        if (is_array($application)) {
+            $formResults[$data['submission_key']] = $application['reapply_on'];
+            $request->session()->put('ppi_screening_dates', array_slice($formResults, -10, preserve_keys: true));
+
+            return $this->cooldownResponse($application['reapply_on'], $application['created'] ? 201 : 200);
+        }
+
+        return $this->submissionResponse($application, $application->wasRecentlyCreated ? 201 : 200);
+    }
+
+    private function cooldownResponse(string $reapplyOn, int $status): JsonResponse
+    {
+        $screening = PpiApplicationStatus::DidNotPassScreening;
+
+        return response()->json([
+            'status' => $screening->value,
+            'message' => $screening->screeningMessage().' You may apply again on '.$reapplyOn.'.',
+            'reapply_on' => $reapplyOn,
+        ], $status, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function index(Request $request, ApplicationWorkspace $workspace): Response
+    {
+        Gate::authorize('viewAny', PpiHouseholdApplication::class);
+
+        $screenedOut = ! $request->has('queue') && $request->query('screening') === 'not-passed';
+        $applications = PpiHouseholdApplication::query()
+            ->where('status', $screenedOut ? '=' : '!=', PpiApplicationStatus::DidNotPassScreening->value)
+            ->when($request->query('queue') === 'unassigned', fn ($query) => $query->needsAssignment())
+            ->when($request->query('queue') === 'shortlist', fn ($query) => $query->readyToShortlist())
+            ->with('beneficiaryApplication.assignedCaseworker')->withCount('members');
+
+        if (! $request->expectsJson()) {
+            $summary = $workspace->prepare($request, $applications, ppi: true);
+            $applications = $applications->lowestScoreFirst()->paginate(25)->withQueryString();
+            $rounds = DB::table('ppi_intake_rounds')->whereNull('finalized_at')->orderByDesc('id')->get();
+
+            return response()->view('applications.ppi-index', $summary + compact('applications', 'screenedOut', 'rounds'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        return PpiHouseholdApplicationResource::collection($applications->lowestScoreFirst()->paginate(25)->withQueryString())
+            ->response()
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function show(Request $request, PpiHouseholdApplication $application): Response
+    {
+        Gate::authorize('view', $application);
+
+        $application->load(['scorecard', 'members', 'answers.question', 'answers.option', 'statusEvents.actor', 'beneficiaryApplication.assignedCaseworker']);
+
+        if (! $request->expectsJson()) {
+            PpiDirectorNotification::query()->forRecipient($request->user())->unread()
+                ->where('ppi_household_application_id', $application->id)->update(['read_at' => now()]);
+
+            return response()->view('applications.ppi-show', compact('application'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        return (new PpiHouseholdApplicationResource($application))
+            ->response()
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function verifyGuardian(Request $request, PpiHouseholdApplication $application): RedirectResponse
+    {
+        Gate::authorize('verifyGuardian', $application);
+        $data = $request->validate([
+            'status' => ['required', 'in:pending,verified,unable_to_verify'],
+            'method' => ['required', 'in:in_person,home_visit,phone'],
+            'evidence' => ['nullable', 'in:parent_birth_certificate_and_id,court_order_and_id,dswd_document_and_id,parent_authorization_and_barangay_certificate_and_id'],
+            'contact_confirmed' => ['sometimes', 'accepted'],
+            'applicant_responded' => ['sometimes', 'accepted'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($application, $request, $data): void {
+            $case = $application->beneficiaryApplication()->lockForUpdate()->first();
+            $record = PpiHouseholdApplication::query()->lockForUpdate()->findOrFail($application->id);
+            $record->setRelation('beneficiaryApplication', $case);
+            Gate::authorize('verifyGuardian', $record);
+            abort_if($case?->status === 'enrolled' || ! $record->requiresGuardianVerification(), 409);
+
+            $evidence = $data['evidence'] ?? null;
+            $eligibleEvidence = match ($record->guardian_relationship) {
+                'Parent' => ['parent_birth_certificate_and_id'],
+                'Guardian' => ['court_order_and_id', 'dswd_document_and_id', 'parent_authorization_and_barangay_certificate_and_id'],
+                default => [],
+            };
+            if ($data['status'] === 'verified' && ($record->guardian_consented_at === null
+                || $data['method'] === 'phone' || ! $request->boolean('contact_confirmed')
+                || ! in_array($evidence, $eligibleEvidence, true))) {
+                throw ValidationException::withMessages([
+                    'guardian_verification' => 'Record guardian consent, confirm contact, and check eligible evidence in person or during a home visit.',
+                ]);
+            }
+
+            DB::table('ppi_guardian_verifications')->insert([
+                'ppi_household_application_id' => $record->id,
+                'verifier_id' => $request->user()->id,
+                'status' => $data['status'],
+                'method' => $data['method'],
+                'evidence' => $evidence,
+                'contact_confirmed' => $request->boolean('contact_confirmed'),
+                'remarks' => $data['remarks'] ?? null,
+                'recorded_at' => now(),
+            ]);
+            if ($case !== null && $request->boolean('applicant_responded')) {
+                $case->recordApplicantActivity(now()->toImmutable());
+                $case->save();
+            }
+        });
+
+        return back()->with('status', 'Guardian verification recorded.');
+    }
+
+    public function beginAssessment(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): Response
+    {
+        Gate::authorize('updateStatus', $application);
+
+        return redirect()->route('applications.show', $statuses->beginAssessment($application, $request->user()));
+    }
+
+    public function updateStatus(
+        UpdatePpiApplicationStatusRequest $request,
+        PpiHouseholdApplication $application,
+        PpiApplicationStatusService $statuses,
+    ): Response {
+        $updated = $statuses->transition(
+            $application,
+            PpiApplicationStatus::from((string) $request->validated('status')),
+            $request->user(),
+            $request->validated('note') !== null ? (string) $request->validated('note') : null,
+            manual: true,
+        );
+
+        if (! $request->expectsJson()) {
+            return redirect()->route('ppi-applications.show', $updated);
+        }
+
+        $updated->load(['scorecard', 'members', 'answers.question', 'answers.option', 'statusEvents.actor']);
+
+        return (new PpiHouseholdApplicationResource($updated))
+            ->response()
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    private function submissionResponse(PpiHouseholdApplication $application, int $status): JsonResponse
+    {
+        $screening = $application->status === PpiApplicationStatus::DidNotPassScreening
+            ? PpiApplicationStatus::DidNotPassScreening : PpiApplicationStatus::Submitted;
+        $result = ['status' => $screening->value, 'message' => $screening->screeningMessage()];
+        if ($screening === PpiApplicationStatus::Submitted && PpiScorecardResolver::staging()) {
+            $result['message'] = 'Your application was received and is awaiting review. We’ll contact you about the next step.';
+        }
+        if ($screening === PpiApplicationStatus::Submitted) {
+            $result['reference'] = $application->reference;
+        }
+
+        return response()->json($result, $status, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

@@ -7,6 +7,7 @@ import path from "node:path";
 
 // Only HTML rendered by AssignedBeneficiaryAccessTest's guarded memory database.
 // Scripts and HTTP resources are blocked; no real application session is opened.
+// May role-specific fixtures para makita sa browser kung paano nagbabago ang available records at controls ayon sa assignment.
 const browserBinary = process.env.ASSIGNED_ACCESS_UI_BROWSER;
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
 const directory = path.join(workspace, "storage/framework/testing/assigned-access-ui");
@@ -70,7 +71,7 @@ before(async () => {
     await command("Network.setBlockedURLs", { urls: ["http://*", "https://*"] });
     frameId = (await command("Page.getFrameTree")).frameTree.frame.id;
     const manifest = JSON.parse(await readFile(path.join(workspace, "public/build/manifest.json"), "utf8"));
-    css = await readFile(path.join(workspace, "public/build", manifest["resources/css/app.css"].file), "utf8");
+    css = await readFile(path.join(workspace, "public/build", manifest["Frontend/css/app.css"].file), "utf8");
 }, { timeout: 60000 });
 
 after(async () => {

@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class DirectorAccountReviewTest extends TestCase
 {
+    // Ang review decision ang state transition, kaya kasama sa checks ang reviewer at persisted decision metadata.
+
     use RefreshDatabase;
 
     protected function setUp(): void

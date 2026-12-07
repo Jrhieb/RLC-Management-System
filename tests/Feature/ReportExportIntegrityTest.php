@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class ReportExportIntegrityTest extends TestCase
 {
+    // Iisang role at date scope ang expected sa page, CSV, at PDF kahit iba-iba ang format at pagination rules.
+
     use RefreshDatabase;
 
     private User $actor;
@@ -76,6 +78,23 @@ class ReportExportIntegrityTest extends TestCase
             ]);
             $this->get(route('reports.pdf', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         }
+    }
+
+    public function test_export_limit_is_shared_across_export_formats_and_scoped_to_each_user(): void
+    {
+        $report = ['type' => 'attendance'];
+
+        for ($attempt = 0; $attempt < 9; $attempt++) {
+            $this->get(route('reports.export', $report))->assertOk();
+        }
+
+        $this->get(route('activities.attendance.export', $this->activity))->assertOk();
+        $this->get(route('reports.pdf', $report))->assertTooManyRequests();
+        $this->get(route('reports.index'))->assertOk();
+
+        $this->actingAs($this->other)->get(route('reports.export', $report))->assertOk();
+        $this->travel(61)->seconds();
+        $this->actingAs($this->actor)->get(route('reports.export', $report))->assertOk();
     }
 
     public static function dayBoundaries(): array

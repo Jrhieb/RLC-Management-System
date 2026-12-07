@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Ina-assemble ang log channels para ma-route ang operational errors sa tamang output ayon sa environment.
+ */
+
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;

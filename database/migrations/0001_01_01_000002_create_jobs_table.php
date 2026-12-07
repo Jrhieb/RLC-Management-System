@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng database tables para sa queued jobs, batches at failures kapag database ang queue driver.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

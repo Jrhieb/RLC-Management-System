@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Naglalagay ng archive timestamp para maitago ang record sa active lists at mabalik ito sa restore flow.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -1,3 +1,4 @@
+# Dito naka-declare ang Render web service, container build at health check na gamit sa staging.
 services:
   - type: web
     name: rlc-staging

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Naglalagay ng token para ma-recognize ang muling pagsumite ng parehong assistance release.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

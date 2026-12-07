@@ -4,6 +4,7 @@
 use Illuminate\Foundation\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 
+// Entry point ito para i-bootstrap ang Laravel at i-dispatch ang command na pinili sa terminal.
 define('LARAVEL_START', microtime(true));
 
 // Register the Composer autoloader...

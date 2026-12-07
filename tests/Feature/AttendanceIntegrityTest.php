@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class AttendanceIntegrityTest extends TestCase
 {
+    // Dapat stable ang unang attendance row kapag naulit ang scan, habang valid pa rin ang attendance sa ibang activity.
+
     use RefreshDatabase;
 
     private User $actor;

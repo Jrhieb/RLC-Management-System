@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class BeneficiaryCreateNfcTest extends TestCase
 {
+    // Kasama sa creation checks ang NFC link dahil dapat consistent ang bagong record at card ownership.
+
     use RefreshDatabase;
 
     protected function beforeRefreshingDatabase(): void

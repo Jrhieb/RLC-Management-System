@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class CaseworkerAccountCreationTest extends TestCase
 {
+    // May regression checks sa disabled staff creation paths para email-first registration ang available na account entry.
+
     use RefreshDatabase;
 
     protected function setUp(): void

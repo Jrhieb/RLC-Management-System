@@ -3,19 +3,28 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+// Mula sa mga entry point, bina-bundle ng Vite ang staff at public assets para magamit ng Blade.
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
             input: [
-                'resources/css/app.css',
-                'resources/js/app.js',
-                'resources/js/passkeys.js',
-                'resources/css/public-home.css',
-                'resources/js/public-home.js',
-                'resources/css/registration.css',
-                'resources/js/registration-ui.js',
+                'Frontend/css/app.css',
+                'Frontend/js/app.js',
+                'Frontend/js/passkeys.js',
+                'Frontend/css/public-home.css',
+                'Frontend/js/public-home.js',
+                'Frontend/css/registration.css',
+                'Frontend/js/registration-ui.js',
             ],
-            refresh: true,
+            // Nire-refresh din ang browser kapag server-rendered source ang nagbago sa development.
+            refresh: [
+                'Backend/Livewire/**',
+                'Backend/View/Components/**',
+                'Frontend/views/**',
+                'Frontend/lang/**',
+                'lang/**',
+                'routes/**',
+            ],
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
@@ -24,6 +33,11 @@ export default defineConfig({
         }),
         tailwindcss(),
     ]),
+    resolve: {
+        alias: {
+            '@': '/Frontend/js',
+        },
+    },
     server: {
         cors: true,
         watch: {

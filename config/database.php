@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Binabasa ang connection settings mula sa environment para gumana ang parehong queries sa local testing at sa hosted database.
+ */
+
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
@@ -97,6 +101,24 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'public'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
+        'retention_ledger' => [
+            'driver' => 'pgsql',
+            'url' => env('RETENTION_LEDGER_READ_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
+        ],
+
+        'retention_ledger_writer' => [
+            'driver' => 'pgsql',
+            'url' => env('RETENTION_LEDGER_WRITE_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
         ],
 
         'sqlsrv' => [

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Isolated ang browser session para fixture pages at controlled registration responses ang basehan ng bawat run.
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
 export const origin = "http://rlcp-homepage.test";
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

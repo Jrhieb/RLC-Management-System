@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class AttendanceWorkspaceTest extends TestCase
 {
+    // Kailangang magkasundo ang manual at NFC entry sa activity context para sa tamang event mapunta ang attendance.
+
     use RefreshDatabase;
 
     private int $beneficiaryNumber = 0;

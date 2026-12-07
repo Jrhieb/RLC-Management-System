@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class BeneficiaryCaseloadsTest extends TestCase
 {
+    // Hiwalay ang visibility ng bawat caseload para tama ang listahan at bilang na makikita ng staff.
+
     use RefreshDatabase;
 
     private int $recordNumber = 0;

@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class RegistrationDeliveryQueueTest extends TestCase
 {
+    // Queue state ang chine-check bago ang provider delivery para makita kung kailan talaga dapat umalis ang registration email.
+
     protected function setUp(): void
     {
         parent::setUp();

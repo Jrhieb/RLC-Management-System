@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class DeploymentEventTest extends TestCase
 {
+    // Director-only ang deployment placeholder habang wala pang operational event view.
+
     use RefreshDatabase;
 
     public function test_deployment_placeholder_is_only_available_to_directors(): void

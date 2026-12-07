@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class SecurityTest extends TestCase
 {
+    // Stateful ang security settings, kaya kasama ang password confirmation at interrupted two-factor setup.
+
     use RefreshDatabase;
 
     protected function setUp(): void

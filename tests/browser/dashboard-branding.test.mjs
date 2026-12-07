@@ -2,8 +2,75 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { delay, staffBrowser } from "./support/staff-browser.mjs";
 
+// Sa browser sinusubok ang focus restoration dahil nakadepende ito sa actual keyboard at DOM behavior.
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
+
+test("Applications breakdown keeps filtered totals and returns keyboard focus", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const trigger = "Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Status Breakdown')";
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            await ui.evaluate(`${trigger}.focus()`);
+            await ui.key("Enter");
+            await ui.until("document.querySelector('dialog[open] #application-breakdown-title')");
+            assert.match(await ui.evaluate("document.querySelector('dialog[open]').textContent"), /26 applications matching the current filters/);
+            await ui.key("Escape");
+            await ui.until("!document.querySelector('dialog[open]')");
+            await ui.until(`document.activeElement === ${trigger}`);
+            const layout = await ui.evaluate(`({
+                width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+                overflowing: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth && !el.closest('table')).slice(0, 16).map(el => [el.tagName, el.getAttribute('class')?.slice(0, 140), el.getBoundingClientRect().right])
+            })`);
+            assert.ok(layout.scrollWidth <= width, JSON.stringify(layout));
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("staff sidebar keeps its role links and desktop preference across navigation", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    const sidebar = "document.querySelector('[data-flux-sidebar]')";
+    const collapse = "document.querySelector('[data-flux-sidebar-collapse] button')";
+    try {
+        await ui.viewport(1440);
+        await ui.navigate("project_director");
+        await until(`${sidebar}.getBoundingClientRect().width === 250`);
+        const links = await evaluate(`Object.fromEntries([...(${sidebar}).querySelectorAll('a[data-flux-sidebar-item]')].map(link => [link.getAttribute('aria-label'), new URL(link.href).pathname]))`);
+        assert.equal(links.Applications, "/ppi-applications");
+        assert.equal(links.Caseworkers, "/account-requests");
+        assert.equal(links.Assistance, "/beneficiaries");
+        assert.equal(links.Activities, "/activities");
+        await evaluate(`${collapse}.focus()`);
+        await key("Enter");
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        await evaluate(`${sidebar}.querySelector('a[aria-label="Display and Accessibility"]').click()`);
+        await until("location.pathname === '/settings/appearance'");
+        await until(`${sidebar}.getBoundingClientRect().width === 76 && ${sidebar}.querySelector('[aria-current="page"]')?.getAttribute('aria-label') === 'Display and Accessibility'`);
+        await ui.navigate("caseworker");
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        assert.equal(await evaluate(`new URL(${sidebar}.querySelector('a[aria-label="Applications"]').href).pathname`), "/assigned-applications");
+        assert.equal(await evaluate(`!!${sidebar}.querySelector('a[aria-label="Caseworkers"]')`), false);
+        await ui.viewport(390, 844);
+        await ui.navigate("caseworker");
+        const mobileToggle = "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]')";
+        await evaluate(`${mobileToggle}.focus()`);
+        await key("Enter");
+        await until(`!${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
+        await until(`${sidebar}.contains(document.activeElement)`);
+        assert.equal(await evaluate(`${sidebar}.getBoundingClientRect().width`), 250);
+        await key("Escape");
+        await until(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
+        assert.equal(await evaluate(`document.activeElement === ${mobileToggle}`), true);
+        assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+    } finally {
+        await ui.close();
+    }
+});
 const geometry = `(() => {
     const selectors = '[data-flux-sidebar], [data-flux-header], .rlc-brand, .rlc-brand-mark, .rlc-dashboard, .rlc-toolbar, .rlc-welcome, .rlc-stats, .rlc-stat, .rlc-panels, .rlc-caseload-panels, .rlc-panel, .rlc-panel-heading, .rlc-chart, .rlc-bar-slot, .rlc-bar, .rlc-caseload-preview li, .rlc-button, .rlc-search, .rlc-date';
     return [...document.querySelectorAll(selectors)].map(el => {
@@ -29,6 +96,65 @@ const contrast = `(() => {
         return { text: el.textContent.trim().slice(0,45), ratio: (Math.max(front,back)+.05)/(Math.min(front,back)+.05), required: parseFloat(css.fontSize)>=24 || (parseFloat(css.fontSize)>=18.66 && parseFloat(css.fontWeight)>=700) ? 3 : 4.5 };
     });
 })()`;
+
+test("Registry drawer and archive cancellation work by keyboard at phone and desktop widths", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    try {
+        for (const width of [375, 1440]) {
+            await ui.viewport(width);
+            await ui.navigate("registry");
+            await ui.theme(width === 375 ? "dark" : "light");
+            await evaluate("document.querySelector('summary[aria-label=\"Actions for Angel Reyes\"]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-preview]')?.getClientRects().length");
+            await evaluate("document.querySelector('[data-registry-preview]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-drawer][open] [data-drawer-value=name]')?.textContent === 'Angel Reyes'");
+            await key("Escape");
+            assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-archive]')?.getClientRects().length");
+            await evaluate("document.querySelector('[data-registry-archive]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-record-archive-dialog][open] [data-record-archive-name]')?.textContent === 'Angel Reyes'");
+            await key("Escape");
+            assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
+            assert.equal(await evaluate("!!document.querySelector('[data-record-archive-dialog][open]')"), false);
+        }
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
+
+test("dashboard search shortcut and notification menus return keyboard focus", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    try {
+        await ui.navigate("project_director");
+        await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, cancelable: true}))");
+        assert.equal(await evaluate("document.activeElement.id"), "dashboard-beneficiary-search");
+        await evaluate("document.querySelector('.rlc-notification-button').focus()");
+        await key("Enter");
+        await until("document.querySelector('.rlc-notification-button').getAttribute('aria-expanded') === 'true' && document.querySelector('.rlc-notification-item')");
+        await evaluate("document.querySelector('[aria-label=\"Notification actions\"]').focus()");
+        await key("Enter");
+        await until("document.querySelector('[data-flux-menu]:popover-open')?.textContent.includes('Mark all as read')");
+        await key("Escape");
+        await until("!document.querySelector('[data-flux-menu]:popover-open')");
+        assert.equal(await evaluate("document.querySelector('.rlc-notification-button').getAttribute('aria-expanded')"), "true");
+        await evaluate("document.querySelector('[aria-label=\"Actions for Synthetic notification\"]').focus()");
+        await key("Enter");
+        await until("document.querySelector('[data-flux-menu]:popover-open')?.textContent.includes('Mark as read')");
+        await key("Escape");
+        await key("Escape");
+        assert.equal(await evaluate("document.activeElement.classList.contains('rlc-notification-button')"), true);
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
 
 test(
     "staff branding preserves the existing dashboards using isolated browser fixtures",
@@ -73,9 +199,9 @@ test(
                 ),
                 "true",
             );
-            await evaluate(
-                "document.querySelector('[aria-label=\"Refresh notifications\"]').click()",
-            );
+            await evaluate("document.querySelector('[aria-label=\"Notification actions\"]').click()");
+            await until("document.querySelector('[data-flux-menu]:popover-open')");
+            await evaluate("[...document.querySelectorAll('[data-flux-menu]:popover-open [role=menuitem]')].find(item => item.textContent.includes('Refresh notifications')).click()");
             await key("Escape");
             await until(
                 "document.querySelector('.rlc-notification-button').getAttribute('aria-expanded') === 'false'",
@@ -95,7 +221,7 @@ test(
             );
             if (width < 1024) {
                 await evaluate(
-                    "document.querySelector('[data-flux-header] ui-sidebar-toggle button').focus()",
+                    "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]').focus()",
                 );
                 await key("Enter");
                 await until(

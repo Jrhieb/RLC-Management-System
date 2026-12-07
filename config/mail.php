@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Pinipili ang mail transport at default sender mula sa environment para mapalitan ang delivery provider nang hindi binabago ang message templates.
+ */
+
 return [
 
     /*

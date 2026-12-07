@@ -16,6 +16,19 @@ use Tests\TestCase;
 
 class PublicHomepageTest extends TestCase
 {
+    // May query checks sa public pages dahil expected na public content lang ang ma-render kahit may operational records.
+
+    public function test_frontend_directory_resolves_resources_and_public_views(): void
+    {
+        $this->assertSame(base_path('Backend'), app_path());
+        $this->assertSame(base_path('Frontend'), resource_path());
+        $this->assertSame(
+            realpath(resource_path('views/welcome.blade.php')),
+            realpath(view('welcome')->getPath()),
+        );
+        $this->assertDirectoryExists(resource_path('views/flux'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -105,11 +118,11 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get(route('program-application'))->assertOk()->assertViewIs('public.application')
-            ->assertSee('Draft preview')->assertSee('Applications are not open')
+            ->assertSee('Sample preview')->assertSee('Applications are not open')
             ->assertSee('Nothing is sent, saved, or emailed.')
             ->assertSee('form-action', false)->assertSee('method="dialog"', false)
             ->assertSee('<fieldset disabled>', false)
-            ->assertDontSee('name="guardian', false)->assertDontSee('name="contact', false)
+            ->assertDontSee('action="/ppi-applications"', false)->assertDontSee('name="submission_key"', false)
             ->assertDontSee('data-flux-sidebar', false);
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
         if (is_string($directory) && $directory !== '') {
@@ -120,7 +133,7 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_about_is_a_public_placeholder_page_without_record_access(): void
+    public function test_about_shows_church_photos_without_record_access(): void
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
@@ -138,9 +151,9 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(2, (new DOMXPath($document))->query('//img[not(ancestor::dialog)]'));
+        $this->assertCount(2, (new DOMXPath($document))->query('//main//img'));
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
             $this->assertTrue($image->hasAttribute('alt'));
             $this->assertNotEmpty($image->parentNode->getAttribute('aria-label'));
@@ -211,7 +224,7 @@ class PublicHomepageTest extends TestCase
             $this->assertStringContainsString('Read Article', $preview->textContent);
             $this->assertStringContainsString('Draft preview', $preview->textContent);
         }
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
         }
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
@@ -305,22 +318,22 @@ class PublicHomepageTest extends TestCase
     public function test_homepage_assets_are_separate_from_existing_authentication_assets(): void
     {
         $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
-        $publicCss = $manifest['resources/css/public-home.css']['file'];
-        $publicJs = $manifest['resources/js/public-home.js']['file'];
-        $staffCss = $manifest['resources/css/app.css']['file'];
-        $staffJs = $manifest['resources/js/app.js']['file'];
+        $publicCss = $manifest['Frontend/css/public-home.css']['file'];
+        $publicJs = $manifest['Frontend/js/public-home.js']['file'];
+        $staffCss = $manifest['Frontend/css/app.css']['file'];
+        $staffJs = $manifest['Frontend/js/app.js']['file'];
 
         $this->get(route('home'))->assertOk()
             ->assertSee($publicCss, false)->assertSee($publicJs, false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false);
 
-        $this->get(route('login'))->assertOk()
+        $this->get(route('password.request'))->assertOk()
             ->assertSee($staffCss, false)->assertSee($staffJs, false)
             ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false)
             ->assertDontSee('data-public-home', false);
         $this->get(route('register'))->assertOk()
-            ->assertSee($manifest['resources/css/registration.css']['file'], false)
-            ->assertSee($manifest['resources/js/registration-ui.js']['file'], false)
+            ->assertSee($manifest['Frontend/css/registration.css']['file'], false)
+            ->assertSee($manifest['Frontend/js/registration-ui.js']['file'], false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false)
             ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false);
     }

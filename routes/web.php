@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Ito ang HTTP entry point ng RLCP. Named routes ang nag-uugnay sa pages at actions, habang middleware at policies ang nagche-check kung sino ang puwedeng magpatuloy.
+ */
+
 use App\Http\Controllers\AccountNotificationController;
 use App\Http\Controllers\AccountRequestController;
 use App\Http\Controllers\AccountStatusController;
@@ -21,26 +25,37 @@ use App\Http\Controllers\MyCaseloadController;
 use App\Http\Controllers\NfcAttendanceController;
 use App\Http\Controllers\NfcLookupController;
 use App\Http\Controllers\PhoneVerificationController;
+use App\Http\Controllers\PpiApplicationController;
+use App\Http\Controllers\PpiGuardianNoticeController;
+use App\Http\Controllers\PpiSelectionController;
 use App\Http\Controllers\ProgramActivityController;
 use App\Http\Controllers\PublicApplicationController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReportPdfExportController;
+use App\Http\Controllers\RetentionReviewController;
+use App\Http\Middleware\EnsurePpiIntakeReady;
 use App\Http\Middleware\EnsureStaffAccess;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\User;
+use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 
+// Puwedeng buksan ng guest ang public site. May hiwalay na throttle at readiness check sa application submission.
 Route::view('/', 'welcome')->name('home');
 Route::view('/about', 'public.about')->name('about');
 Route::view('/programs', 'public.programs')->name('programs');
 Route::view('/community/activities', 'public.activities')->name('public.activities.index');
-Route::view('/application', 'public.application')->name('program-application');
+Route::get('/application', [PpiApplicationController::class, 'application'])->block(30, 30)->name('program-application');
 Route::post('/application', [PublicApplicationController::class, 'store'])->middleware('throttle:5,1')->name('public-application.store');
+Route::post('/ppi-applications', [PpiApplicationController::class, 'store'])
+    ->middleware(['throttle:5,1', EnsurePpiIntakeReady::class])
+    ->block(30, 30)
+    ->name('ppi-applications.store');
 
+// Guest-only ang registration flow dahil para ito sa taong wala pang signed-in session.
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegistrationController::class, 'show'])->name('register');
     Route::get('register/code', [RegistrationController::class, 'showCode'])->name('registration.code');
@@ -72,8 +87,22 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
     Route::post('{notification}/read', [AccountNotificationController::class, 'read'])->whereUuid('notification')->name('read');
 });
 
+// Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
+    Route::get('retention-reviews', [RetentionReviewController::class, 'index'])->name('retention.index');
+    Route::post('retention-reviews/{review}', [RetentionReviewController::class, 'update'])->whereNumber('review')->name('retention.update');
+    Route::post('retention-reviews/{review}/execute', [RetentionReviewController::class, 'execute'])->whereNumber('review')->name('retention.execute');
+    Route::post('applications/{application}/withdraw', [RetentionReviewController::class, 'withdraw'])->name('applications.withdraw');
+    Route::post('applications/{application}/program-exit', [RetentionReviewController::class, 'recordExit'])->name('applications.program-exit');
+    Route::post('ppi-applications/{ppi}/withdraw', [RetentionReviewController::class, 'withdrawPpi'])->whereNumber('ppi')->name('ppi-applications.withdraw');
+    Route::view('notifications', 'notifications')->name('notifications.index');
     Route::view('deployment-event', 'deployment-event')->can('viewAny', BeneficiaryApplication::class)->name('deployment-event');
+    Route::post('intake-rounds/shortlist', [PpiSelectionController::class, 'shortlist'])->name('intake-rounds.shortlist');
+    Route::get('intake-rounds', [PpiSelectionController::class, 'index'])->name('intake-rounds.index');
+    Route::post('intake-rounds', [PpiSelectionController::class, 'store'])->name('intake-rounds.store');
+    Route::post('intake-rounds/{round}/finalize', [PpiSelectionController::class, 'finalize'])->whereNumber('round')->name('intake-rounds.finalize');
+    Route::post('applications/{application}/ppi-decision', [PpiSelectionController::class, 'review'])->name('applications.ppi-decision');
+    Route::post('applications/{application}/orientation-consent', [PpiSelectionController::class, 'consent'])->name('applications.orientation-consent');
     Route::get('applications', [BeneficiaryApplicationController::class, 'index'])->name('applications.index');
     Route::get('assigned-applications', [BeneficiaryApplicationController::class, 'assigned'])->name('applications.assigned');
     Route::get('applications/{application}', [BeneficiaryApplicationController::class, 'show'])->name('applications.show');
@@ -85,9 +114,24 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::get('applications/{application}/enrollment', [BeneficiaryController::class, 'create'])->name('applications.enrollment.create');
     Route::post('applications/{application}/enrollment', [BeneficiaryController::class, 'store'])->name('applications.enrollment.store');
     Route::post('applications/{application}/contacts', [ApplicationContactController::class, 'store'])->name('applications.contacts.store');
+    Route::post('ppi-applications/{application}/notices/{notice}', PpiGuardianNoticeController::class)->name('ppi-notices.update');
     Route::post('applications/{application}/appointments', [ApplicationEmailController::class, 'appointment'])->name('applications.appointments.store');
     Route::post('applications/{application}/emails/{email}/retry', [ApplicationEmailController::class, 'retry'])->name('applications.emails.retry');
     Route::post('applications/{application}/emails/{email}/receipt', [ApplicationEmailController::class, 'confirmReceipt'])->name('applications.emails.receipt');
+
+    // Hiwalay ang staff review ng PPI records sa public submission para malinaw ang access boundary.
+    Route::prefix('ppi-applications')->name('ppi-applications.')->group(function (): void {
+        Route::get('/', [PpiApplicationController::class, 'index'])->name('index');
+        Route::get('{application}', [PpiApplicationController::class, 'show'])
+            ->whereNumber('application')->name('show');
+        Route::patch('{application}/status', [PpiApplicationController::class, 'updateStatus'])
+            ->whereNumber('application')->name('status.update');
+        Route::post('{application}/guardian-verification', [PpiApplicationController::class, 'verifyGuardian'])
+            ->whereNumber('application')->name('guardian-verification.store');
+        Route::post('{application}/assessment', [PpiApplicationController::class, 'beginAssessment'])
+            ->whereNumber('application')->name('assessment.store');
+    });
+
     Route::get('account-requests', [AccountRequestController::class, 'index'])
         ->can('reviewAccountRequests', User::class)->name('account-requests.index');
     Route::post('account-requests/{user}/review', [AccountRequestController::class, 'review'])
@@ -106,10 +150,12 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
         ->name('beneficiaries.bulk-archive');
     Route::get('reports/export/{type}', ReportExportController::class)
         ->whereIn('type', ['attendance', 'assistance'])
+        ->middleware('throttle:exports')
         ->name('reports.export');
 
     Route::get('reports/pdf/{type}', ReportPdfExportController::class)
         ->whereIn('type', ['attendance', 'assistance'])
+        ->middleware('throttle:exports')
         ->name('reports.pdf');
 
     Route::get('reports', [ReportController::class, 'index'])
@@ -156,6 +202,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
         ->name('activities.update');
 
     Route::get('activities/{activity}/attendance/export', ActivityAttendanceExportController::class)
+        ->middleware('throttle:exports')
         ->name('activities.attendance.export');
 
     Route::post('activities/{activity}/attendance/nfc', [NfcAttendanceController::class, 'store'])
@@ -209,16 +256,6 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
 require __DIR__.'/settings.php';
 
-Route::get('/beneficiaries/{beneficiary}/photo', function (Beneficiary $beneficiary) {
-    $disk = Storage::disk('local');
-
-    abort_unless(
-        $beneficiary->photo_path && $disk->exists($beneficiary->photo_path),
-        404
-    );
-
-    return $disk->response($beneficiary->photo_path, null, [
-        'Cache-Control' => 'private, no-store',
-        'X-Content-Type-Options' => 'nosniff',
-    ]);
+Route::get('/beneficiaries/{beneficiary}/photo', function (Beneficiary $beneficiary, BeneficiaryProfilePhoto $profilePhoto) {
+    return $profilePhoto->response($beneficiary);
 })->middleware(['auth', 'verified', EnsureStaffAccess::class])->can('view', 'beneficiary')->name('beneficiaries.photo');

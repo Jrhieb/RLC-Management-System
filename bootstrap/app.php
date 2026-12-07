@@ -1,10 +1,14 @@
 <?php
 
+/**
+ * Bina-bootstrap ang Laravel app gamit ang route files, middleware at exception handlers bago i-dispatch ang request.
+ */
+
 use App\Http\Middleware\EnsureAccountApproval;
 use App\Http\Middleware\ProtectRegistrationResponse;
 use App\Http\Middleware\RegistrationSafeSession;
 use App\Http\Middleware\RequirePasswordConfirmation;
-use Illuminate\Foundation\Application;
+use App\Support\ProjectApplication as Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -48,7 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $exception, Request $request): ?Response {
             if ($exception instanceof ValidationException && $request->routeIs('login.store')) {
-                $exception->redirectTo(route('login'));
+                $exception->redirectTo(route('home').'#staff-login');
             }
 
             if (! $request->is('register', 'register/*')) {

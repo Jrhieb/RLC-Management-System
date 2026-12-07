@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 class AssignedBeneficiaryAccessTest extends TestCase
 {
+    // Ownership ang scope ng caseworker sa bawat entry point, pati search, exports, at existing links pagkatapos ng reassignment.
+
     use RefreshDatabase;
 
     private User $director;

@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
 {
+    // Kailangang naka-bind sa tamang account ang verification link bago magbago ang verified state.
+
     use RefreshDatabase;
 
     protected function setUp(): void

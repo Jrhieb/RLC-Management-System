@@ -8,14 +8,20 @@ use App\Policies\BeneficiaryPolicy;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Js;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\Support\TestIsolation;
 use Tests\TestCase;
 
 class BeneficiaryRegistryTest extends TestCase
 {
+    // Pinagsasama rito ang filters, presentation, at role scope dahil iisang registry query ang pinagbabasehan ng staff.
+
     use RefreshDatabase;
 
     private int $recordNumber = 0;
@@ -36,8 +42,44 @@ class BeneficiaryRegistryTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_replacement_photo_survives_logout_and_edits_without_a_photo(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $record = $this->record();
+        $update = route('beneficiaries.update', $record);
+        $photoUrl = route('beneficiaries.photo', $record);
+        $fields = [
+            'beneficiary_id' => $record->beneficiary_id,
+            'full_name' => $record->full_name,
+            'registered_at' => '2026-10-07',
+        ];
+
+        $first = UploadedFile::fake()->image('profile.png', 20, 20);
+        $this->actingAs($user)->put($update, $fields + ['photo' => $first])->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($first->get());
+
+        $this->post(route('logout'))->assertRedirect();
+        $this->assertGuest();
+        $this->get($photoUrl)->assertRedirect();
+
+        $this->actingAs($user)->put($update, $fields)->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($first->get());
+
+        $second = UploadedFile::fake()->image('replacement.png', 30, 30);
+        $this->put($update, $fields + ['photo' => $second])->assertSessionHasNoErrors();
+        $this->get($photoUrl)->assertOk()->assertStreamedContent($second->get());
+        $this->assertDatabaseCount('beneficiary_profile_photos', 1);
+    }
+
     public function test_registry_renders_real_records_columns_protected_photos_and_existing_actions(): void
     {
+        $fixtures = getenv('STAFF_UI_FIXTURES');
+        if (is_string($fixtures) && $fixtures !== '') {
+            $this->withVite();
+            Vite::useHotFile($this->app->storagePath('framework/testing/unused-registry.hot'));
+            URL::forceRootUrl('http://rlcp-staff.test');
+        }
+
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
         $record = $this->record([
             'beneficiary_id' => '0027947780', 'full_name' => 'Angel Reyes', 'photo_path' => 'beneficiary-photos/private.jpg',
@@ -60,9 +102,50 @@ class BeneficiaryRegistryTest extends TestCase
         }
         $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Registered date', 'Status', 'Actions'], $columns);
         $this->assertCount(2, $xpath->query('//table[@class="rlcr-table"]/tbody/tr/td[1]/input[@type="checkbox"]'));
-        $this->assertCount(1, $xpath->query('//a[@data-flux-sidebar-item and normalize-space(.)="Registry"]'));
+        $this->assertCount(1, $xpath->query('//a[@data-flux-sidebar-item and @aria-label="Beneficiary Registry" and @aria-current="page"]'));
         $this->assertCount(1, $xpath->query('//div[@class="rlcr-avatar"]/span[normalize-space(.)="CC"]'));
         $this->assertCount(1, $xpath->query('//select[@name="caseworker"]'));
+
+        if (is_string($fixtures) && $fixtures !== '') {
+            TestIsolation::assertTemporaryPaths([$fixtures], sys_get_temp_dir());
+            file_put_contents($fixtures.'/current-registry.html', $response->getContent());
+        }
+    }
+
+    public function test_drawer_preview_respects_caseworker_assignments_and_only_returns_summary_fields(): void
+    {
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $own = $this->record(['full_name' => 'Assigned child', 'caseworker_id' => $worker->id]);
+        $other = $this->record(['caseworker_id' => User::factory()->create()->id]);
+        $this->actingAs($worker);
+
+        $this->getJson(route('beneficiaries.show', [$own, 'preview' => 1]))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson([
+                'name' => $own->full_name,
+                'identifier' => $own->beneficiary_id,
+                'status' => ucfirst($own->status),
+                'registeredOn' => $own->registered_at->format('M j, Y'),
+                'caseworker' => $worker->name,
+            ]);
+        $this->getJson(route('beneficiaries.show', [$other, 'preview' => 1]))->assertForbidden();
+    }
+
+    public function test_archive_undo_returns_to_the_same_filtered_registry(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $record = $this->record(['full_name' => 'Undo fixture']);
+        $return = route('beneficiaries.index', ['search' => 'Undo', 'status' => 'active'], absolute: false);
+
+        $this->delete(route('beneficiaries.destroy', [$record, 'return' => $return]))
+            ->assertRedirect($return)
+            ->assertSessionHas('archived_beneficiary_id', $record->id);
+        $this->assertSoftDeleted($record);
+        $this->get($return)->assertOk()->assertSee('Undo archive');
+        $this->post(route('beneficiaries.restore', [$record, 'return' => $return]))->assertRedirect($return);
+        $this->assertNotSoftDeleted($record);
+        $this->get($return)->assertOk()->assertSee('Undo fixture')->assertDontSee('Undo archive');
     }
 
     public function test_full_names_sort_alphabetically_with_record_id_breaking_ties_across_pages(): void
@@ -157,8 +240,8 @@ class BeneficiaryRegistryTest extends TestCase
             ->assertSee('pageIds: '.Js::from([(string) $allowed->id])->toHtml(), false);
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(1, $xpath->query('//table[@class="rlcr-table"]/tbody//input[@type="checkbox"]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-actions-'.$allowed->id.'"]/button[normalize-space(.)="Archive"]'));
-        $this->assertCount(0, $xpath->query('//*[@id="rlcr-actions-'.$blocked->id.'"]/button[normalize-space(.)="Archive"]'));
+        $this->assertCount(1, $xpath->query('//*[@id="rlcr-actions-'.$allowed->id.'"]/button[normalize-space(.)="Archive beneficiary"]'));
+        $this->assertCount(0, $xpath->query('//*[@id="rlcr-actions-'.$blocked->id.'"]/button[normalize-space(.)="Archive beneficiary"]'));
     }
 
     public function test_selection_cells_and_bulk_actions_start_hidden_and_controls_support_both_views(): void

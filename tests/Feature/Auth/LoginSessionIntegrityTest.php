@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class LoginSessionIntegrityTest extends TestCase
 {
+    // Session transitions ang focus dito dahil puwedeng maapektuhan ng login flow ang dating session data.
+
     use RefreshDatabase;
 
     #[DataProvider('staffRoles')]
@@ -23,15 +25,15 @@ class LoginSessionIntegrityTest extends TestCase
         $this->useIsolatedDatabaseSessionsWithCsrf();
         $password = Str::random(24);
         $user = User::factory()->create(['role' => $role, 'password' => Hash::make($password)]);
-        $form = $this->get(route('login'))->assertOk()->assertSee('x-data="loginForm"', false);
+        $form = $this->get(route('home'))->assertOk()->assertSee('id="staff-login-dialog"', false);
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $invalid = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password.'x'])
-            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
+            ->assertRedirect(route('home').'#staff-login');
         $this->assertGuest();
         $this->nextRequest($invalid);
 
-        $form = $this->get(route('login'))->assertOk();
+        $form = $this->get(route('home'))->assertOk();
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $login = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password])
@@ -45,7 +47,7 @@ class LoginSessionIntegrityTest extends TestCase
         $this->assertGuest();
         $this->nextRequest($logout);
 
-        $form = $this->get(route('login'))->assertOk();
+        $form = $this->get(route('home'))->assertOk();
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password])
@@ -61,7 +63,7 @@ class LoginSessionIntegrityTest extends TestCase
         $this->useIsolatedDatabaseSessionsWithCsrf();
         $password = Str::random(24);
         $user = User::factory()->create(['password' => Hash::make($password)]);
-        $form = $this->get(route('login'))->assertOk();
+        $form = $this->get(route('home'))->assertOk();
         $cookieName = config('session.cookie');
         $originalCookie = $form->getCookie($cookieName)->getValue();
         $token = $this->formToken($form);

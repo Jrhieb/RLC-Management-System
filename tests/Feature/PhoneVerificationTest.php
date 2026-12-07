@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 class PhoneVerificationTest extends TestCase
 {
+    // Bound sa account at number ang OTP, kaya may checks sa expiration, resend, at pagpalit ng number.
+
     use RefreshDatabase;
 
     private string $code = '';

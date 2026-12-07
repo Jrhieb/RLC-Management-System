@@ -7,6 +7,8 @@ use RuntimeException;
 
 final class TestIsolation
 {
+    // Tine-test muna ang environment at resolved paths bago magkaroon ng chance na kumonekta sa live services.
+
     public static function assertDatabase(string $default, array $connection): void
     {
         if ($default !== 'sqlite'

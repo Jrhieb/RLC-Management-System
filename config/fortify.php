@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito naka-configure ang authentication features at limiters. Ito ang baseline ng Fortify para sa mga account workflow.
+ */
+
 use Laravel\Fortify\Features;
 
 return [

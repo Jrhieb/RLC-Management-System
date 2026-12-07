@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { RegistrySelectionPersistence } from '../../resources/js/beneficiary-registry.js';
+import { RegistrySelectionPersistence } from '../../Frontend/js/beneficiary-registry.js';
 
+// Nagpapalit ng page at permissions ang fixtures para ma-check kung aling selected records ang nananatiling actionable.
 const template = readFileSync(
-    new URL('../../resources/views/beneficiaries/index.blade.php', import.meta.url),
+    new URL('../../Frontend/views/beneficiaries/index.blade.php', import.meta.url),
     'utf8',
 );
 const decode = (value) => value.replaceAll('&amp;', '&');

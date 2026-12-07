@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\PpiApplicationStatus;
+use App\Models\Beneficiary;
+use App\Models\BeneficiaryApplication;
+use App\Models\User;
+use App\Services\ApplicationEmailService;
+use App\Services\ApplicationWorkspace;
+use App\Services\PpiApplicationStatusService;
+use App\Services\PpiScoringService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Ang application review queue — list, show, at staff actions.
+ *
+ * Para saan: dito dumadaan ang assessment at decision bago maging beneficiary.
+ */
+class BeneficiaryApplicationController extends Controller
+{
+    public function index(Request $request, ApplicationWorkspace $workspace): Response
+    {
+        Gate::authorize('viewAny', BeneficiaryApplication::class);
+        $query = BeneficiaryApplication::query()->with(['ppiApplication', 'assignedCaseworker']);
+        if ($request->query('queue') === 'assessment') {
+            $query->where('status', 'for_decision');
+        } elseif ($request->query('queue') === 'unassigned') {
+            $query->whereNull('assigned_caseworker_id')->whereIn('status', ['pending_review', 'under_review']);
+        } elseif ($request->query('queue') === 'scheduled-follow-ups') {
+            $query->scheduledFollowUps();
+        }
+        $summary = $workspace->prepare($request, $query);
+        $applications = $query->latest('beneficiary_applications.created_at')->paginate(15)->withQueryString();
+
+        return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function show(BeneficiaryApplication $application): Response
+    {
+        Gate::authorize('view', $application);
+        $application->load(['assignedCaseworker', 'ppiApplication.answers']);
+        $history = DB::table('beneficiary_application_audits')->where('beneficiary_application_id', $application->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->get(['event', 'status', 'created_at']);
+
+        $caseworkers = User::query()->eligibleCaseworkers()->orderBy('name')->get(['id', 'name']);
+        $contacts = DB::table('application_contacts')->leftJoin('users', 'users.id', '=', 'application_contacts.actor_id')
+            ->where('application_contacts.beneficiary_application_id', $application->id)
+            ->orderByDesc('application_contacts.contact_at')
+            ->select('application_contacts.*', 'users.name as actor_name')->get();
+        $emails = DB::table('application_emails')->where('beneficiary_application_id', $application->id)->latest()->get();
+        $appointments = DB::table('application_appointments')->where('beneficiary_application_id', $application->id)->latest()->get();
+
+        $rounds = collect();
+        if ($application->ppiApplication && Gate::allows('viewAny', BeneficiaryApplication::class)) {
+            $rounds = DB::table('ppi_intake_rounds')->whereNull('finalized_at')->orderByDesc('id')->get();
+        }
+        $beneficiary = $application->beneficiary_id === null ? null : Beneficiary::find($application->beneficiary_id);
+        $canViewBeneficiary = $beneficiary !== null && Gate::allows('view', $beneficiary);
+
+        return response()->view('applications.show', compact('application', 'caseworkers', 'contacts', 'emails', 'appointments', 'beneficiary', 'canViewBeneficiary', 'rounds', 'history'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function assigned(Request $request, ApplicationWorkspace $workspace): Response
+    {
+        abort_unless($request->user()->isEligibleCaseworker(), 403);
+        $query = BeneficiaryApplication::query()->with(['ppiApplication', 'assignedCaseworker'])->where('assigned_caseworker_id', $request->user()->id);
+        $visits = DB::table('application_appointments')->select('beneficiary_application_id')->whereNull('cancelled_at');
+        $today = now('Asia/Manila')->startOfDay();
+        switch ($request->query('queue')) {
+            case 'today':
+                $visits->selectRaw('min(scheduled_at) as visit_at')
+                    ->where('scheduled_at', '>=', $today->copy()->utc())
+                    ->where('scheduled_at', '<', $today->copy()->addDay()->utc())
+                    ->groupBy('beneficiary_application_id');
+                $query->joinSub($visits, 'visits', 'visits.beneficiary_application_id', '=', 'beneficiary_applications.id')
+                    ->select('beneficiary_applications.*', 'visits.visit_at')
+                    ->whereIn('status', ['for_assessment', 'needs_information'])->orderBy('visits.visit_at');
+                break;
+            case 'scheduling':
+                $query->withAssessmentVisit(scheduled: false);
+                break;
+            case 'assessment':
+                $query->withAssessmentVisit(scheduled: true);
+                break;
+            case 'scheduled-follow-ups':
+                $query->scheduledFollowUps();
+                break;
+            case 'follow-up':
+                $query->whereIn('status', ['for_assessment', 'needs_information'])->where(function ($query) use ($today): void {
+                    $query->where('status', 'needs_information')->orWhereIn('id', DB::table('application_contacts')
+                        ->select('beneficiary_application_id')->whereDate('follow_up_on', '<=', $today->toDateString()));
+                });
+                break;
+        }
+        $summary = $workspace->prepare($request, $query);
+        $applications = $query->latest('beneficiary_applications.created_at')->paginate(15)->withQueryString();
+
+        return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function assign(Request $request, BeneficiaryApplication $application): RedirectResponse
+    {
+        Gate::authorize('viewAny', BeneficiaryApplication::class);
+        $data = $request->validate(['caseworker_id' => ['required', 'integer']]);
+        DB::transaction(function () use ($application, $data, $request): void {
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless(in_array($record->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true), 409);
+            if ($record->ppiApplication && ! $record->ppi_intake_round_id) {
+                throw ValidationException::withMessages(['caseworker_id' => 'Select the household for an intake round before assignment.']);
+            }
+            $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
+            $record->assigned_caseworker_id = $worker->id;
+            $record->status = 'for_assessment';
+            $record->save();
+            DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'assigned', 'status' => $record->status, 'created_at' => now()]);
+        });
+
+        return back()->with('status', 'Caseworker assigned.');
+    }
+
+    public function assess(Request $request, BeneficiaryApplication $application): RedirectResponse
+    {
+        Gate::authorize('view', $application);
+        abort_unless($request->user()->isEligibleCaseworker(), 403);
+        $draft = $application->ppiApplication && $request->boolean('draft');
+        $required = $draft ? 'nullable' : 'required';
+        $data = $request->validate([
+            'findings' => [$required, 'string', 'max:10000'],
+            'recommendation' => [$required, 'string', 'max:5000'],
+            'answers' => [$application->ppiApplication && ! $draft ? 'required' : 'nullable', 'array', 'max:10'],
+            'answers.*.question_id' => ['required', 'integer', 'distinct'],
+            'answers.*.option_id' => [$required, 'integer'],
+        ]);
+        DB::transaction(function () use ($application, $data, $request): void {
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless($record->assigned_caseworker_id === $request->user()->id && $request->user()->isEligibleCaseworker(), 403);
+            abort_unless(in_array($record->status, ['for_assessment', 'needs_information'], true), 409);
+            if ($record->ppiApplication) {
+                $answers = array_values(array_filter($data['answers'] ?? [], fn (array $answer): bool => isset($answer['option_id'])));
+                if (! $request->boolean('draft')) {
+                    $result = app(PpiScoringService::class)->score($record->ppiApplication->scorecard, $answers);
+                    $record->verified_ppi_score = $result->score;
+                }
+                $record->verified_answers = $answers;
+                if ($request->boolean('draft')) {
+                    $record->verified_ppi_score = null;
+                }
+            }
+            $record->assessment_findings = $data['findings'] ?? null;
+            $record->assessment_recommendation = $data['recommendation'] ?? null;
+            if ($record->ppiApplication && $request->boolean('draft')) {
+                $record->save();
+
+                return;
+            }
+            if ($record->ppiApplication?->status === PpiApplicationStatus::UnderReview) {
+                app(PpiApplicationStatusService::class)->transition($record->ppiApplication, PpiApplicationStatus::AssessmentComplete, $request->user(), 'Verified household assessment submitted.');
+            }
+            $record->status = 'for_decision';
+            if ($record->retention_classification === 'incomplete') {
+                $record->retention_classification = null;
+                $record->retention_due_at = null;
+            }
+            $record->save();
+            DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'assessment_submitted', 'status' => $record->status, 'created_at' => now()]);
+        });
+
+        return back()->with('status', $draft ? 'Assessment draft saved.' : 'Assessment submitted for Director decision.');
+    }
+
+    public function review(Request $request, BeneficiaryApplication $application): RedirectResponse
+    {
+        Gate::authorize('viewAny', BeneficiaryApplication::class);
+        DB::transaction(function () use ($application, $request): void {
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless($record->status === 'pending_review', 409);
+            $record->status = 'under_review';
+            $record->save();
+            DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'review_started', 'status' => $record->status, 'created_at' => now()]);
+        });
+
+        return back()->with('status', 'Application is under review.');
+    }
+
+    public function requestInformation(Request $request, BeneficiaryApplication $application): RedirectResponse
+    {
+        Gate::authorize('view', $application);
+        abort_unless($request->user()->isEligibleCaseworker(), 403);
+        $data = $request->validate(['findings' => ['required', 'string', 'max:10000'], 'applicant_message' => [$application->preferred_contact === 'email' ? 'required' : 'nullable', 'string', 'max:3000']]);
+        DB::transaction(function () use ($application, $request, $data): void {
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless($record->assigned_caseworker_id === $request->user()->id && $request->user()->isEligibleCaseworker(), 403);
+            abort_unless($record->status === 'for_assessment', 409);
+            $record->information_needed = $data['findings'];
+            $record->status = 'needs_information';
+            $record->startIncompleteRetention();
+            $record->save();
+            $auditId = DB::table('beneficiary_application_audits')->insertGetId(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'information_needed', 'status' => $record->status, 'created_at' => now()]);
+            app(ApplicationEmailService::class)->record($record, 'information:'.$auditId, 'information_needed', 'More information needed', $data['applicant_message'] ?? '', $request->user()->id);
+        });
+
+        return back()->with('status', 'Information needed was recorded.');
+    }
+
+    public function decide(Request $request, BeneficiaryApplication $application): RedirectResponse
+    {
+        Gate::authorize('viewAny', BeneficiaryApplication::class);
+        $data = $request->validate(['decision' => ['required', 'in:approved,waitlisted,declined'], 'applicant_message' => [$application->preferred_contact === 'email' && in_array($request->input('decision'), ['approved', 'declined'], true) ? 'required' : 'nullable', 'string', 'max:3000']]);
+        DB::transaction(function () use ($application, $request, $data): void {
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless($record->status === 'for_decision' && ! $record->ppiApplication, 409);
+            $record->status = $data['decision'];
+            if ($record->status === 'declined') {
+                $record->retention_classification = 'declined';
+                $record->retention_due_at = app(\App\Services\RetentionDueDate::class)->calculate('declined', now()->toImmutable());
+            } elseif ($record->status === 'approved') {
+                $record->retention_classification = 'approved';
+                $record->retention_due_at = null;
+            }
+            $record->save();
+            DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'decision', 'status' => $record->status, 'created_at' => now()]);
+            $message = match ($record->status) {
+                'approved' => "Your application has been approved for enrollment. Enrollment is not yet complete.\n\n".($data['applicant_message'] ?? ''),
+                'waitlisted' => 'Your application has been waitlisted. Acceptance is not guaranteed.',
+                'declined' => $data['applicant_message'] ?? '',
+            };
+            app(ApplicationEmailService::class)->record($record, 'decision:'.$record->status, $record->status, 'Application decision', $message, $request->user()->id);
+        });
+
+        return back()->with('status', 'Decision recorded. Approval does not enroll the applicant.');
+    }
+}

@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
+// Dito nagsisimula ang dynamic HTTP request bago ito ipasa sa middleware at routing ng Laravel.
 define('LARAVEL_START', microtime(true));
 
 // Determine if the application is in maintenance mode...
