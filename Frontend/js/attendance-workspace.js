@@ -218,8 +218,6 @@ export function createWorkspace(root) {
     function controls(queue) {
         if (lifetime.signal.aborted) return;
         const pending = queue.items.length;
-        const phoneStart = find('[data-phone-start]');
-        if (phoneStart) phoneStart.disabled = !config.canRecord || !selected() || queue.paused || pending > 0;
         if (phoneRetry) phoneRetry.hidden = !queue.paused;
         if (phoneDialog?.open && phoneScan) {
             phoneStatus.textContent = queue.paused ? 'Check-in paused. Retry to continue.'
@@ -227,7 +225,7 @@ export function createWorkspace(root) {
         }
         selector.disabled = pending > 0;
         find('[data-activity-confirm]').disabled = pending > 0;
-        find('[data-start-scanning]').disabled = !config.canRecord || !selected() || scanning || queue.paused;
+        find('[data-start-scanning]').disabled = !config.canRecord || !selected() || scanning || Boolean(phoneScan) || queue.paused;
         find('[data-stop-scanning]').disabled = !scanning;
         if (find('[data-uid-fields]')) {
             find('[data-uid-fields]').disabled = !config.canRecord || !selected();
@@ -499,18 +497,18 @@ export function createWorkspace(root) {
         if (phoneDialog?.open) phoneDialog.close();
     }
 
-    listen(find('[data-phone-start]'), 'click', async () => {
-        if (!config.canRecord || !selected() || queue.items.length || queue.paused || phoneDialog.open) return;
+    listen(find('[data-start-scanning]'), 'click', async () => {
+        if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused || phoneDialog?.open) return;
+        if (!phoneDialog || !globalThis.isSecureContext || typeof globalThis.NDEFReader !== 'function') {
+            startExternalScanner();
+            return;
+        }
+
         phoneDialog.showModal();
         phoneResult.textContent = '';
         find('[data-phone-person]').hidden = true;
         find('[data-phone-profile]').hidden = true;
         find('[data-phone-photo]').hidden = true;
-        if (!globalThis.isSecureContext || typeof globalThis.NDEFReader !== 'function') {
-            phoneStatus.textContent = 'Phone scanning requires Chrome on an NFC-enabled Android phone. Use manual check-in on this device.';
-            return;
-        }
-
         phoneStatus.textContent = 'Starting scanner…';
         sound.initialize();
         const scan = new AbortController();
@@ -538,24 +536,30 @@ export function createWorkspace(root) {
             if (!scan.signal.aborted) {
                 scan.abort();
                 phoneScan = undefined;
-                phoneStatus.textContent = 'Could not start scanning. Turn on NFC and allow access, or use manual check-in.';
+                if (phoneDialog.open) phoneDialog.close();
+                startExternalScanner();
+                showNotice('Built-in NFC could not start. Use a connected reader, enter the card ID, or use manual check-in.');
             }
         }
     });
     listen(find('[data-phone-stop]'), 'click', stopPhoneScan);
-    listen(phoneDialog, 'close', stopPhoneScan);
+    listen(phoneDialog, 'close', () => {
+        if (phoneDialog.open) return;
+        stopPhoneScan();
+        controls(queue);
+    });
     listen(phoneRetry, 'click', () => queue.resume());
     listen(find('[data-phone-photo]'), 'error', (event) => { event.currentTarget.hidden = true; });
     listen(window, 'pagehide', stopPhoneScan);
 
-    listen(find('[data-start-scanning]'), 'click', () => {
+    function startExternalScanner() {
         if (!config.canRecord || !selected() || queue.paused) return;
         sound.initialize();
         scanning = true;
         controls(queue);
         find('[data-scan-announcement]').textContent = find('[data-scanner-status]').textContent;
         uidInput?.focus();
-    });
+    }
     listen(mute, 'change', () => {
         sound.muted = mute.checked;
         if (!sound.muted && scanning) sound.initialize();
