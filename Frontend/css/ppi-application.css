@@ -168,19 +168,14 @@
     to { opacity: 1; transform: none; }
 }
 .ppi-privacy-dialog::backdrop { background: rgb(20 12 8 / 55%); backdrop-filter: blur(3px); }
-.ppi-privacy-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-.ppi-privacy-icon {
-    display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px;
-    background: var(--ppi-red-soft); color: var(--ppi-accent);
-}
-.ppi-privacy-icon svg { width: 34px; height: 34px; }
+.ppi-privacy-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ppi-privacy-close {
     display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; padding: 0;
     border: 0; border-radius: 50%; background: transparent; color: var(--ppi-secondary); cursor: pointer;
 }
 .ppi-privacy-close:hover { background: var(--ppi-canvas); color: var(--ppi-ink); }
 .ppi-privacy-close svg { width: 20px; height: 20px; }
-.ppi-page .ppi-privacy-dialog h2 { margin: 18px 0 4px; font-size: 1.6rem; letter-spacing: -.02em; }
+.ppi-page .ppi-privacy-dialog h2 { margin: 0 0 4px; font-size: 1.6rem; letter-spacing: -.02em; }
 .ppi-privacy-intro { margin: 0; color: var(--ppi-secondary); }
 .ppi-privacy-dialog :is(button, input, .ppi-privacy-copy):focus-visible { outline: 3px solid var(--ppi-accent); outline-offset: 2px; }
 .ppi-privacy-copy {

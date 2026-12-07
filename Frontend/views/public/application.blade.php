@@ -36,10 +36,9 @@
                         <button type="button" class="ppi-button" data-ppi-privacy-open>Read privacy notice</button>
                         <dialog class="ppi-card ppi-privacy-dialog" data-ppi-privacy aria-labelledby="ppi-privacy-title" aria-describedby="ppi-privacy-intro">
                             <div class="ppi-privacy-header">
-                                <span class="ppi-privacy-icon" aria-hidden="true"><x-public.icon name="document-shield" /></span>
+                                <h2 id="ppi-privacy-title" tabindex="-1" autofocus>Privacy Acknowledgement</h2>
                                 <button type="button" class="ppi-privacy-close" data-ppi-privacy-close aria-label="Close privacy acknowledgement"><x-public.icon name="close" /></button>
                             </div>
-                            <h2 id="ppi-privacy-title" tabindex="-1" autofocus>Privacy Acknowledgement</h2>
                             <p id="ppi-privacy-intro" class="ppi-privacy-intro">Read how your information is used, then confirm to continue.</p>
                             <div class="ppi-privacy-copy" tabindex="0" role="region" aria-labelledby="ppi-privacy-title">
                                 @if ($stagingIntake)
