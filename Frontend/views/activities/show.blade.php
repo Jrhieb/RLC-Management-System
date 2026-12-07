@@ -162,7 +162,7 @@
                     <h2 id="attendance-uid-heading">UID check-in</h2>
                     <span class="rlca-tag">Test UID mode</span>
                 </div>
-                <p class="rlca-muted">Use a test card UID while the reader model and connection method are being confirmed.</p>
+                <p class="rlca-muted">Start scanning to use built-in phone NFC or a connected card reader. You can also enter a card ID.</p>
                 <div class="rlca-scan-controls">
                     <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start Scanning</button>
                     <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled>Stop Scanning</button>
@@ -174,7 +174,6 @@
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
                 @if ($canRecord)
-                    <button type="button" class="rlc-button rlc-button-secondary" data-phone-start>Scan with Phone</button>
                     <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white sm:p-6">
                         <h2 id="phone-scan-title" class="text-xl font-semibold">Scan for attendance</h2>
                         <p>{{ $activity->title }}</p>
