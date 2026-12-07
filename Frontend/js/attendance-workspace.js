@@ -453,8 +453,11 @@ export function createWorkspace(root) {
         feedback.show(job, data.result, data.result === 'created' ? 'Checked in successfully' : 'Already checked in', data);
         if (job.phone && phoneDialog?.open) {
             card.hidden = true;
-            phoneResult.textContent = [data.beneficiary.full_name, data.beneficiary.beneficiary_id,
-                data.message, data.checked_in_at].join(' · ');
+            phoneResult.textContent = data.result === 'created' ? 'Attendance recorded' : 'Already checked in';
+            find('[data-phone-person]').hidden = false;
+            find('[data-phone-name]').textContent = data.beneficiary.full_name;
+            find('[data-phone-id]').textContent = data.beneficiary.beneficiary_id;
+            find('[data-phone-time]').textContent = data.checked_in_at ? data.checked_in_at + ' PHT' : '';
             const photo = find('[data-phone-photo]');
             photo.hidden = !data.beneficiary.photo_url;
             if (data.beneficiary.photo_url) photo.src = data.beneficiary.photo_url;
@@ -500,6 +503,7 @@ export function createWorkspace(root) {
         if (!config.canRecord || !selected() || queue.items.length || queue.paused || phoneDialog.open) return;
         phoneDialog.showModal();
         phoneResult.textContent = '';
+        find('[data-phone-person]').hidden = true;
         find('[data-phone-profile]').hidden = true;
         find('[data-phone-photo]').hidden = true;
         if (!globalThis.isSecureContext || typeof globalThis.NDEFReader !== 'function') {
@@ -515,6 +519,7 @@ export function createWorkspace(root) {
             const reader = new NDEFReader();
             reader.addEventListener('reading', (event) => {
                 if (scan.signal.aborted || queue.items.length || queue.paused || !selected()) return;
+                find('[data-phone-person]').hidden = true;
                 find('[data-phone-profile]').hidden = true;
                 find('[data-phone-photo]').hidden = true;
                 if (!event.serialNumber) {
