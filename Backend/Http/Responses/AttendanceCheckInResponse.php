@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class AttendanceCheckInResponse
 {
-    public static function make(ActivityAttendance $attendance, Beneficiary $beneficiary, ProgramActivity $activity, bool $created): JsonResponse
+    public static function make(ActivityAttendance $attendance, Beneficiary $beneficiary, ProgramActivity $activity, bool $created, bool $includeProfile = false): JsonResponse
     {
         return response()->json([
             'result' => $created ? 'created' : 'duplicate',
@@ -25,6 +25,7 @@ class AttendanceCheckInResponse
                 'full_name' => $beneficiary->full_name,
                 'beneficiary_id' => $beneficiary->beneficiary_id,
                 'status' => $beneficiary->status,
+                ...($includeProfile && Gate::allows('view', $beneficiary) ? ['profile_url' => route('beneficiaries.show', $beneficiary)] : []),
                 'photo_url' => $beneficiary->photo_path && Gate::allows('view', $beneficiary)
                     ? route('beneficiaries.photo', $beneficiary) : null,
             ],

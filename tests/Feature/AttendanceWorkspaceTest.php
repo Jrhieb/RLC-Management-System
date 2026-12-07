@@ -134,6 +134,26 @@ class AttendanceWorkspaceTest extends TestCase
         ]);
     }
 
+    public function test_phone_scan_records_nfc_attendance_and_returns_the_profile_once(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $activity = $this->activity();
+        $beneficiary = $this->beneficiary();
+        $beneficiary->forceFill(['nfc_uid' => '04AABBCCDDEEFF'])->save();
+        $url = route('activities.attendance.nfc', $activity);
+        $scan = ['nfc_uid' => '04:aa:bb:cc:dd:ee:ff', 'scan_method' => 'phone'];
+
+        $this->postJson($url, $scan)->assertCreated()
+            ->assertJsonPath('source', 'nfc')
+            ->assertJsonPath('beneficiary.profile_url', route('beneficiaries.show', $beneficiary));
+
+        $this->postJson($url, $scan)->assertOk()
+            ->assertJsonPath('result', 'duplicate')
+            ->assertJsonPath('source', 'nfc');
+
+        $this->assertDatabaseCount('activity_attendances', 1);
+    }
+
     public function test_duplicate_uid_requests_return_confirmation_without_replacing_the_original_record(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
