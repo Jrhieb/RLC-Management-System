@@ -162,7 +162,7 @@
     border-radius: 22px;
     box-shadow: 0 24px 60px rgb(20 12 8 / 28%);
 }
-.ppi-privacy-dialog[open] { animation: ppi-privacy-in .22s ease-out; }
+.ppi-privacy-dialog[open] { animation: ppi-privacy-in 180ms ease-out; }
 @keyframes ppi-privacy-in {
     from { opacity: 0; transform: translateY(10px) scale(.98); }
     to { opacity: 1; transform: none; }
@@ -198,3 +198,23 @@
 .ppi-privacy-copy ol { list-style: decimal; }
 .ppi-privacy-copy ul { list-style: disc; }
 .ppi-privacy-copy :is(th, td) { padding: .4rem; border: 1px solid var(--ppi-line); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .ppi-progress::-webkit-progress-value { transition: width 180ms ease-out; }
+
+    @supports (transition-behavior: allow-discrete) {
+        .ppi-privacy-dialog {
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 160ms ease-out, transform 160ms ease-out, display 160ms allow-discrete, overlay 160ms allow-discrete;
+        }
+        .ppi-privacy-dialog[open] { opacity: 1; transform: none; animation: none; }
+        @starting-style {
+            .ppi-privacy-dialog[open] { opacity: 0; transform: translateY(6px); }
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ppi-privacy-dialog[open] { animation: none; }
+}

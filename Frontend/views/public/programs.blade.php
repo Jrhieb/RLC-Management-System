@@ -106,7 +106,7 @@
         <section class="public-section programs-application" aria-labelledby="program-application-title">
             <div class="public-container programs-application__grid">
                 <img class="programs-application__photo" src="{{ asset('images/Image assets/505180857_122251255796015911_6278817058519050838_n.jpg') }}" alt="" loading="lazy" decoding="async">
-                <div class="programs-application__copy">
+                <div class="programs-application__copy" data-public-reveal>
                     <h2 id="program-application-title">Start an <span>Application</span></h2>
                     <p>The application page is a draft preview. Online applications are not open yet. Eligibility and intake details are awaiting RLCP approval.</p>
                     <a class="public-button public-button--gold programs-button" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>

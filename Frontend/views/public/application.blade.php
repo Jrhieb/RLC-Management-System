@@ -218,7 +218,7 @@
                     <noscript><p>Enable JavaScript to use the application form.</p></noscript>
                 </form>
             </section>
-            <aside class="ppi-sidebar" aria-label="Application guide">
+            <aside class="ppi-sidebar" data-public-reveal aria-label="Application guide">
                 <section class="ppi-about">
                     <h2><x-public.icon name="info" />About This Application</h2>
                     <p>This form uses the Poverty Probability Index (PPI) questionnaire to help RLCP identify families who may benefit from its programs.</p>

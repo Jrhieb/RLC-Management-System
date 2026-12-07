@@ -120,7 +120,7 @@
 
         <section class="public-section public-community" id="community" aria-labelledby="community-title">
             <div class="public-container">
-                <h2 class="public-lined-heading" id="community-title">Life in <span class="public-warm-text">Our Community</span></h2>
+                <h2 class="public-lined-heading" id="community-title" data-public-reveal>Life in <span class="public-warm-text">Our Community</span></h2>
                 <div class="public-card-grid">
                     @foreach ([
                         ['learning.png', 'Learning Activities', 'Fun and meaningful learning experiences for children.', 'education-learning', 'Explore Education & Learning'],

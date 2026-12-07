@@ -170,3 +170,14 @@
     .rlc-attendance-workspace *::before,
     .rlc-attendance-workspace *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .rlc-attendance-workspace .rlca-profile-card:is([data-result="created"], [data-result="duplicate"]) .rlca-profile-person {
+        animation: rlca-profile-reveal 180ms ease-out;
+    }
+}
+
+@keyframes rlca-profile-reveal {
+    from { opacity: .65; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}

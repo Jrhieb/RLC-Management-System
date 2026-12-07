@@ -48,8 +48,8 @@
                     @endforeach
                 </div>
 
-                <div class="about-media" aria-label="Community media" data-public-reveal>
-                    <figure class="about-community-photo">
+                <div class="about-media" aria-label="Community media">
+                    <figure class="about-community-photo" data-public-reveal>
                         <img class="about-community-photo__image" src="{{ asset('images/Image assets/475705819_1028373129331586_3566612749568777442_n.jpg') }}" alt="A group gathers at the front of a church hall" loading="lazy" decoding="async">
                         <figcaption class="sr-only">Community photo</figcaption>
                     </figure>

@@ -136,7 +136,13 @@ export function initializePublicHome(root) {
                 }
             });
         }, { threshold: 0.12 });
-        root.querySelectorAll("[data-public-reveal]").forEach((element) => observer.observe(element));
+        root.querySelectorAll("[data-public-reveal]").forEach((element) => {
+            if (element.matches(".public-program-card")) {
+                const index = [...element.parentElement.children].indexOf(element);
+                element.style.animationDelay = Math.min(index, 2) * 45 + "ms";
+            }
+            observer.observe(element);
+        });
     }
 }
 
