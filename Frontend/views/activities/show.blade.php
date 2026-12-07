@@ -185,6 +185,7 @@
                                 <div class="min-w-0 break-words">
                                     <p data-phone-name class="font-semibold"></p>
                                     <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                    <p data-phone-card-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
                                     <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
                                 </div>
                             </div>
