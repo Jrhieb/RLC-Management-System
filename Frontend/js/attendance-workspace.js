@@ -199,6 +199,8 @@ export function createWorkspace(root) {
     const phoneStatus = find('[data-phone-status]');
     const phoneResult = find('[data-phone-result]');
     const phoneRetry = find('[data-phone-retry]');
+    const uidForm = find('[data-uid-form]');
+    const uidFormHome = uidForm?.parentElement;
     let search = config.search || '';
     let page = Number(new URL(location.href).searchParams.get('page')) || 1;
     let refreshRequest;
@@ -219,9 +221,9 @@ export function createWorkspace(root) {
         if (lifetime.signal.aborted) return;
         const pending = queue.items.length;
         if (phoneRetry) phoneRetry.hidden = !queue.paused;
-        if (phoneDialog?.open && phoneScan) {
+        if (phoneDialog?.open && (phoneScan || scanning)) {
             phoneStatus.textContent = queue.paused ? 'Check-in paused. Retry to continue.'
-                : pending ? 'Checking card…' : 'Ready to scan. Tap a card against your phone.';
+                : pending ? 'Checking card…' : phoneScan ? 'Ready to scan. Tap a card against your phone.' : 'Ready to scan. Tap a card on the connected reader.';
         }
         selector.disabled = pending > 0;
         find('[data-activity-confirm]').disabled = pending > 0;
@@ -413,7 +415,7 @@ export function createWorkspace(root) {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf || '' },
-                body: JSON.stringify(job.phone ? { nfc_uid: job.value, scan_method: 'phone' }
+                body: JSON.stringify(job.phone || job.reader ? { nfc_uid: job.value, scan_method: job.phone ? 'phone' : 'reader' }
                     : { [job.kind === 'uid' ? 'nfc_uid' : 'beneficiary_id']: job.value }),
                 signal: request.signal,
             });
@@ -449,12 +451,13 @@ export function createWorkspace(root) {
             return { retry: true };
         }
         feedback.show(job, data.result, data.result === 'created' ? 'Checked in successfully' : 'Already checked in', data);
-        if (job.phone && phoneDialog?.open) {
+        if ((job.phone || job.reader) && phoneDialog?.open) {
             card.hidden = true;
             phoneResult.textContent = data.result === 'created' ? 'Attendance recorded' : 'Already checked in';
             find('[data-phone-person]').hidden = false;
             find('[data-phone-name]').textContent = data.beneficiary.full_name;
-            find('[data-phone-id]').textContent = data.beneficiary.beneficiary_id;
+            find('[data-phone-id]').textContent = 'Beneficiary ID: ' + data.beneficiary.beneficiary_id;
+            find('[data-phone-card-id]').textContent = 'Card ID ending in ' + job.value.replace(/[^0-9a-f]/gi, '').slice(-4);
             find('[data-phone-time]').textContent = data.checked_in_at ? data.checked_in_at + ' PHT' : '';
             const photo = find('[data-phone-photo]');
             photo.hidden = !data.beneficiary.photo_url;
@@ -473,7 +476,7 @@ export function createWorkspace(root) {
 
     const queue = new AttendanceScanQueue(async (job) => {
         const result = await process(job);
-        if (job.phone && phoneDialog?.open) {
+        if ((job.phone || job.reader) && phoneDialog?.open) {
             const current = feedback.current;
             if (current?.result === 'error' || result?.retry) phoneResult.textContent = current?.message || 'Check-in could not be confirmed.';
         }
@@ -487,7 +490,7 @@ export function createWorkspace(root) {
             showNotice(kind === 'uid' ? 'Enter a Test UID.' : 'Enter a beneficiary ID.');
             return false;
         }
-        queue.enqueue({ kind, value: String(value), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
+        queue.enqueue({ kind, value: String(value), reader: kind === 'uid' && Boolean(phoneDialog?.open), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
         return true;
     }
 
@@ -495,6 +498,9 @@ export function createWorkspace(root) {
         phoneScan?.abort();
         phoneScan = undefined;
         if (phoneDialog?.open) phoneDialog.close();
+        if (uidFormHome && uidForm?.parentElement !== uidFormHome) {
+            uidFormHome.insertBefore(uidForm, phoneDialog.nextSibling);
+        }
     }
 
     listen(find('[data-start-scanning]'), 'click', async () => {
@@ -536,15 +542,16 @@ export function createWorkspace(root) {
             if (!scan.signal.aborted) {
                 scan.abort();
                 phoneScan = undefined;
-                if (phoneDialog.open) phoneDialog.close();
+                phoneStatus.textContent = 'Built-in NFC unavailable. Use a connected reader or enter the card ID.';
                 startExternalScanner();
-                showNotice('Built-in NFC could not start. Use a connected reader, enter the card ID, or use manual check-in.');
+
             }
         }
     });
     listen(find('[data-phone-stop]'), 'click', stopPhoneScan);
     listen(phoneDialog, 'close', () => {
         if (phoneDialog.open) return;
+        scanning = false;
         stopPhoneScan();
         controls(queue);
     });
@@ -556,6 +563,15 @@ export function createWorkspace(root) {
         if (!config.canRecord || !selected() || queue.paused) return;
         sound.initialize();
         scanning = true;
+        if (phoneDialog && uidForm) {
+            if (!phoneDialog.open) {
+                phoneResult.textContent = '';
+                find('[data-phone-person]').hidden = true;
+                find('[data-phone-profile]').hidden = true;
+                phoneDialog.showModal();
+            }
+            phoneDialog.insertBefore(uidForm, phoneRetry);
+        }
         controls(queue);
         find('[data-scan-announcement]').textContent = find('[data-scanner-status]').textContent;
         uidInput?.focus();
@@ -579,6 +595,11 @@ export function createWorkspace(root) {
     });
     listen(find('[data-uid-form]'), 'submit', (event) => {
         event.preventDefault();
+        if (phoneDialog?.open && uidInput.value.trim() && !queue.paused) {
+            find('[data-phone-person]').hidden = true;
+            find('[data-phone-profile]').hidden = true;
+            phoneResult.textContent = '';
+        }
         if (submit('uid', uidInput.value)) { uidInput.value = ''; uidInput.focus(); }
     });
     listen(find('[data-manual-form]'), 'submit', (event) => {

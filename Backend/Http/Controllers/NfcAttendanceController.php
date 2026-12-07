@@ -27,7 +27,7 @@ class NfcAttendanceController extends Controller
 
         $request->validate([
             'nfc_uid' => ['required', 'string', 'max:64'],
-            'scan_method' => ['sometimes', 'in:phone'],
+            'scan_method' => ['sometimes', 'in:phone,reader'],
         ]);
 
         $request->merge(['nfc_uid' => NfcCardUid::normalize($request->input('nfc_uid'))]);
@@ -60,7 +60,7 @@ class NfcAttendanceController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return AttendanceCheckInResponse::make($attendance, $beneficiary, $activity, $attendance->wasRecentlyCreated, $request->input('scan_method') === 'phone');
+            return AttendanceCheckInResponse::make($attendance, $beneficiary, $activity, $attendance->wasRecentlyCreated, $request->has('scan_method'));
         }
 
         return redirect()
