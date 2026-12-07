@@ -174,6 +174,17 @@
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
                 @if ($canRecord)
+                    <button type="button" class="rlc-button rlc-button-secondary" data-phone-start>Scan with Phone</button>
+                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="m-auto w-[90%] max-w-md rounded-xl p-5 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white">
+                        <h2 id="phone-scan-title">NFC attendance scanner</h2>
+                        <p>{{ $activity->title }}</p>
+                        <p data-phone-status role="status"></p>
+                        <p data-phone-result role="status"></p>
+                        <img data-phone-photo alt="" class="size-16 rounded-full object-cover" hidden>
+                        <a data-phone-profile class="underline" hidden>View profile</a>
+                        <button type="button" class="rlc-button rlc-button-secondary" data-phone-retry hidden>Retry Check-in</button>
+                        <button type="button" class="rlc-button rlc-button-primary" data-phone-stop>Stop Scanning</button>
+                    </dialog>
                     <form method="POST" action="{{ route('activities.attendance.nfc', $activity) }}" data-uid-form>
                         @csrf
                         <fieldset class="rlca-form" data-uid-fields disabled>
