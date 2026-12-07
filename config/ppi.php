@@ -43,7 +43,7 @@ return [
         'version' => 'ph-2015-fies-2018-05',
     ],
 
-    'notice_queue_connection' => env('PPI_NOTICE_QUEUE_CONNECTION', 'database'),
+    'notice_queue_connection' => env('PPI_NOTICE_QUEUE_CONNECTION', env('QUEUE_CONNECTION', 'database')),
     'office_contact' => env('PPI_OFFICE_CONTACT'),
 
     'passing_score' => 28,
