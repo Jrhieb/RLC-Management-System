@@ -135,7 +135,7 @@ export function initializePublicHome(root) {
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.12 });
+        }, { threshold: 0, rootMargin: "0px 0px -24px 0px" });
         root.querySelectorAll("[data-public-reveal]").forEach((element) => {
             if (element.matches(".public-program-card")) {
                 const index = [...element.parentElement.children].indexOf(element);

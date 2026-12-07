@@ -253,7 +253,19 @@
 .rlcp-public .public-footer__bottom svg { width: 16px; height: 16px; transform: rotate(-90deg); }
 /* Reveal moves content gently without ever making it invisible, even if JS stops. */
 @keyframes public-settle { from { opacity: .65; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.rlcp-public [data-public-reveal].is-revealed { animation: public-settle 260ms ease-out both; }
+@keyframes public-scale-in {
+    from { opacity: .65; transform: scale(.97); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .rlcp-public [data-public-reveal].is-revealed {
+        animation: public-settle 320ms ease-out both;
+    }
+    .rlcp-public :is(.public-collage, .public-program-card, .public-care__image, .public-gallery-card,
+        .about-community-photo, .about-person, .programs-article)[data-public-reveal].is-revealed {
+        animation-name: public-scale-in;
+    }
+}
 @media (max-width: 1100px) {
     .rlcp-public .public-header { gap: 24px; }
     .rlcp-public .public-navigation { gap: 18px; }
