@@ -105,6 +105,24 @@ class PpiGuardianNoticeTest extends TestCase
         Mail::assertNothingOutgoing();
     }
 
+    public function test_staging_receipt_reaches_any_valid_email_when_enabled(): void
+    {
+        config([
+            'ppi.intake.render_service' => 'rlc-staging',
+            'ppi.intake.staging_recipients' => [],
+            'ppi.intake.staging_allow_any_email' => true,
+            'mail.mailers.brevo.key' => 'synthetic-key',
+            'mail.from.address' => 'sender@example.test',
+        ]);
+        $ppi = PpiHouseholdApplication::factory()->create(['contact_preference' => 'email', 'email' => 'anyone@example.test']);
+
+        DB::transaction(fn () => app(PpiGuardianResultDelivery::class)->record($ppi, 'receipt'));
+        app(PpiGuardianResultDelivery::class)->deliver(PpiGuardianNotice::query()->sole()->id);
+
+        Mail::assertSent(ApplicationNoticeMail::class, fn (ApplicationNoticeMail $mail): bool => $mail->hasTo('anyone@example.test'));
+        $this->assertNotSame('failed', PpiGuardianNotice::query()->sole()->status);
+    }
+
     public function test_phone_follow_up_is_actionable_without_an_electronic_delivery(): void
     {
         Queue::fake();

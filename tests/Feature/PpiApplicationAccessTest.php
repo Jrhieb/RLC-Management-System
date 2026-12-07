@@ -54,6 +54,25 @@ class PpiApplicationAccessTest extends TestCase
         $this->postJson(route('ppi-applications.store'))->assertForbidden();
     }
 
+    public function test_staging_intake_needs_an_allowlist_unless_any_email_is_enabled(): void
+    {
+        config([
+            'ppi.intake.enabled' => true,
+            'ppi.intake.render_service' => 'rlc-staging',
+            'ppi.intake.staging_recipients' => [],
+            'ppi.intake.privacy_contact' => 'Synthetic contact',
+            'ppi.intake.privacy_acknowledgment' => 'Synthetic acknowledgment',
+            'ppi.intake.retention_notice' => 'Synthetic retention notice',
+            'mail.mailers.brevo.key' => 'synthetic-key',
+            'mail.from.address' => 'sender@example.test',
+        ]);
+        $resolver = new PpiScorecardResolver;
+
+        $this->assertFalse($resolver->intakeConfigured());
+        config(['ppi.intake.staging_allow_any_email' => true]);
+        $this->assertTrue($resolver->intakeConfigured());
+    }
+
     public function test_staff_workspace_counts_filtered_records_before_pagination(): void
     {
         URL::forceRootUrl('http://rlcp-staff.test');

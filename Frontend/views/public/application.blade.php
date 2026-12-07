@@ -24,7 +24,7 @@
         <div class="ppi-layout public-container">
             <section class="ppi-card" aria-label="Beneficiary program application">
                 @if ($intakeOpen && $stagingIntake)
-                    <p class="ppi-preview"><strong>Staging applications are open.</strong> Use sample household details and an approved test email address.</p>
+                    <p class="ppi-preview"><strong>Staging applications are open.</strong> Use sample household details{{ \App\Services\PpiScorecardResolver::allowsAnyStagingEmail() ? '.' : ' and an approved test email address.' }}</p>
                 @elseif (! $intakeOpen)
                     <p class="ppi-preview"><strong>Sample preview.</strong> Applications are not open. Use sample details. Nothing is sent, saved, or emailed.</p>
                 @endif

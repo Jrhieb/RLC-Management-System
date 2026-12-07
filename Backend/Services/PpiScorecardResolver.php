@@ -20,7 +20,7 @@ class PpiScorecardResolver
     {
         return config('ppi.intake.enabled') === true
             && (self::staging() || (blank(config('ppi.intake.render_service')) && blank(config('ppi.intake.render_hostname'))))
-            && (! self::staging() || (self::stagingRecipients() !== [] && isset(PpiGuardianResultDelivery::preferences()['email'])))
+            && (! self::staging() || ((self::stagingRecipients() !== [] || self::allowsAnyStagingEmail()) && isset(PpiGuardianResultDelivery::preferences()['email'])))
             && filled(config('ppi.intake.privacy_contact'))
             && filled(config('ppi.intake.privacy_acknowledgment'))
             && filled(config('ppi.intake.retention_notice'));
@@ -68,8 +68,17 @@ class PpiScorecardResolver
         return self::staging() && config('ppi.intake.staging_guest_enabled') !== true;
     }
 
+    public static function allowsAnyStagingEmail(): bool
+    {
+        return config('ppi.intake.staging_allow_any_email') === true;
+    }
+
     public static function allowsStagingEmail(?string $email): bool
     {
+        if (self::allowsAnyStagingEmail()) {
+            return filter_var(trim((string) $email), FILTER_VALIDATE_EMAIL) !== false;
+        }
+
         return in_array(strtolower(trim($email ?? '')), self::stagingRecipients(), true);
     }
 

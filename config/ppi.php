@@ -22,6 +22,7 @@ return [
         'render_service' => env('RENDER_SERVICE_NAME'),
         'render_hostname' => env('RENDER_EXTERNAL_HOSTNAME'),
         'staging_recipients' => explode(',', (string) env('PPI_STAGING_TEST_EMAILS', '')),
+        'staging_allow_any_email' => env('PPI_STAGING_ALLOW_ANY_EMAIL', false),
         'privacy_contact' => env('PPI_PRIVACY_CONTACT'),
         'privacy_acknowledgment' => env('PPI_PRIVACY_ACKNOWLEDGMENT'),
         'retention_notice' => env('PPI_RETENTION_NOTICE'),
