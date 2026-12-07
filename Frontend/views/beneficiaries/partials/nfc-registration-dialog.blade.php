@@ -47,10 +47,10 @@
                 <p id="nfc-registration-help" class="text-sm text-zinc-500 dark:text-zinc-400">Enter the identifier printed by your card reader.</p>
                 <button type="submit" class="w-full rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">{{ $nfcPending ? 'Check card' : 'Register card' }}</button>
             </div>
-            <button type="button" data-nfc-phone-start class="mx-auto block rounded-lg px-3 py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950">Scan with Phone</button>
-            <p data-nfc-phone-status role="status" class="text-center text-sm"></p>
+            <button type="button" data-nfc-phone-start class="mx-auto block min-h-11 w-full rounded-xl bg-violet-700 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60 sm:w-auto">Scan with phone</button>
+            <p data-nfc-phone-status role="status" class="empty:hidden rounded-xl bg-violet-50 px-4 py-3 text-center text-sm font-medium text-violet-950 dark:bg-violet-950 dark:text-violet-100"></p>
             <button type="button" data-nfc-manual-toggle aria-controls="nfc-registration-manual-fields" aria-expanded="false"
-                    class="mx-auto block rounded-lg px-3 py-2 text-sm text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950">Enter card manually</button>
+                    class="mx-auto block min-h-11 rounded-lg px-3 py-2 text-sm text-violet-700 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950">Enter card manually</button>
         </form>
 
         @if (! $nfcPending)

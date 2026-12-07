@@ -175,15 +175,24 @@
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
                 @if ($canRecord)
                     <button type="button" class="rlc-button rlc-button-secondary" data-phone-start>Scan with Phone</button>
-                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="m-auto w-[90%] max-w-md rounded-xl p-5 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white">
-                        <h2 id="phone-scan-title">NFC attendance scanner</h2>
+                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white sm:p-6">
+                        <h2 id="phone-scan-title" class="text-xl font-semibold">Scan for attendance</h2>
                         <p>{{ $activity->title }}</p>
-                        <p data-phone-status role="status"></p>
-                        <p data-phone-result role="status"></p>
-                        <img data-phone-photo alt="" class="size-16 rounded-full object-cover" hidden>
-                        <a data-phone-profile class="underline" hidden>View profile</a>
-                        <button type="button" class="rlc-button rlc-button-secondary" data-phone-retry hidden>Retry Check-in</button>
-                        <button type="button" class="rlc-button rlc-button-primary" data-phone-stop>Stop Scanning</button>
+                        <p data-phone-status role="status" class="rounded-xl bg-violet-50 p-3 text-sm font-medium text-violet-950 dark:bg-violet-950 dark:text-violet-100"></p>
+                        <p data-phone-result role="status" class="empty:hidden break-words font-semibold"></p>
+                        <div data-phone-person hidden class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                            <div class="flex items-start gap-3">
+                                <img data-phone-photo alt="" class="size-12 shrink-0 rounded-full object-cover" hidden>
+                                <div class="min-w-0 break-words">
+                                    <p data-phone-name class="font-semibold"></p>
+                                    <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                    <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <a data-phone-profile class="rounded-lg py-3 text-sm font-medium text-violet-700 underline underline-offset-4 not-hidden:block dark:text-violet-300" hidden>View profile</a>
+                        <button type="button" class="rlc-button rlc-button-primary min-h-11" data-phone-retry hidden>Retry Check-in</button>
+                        <button type="button" class="rlc-button rlc-button-secondary min-h-11" data-phone-stop>Stop Scanning</button>
                     </dialog>
                     <form method="POST" action="{{ route('activities.attendance.nfc', $activity) }}" data-uid-form>
                         @csrf
