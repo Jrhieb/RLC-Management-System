@@ -7,17 +7,17 @@
     $featuredPost = $activity['featured_post_url'] ?? null;
     $isFeatured = $hasPublicUrl($featuredPost);
     $embedUrl = $isFeatured ? 'https://www.facebook.com/plugins/post.php?href='.rawurlencode($featuredPost).'&show_text=true&width=500' : null;
-    $posterUrl = $activity['poster_url'] ?? ($isFeatured ? asset('images/homepage/tanglaw-leadership-camp-2026.webp') : null);
+    $posterUrl = $activity['poster_url'];
     $title = $activity['title'] ?? ($isFeatured ? 'Upcoming Church Event' : null);
     $description = $activity['description'] ?? ($isFeatured ? 'See the latest announcement from Risen Lord Church.' : null);
-    $joinUrl = $activity['join_url'] ?? $featuredPost;
+    $joinUrl = $isFeatured ? $featuredPost : $activity['join_url'];
     $postUrl = $isFeatured ? $featuredPost : $activity['post_url'];
     $hasJoinLink = $hasPublicUrl($joinUrl) && $joinUrl !== $postUrl;
 
     $facebookIcon = 'M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.45h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z';
 @endphp
 
-@if (filled($title) && filled($description) && $hasPublicUrl($posterUrl) && $hasPublicUrl($joinUrl))
+@if (filled($title) && filled($description) && ($embedUrl || $hasPublicUrl($posterUrl)) && $hasPublicUrl($joinUrl))
     <div class="public-empty-state">
         <span class="public-empty-state__icon"><x-public.icon name="calendar" /></span>
         <div>
@@ -38,10 +38,15 @@
                 <p id="public-activity-description">{{ $description }}</p>
             </header>
 
-            <div class="public-activity-popup__preview">
-                <img class="public-activity-popup__poster" src="{{ $posterUrl }}"
-                    alt="{{ $isFeatured && blank($activity['poster_url']) ? 'Tanglaw Leadership Camp 2026, December 17–18 at Evangel Bible College. Registration fee PHP 300.' : 'Poster for '.$title }}"
-                    referrerpolicy="no-referrer">
+            <div class="public-activity-popup__preview{{ $embedUrl ? ' public-activity-popup__preview--embedded' : '' }}">
+                @if ($embedUrl)
+                    <iframe class="public-activity-popup__facebook" src="{{ $embedUrl }}"
+                        title="Risen Lord Church Facebook post preview" width="500" height="698" loading="lazy"
+                        scrolling="no" tabindex="-1" aria-hidden="true" allowfullscreen
+                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+                @else
+                    <img class="public-activity-popup__poster" src="{{ $posterUrl }}" alt="Poster for {{ $title }}" referrerpolicy="no-referrer">
+                @endif
                 @if ($hasPublicUrl($postUrl))
                     <a class="public-activity-popup__preview-link" href="{{ $postUrl }}" target="_blank" rel="noopener noreferrer"
                         aria-label="{{ $isFeatured ? 'Open the announcement on Facebook (opens in a new tab)' : 'Open the activity post (opens in a new tab)' }}"></a>
@@ -65,20 +70,6 @@
                     </a>
                 @endif
             </div>
-
-            @if ($embedUrl)
-                <details class="public-activity-popup__embed">
-                    <summary>Show embedded post</summary>
-                    <div class="public-activity-popup__preview">
-                        <iframe class="public-activity-popup__facebook" src="{{ $embedUrl }}"
-                            title="Risen Lord Church Facebook post preview" width="500" height="698" loading="lazy"
-                            scrolling="no" tabindex="-1" aria-hidden="true" allowfullscreen
-                            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
-                        <a class="public-activity-popup__preview-link" href="{{ $featuredPost }}" target="_blank" rel="noopener noreferrer"
-                            aria-label="Open the embedded Facebook post (opens in a new tab)"></a>
-                    </div>
-                </details>
-            @endif
         </div>
     </dialog>
 @else

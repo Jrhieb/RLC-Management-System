@@ -103,20 +103,24 @@ class PublicHomepageTest extends TestCase
     {
         $announcement = require config_path('public-activity.php');
         $postUrl = $announcement['featured_post_url'];
-        config(['public-activity.featured_post_url' => $postUrl]);
+        config([
+            'public-activity.featured_post_url' => $postUrl,
+            'public-activity.join_url' => 'https://example.org/signup',
+        ]);
 
-        $this->get(route('home'))->assertOk()
+        $response = $this->get(route('home'))->assertOk()
             ->assertSee('data-public-activity-popup', false)
-            ->assertSeeInOrder(['Upcoming Church Event', 'Tanglaw Leadership Camp 2026', 'View Facebook Post', 'Show embedded post'])
+            ->assertSeeInOrder(['Upcoming Church Event', 'See the latest announcement from Risen Lord Church.', '<iframe', 'View Facebook Post'], false)
+            ->assertDontSee('Show embedded post')
+            ->assertDontSee('https://example.org/signup', false)
+            ->assertDontSee('public-activity-popup__poster', false)
             ->assertSee('src="https://www.facebook.com/plugins/post.php?href='.rawurlencode($postUrl).'&amp;show_text=true&amp;width=500"', false)
             ->assertSee('class="public-activity-popup__preview-link" href="'.$postUrl.'" target="_blank"', false);
 
         $this->assertMatchesRegularExpression(
             '/class="public-activity-popup__cta" href="'.preg_quote($postUrl, '/').'"\s+target="_blank" rel="noopener noreferrer"/',
-            $this->get(route('home'))->getContent(),
+            $response->getContent(),
         );
-
-        $this->assertFileExists(public_path('images/homepage/tanglaw-leadership-camp-2026.webp'));
     }
 
     public function test_activity_popup_is_hidden_without_a_valid_join_url(): void

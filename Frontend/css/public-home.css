@@ -581,21 +581,8 @@
     height: auto;
 }
 
-.rlcp-public .public-activity-popup__embed {
-    color: #51453e;
-    font-size: .875rem;
-    text-align: center;
-}
-
-.rlcp-public .public-activity-popup__embed summary {
-    width: fit-content;
-    margin-inline: auto;
-    cursor: pointer;
-}
-
-.rlcp-public .public-activity-popup__embed .public-activity-popup__preview {
+.rlcp-public .public-activity-popup__preview--embedded {
     width: min(100%, 300px);
-    margin-top: .75rem;
 }
 
 .rlcp-public .public-activity-popup__facebook {
@@ -662,28 +649,11 @@
 }
 
 @media (max-width: 379px) {
-    .rlcp-public .public-activity-popup__embed .public-activity-popup__preview {
+    .rlcp-public .public-activity-popup__preview--embedded {
         width: min(100%, 248px);
     }
 
-    .rlcp-public .public-activity-popup__embed {
-    color: #51453e;
-    font-size: .875rem;
-    text-align: center;
-}
-
-.rlcp-public .public-activity-popup__embed summary {
-    width: fit-content;
-    margin-inline: auto;
-    cursor: pointer;
-}
-
-.rlcp-public .public-activity-popup__embed .public-activity-popup__preview {
-    width: min(100%, 300px);
-    margin-top: .75rem;
-}
-
-.rlcp-public .public-activity-popup__facebook {
+    .rlcp-public .public-activity-popup__facebook {
         zoom: .492;
     }
 }
