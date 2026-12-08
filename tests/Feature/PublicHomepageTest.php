@@ -99,7 +99,7 @@ class PublicHomepageTest extends TestCase
             ->assertSee('More details on social media');
     }
 
-    public function test_activity_popup_shows_the_featured_poster_and_facebook_link(): void
+    public function test_activity_popup_embeds_the_featured_post_with_two_new_tab_links(): void
     {
         $announcement = require config_path('public-activity.php');
         $postUrl = $announcement['featured_post_url'];
@@ -107,9 +107,14 @@ class PublicHomepageTest extends TestCase
 
         $this->get(route('home'))->assertOk()
             ->assertSee('data-public-activity-popup', false)
-            ->assertSeeInOrder(['Upcoming Church Event', 'Tanglaw Leadership Camp 2026', 'View Facebook Post'])
-            ->assertSee('href="'.$postUrl.'"', false)
-            ->assertDontSee('<iframe', false);
+            ->assertSeeInOrder(['Upcoming Church Event', 'Tanglaw Leadership Camp 2026', 'View Facebook Post', 'Show embedded post'])
+            ->assertSee('src="https://www.facebook.com/plugins/post.php?href='.rawurlencode($postUrl).'&amp;show_text=true&amp;width=500"', false)
+            ->assertSee('class="public-activity-popup__preview-link" href="'.$postUrl.'" target="_blank"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/class="public-activity-popup__cta" href="'.preg_quote($postUrl, '/').'"\s+target="_blank" rel="noopener noreferrer"/',
+            $this->get(route('home'))->getContent(),
+        );
 
         $this->assertFileExists(public_path('images/homepage/tanglaw-leadership-camp-2026.webp'));
     }
