@@ -167,6 +167,9 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('nfc/lookup', [NfcLookupController::class, 'lookup'])
         ->name('nfc.lookup');
 
+    Route::get('nfc/card/{uid}', [NfcLookupController::class, 'show'])
+        ->name('nfc.card');
+
     Route::get('dashboard/beneficiary-suggestions', BeneficiarySearchController::class)
         ->middleware('throttle:120,1')
         ->name('beneficiaries.suggestions');

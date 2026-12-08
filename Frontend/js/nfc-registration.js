@@ -189,6 +189,40 @@ export class NfcRegistration {
     }
 }
 
+export function isNfcWritable() {
+    return Boolean(globalThis.isSecureContext) && typeof globalThis.NDEFReader === 'function';
+}
+
+// Isinusulat lang ang link kapag ang card na na-tap ay pareho ang UID ng naka-link na beneficiary.
+export async function writeCardLink({
+    expectedUid,
+    cardUrl,
+    signal,
+    supported = isNfcWritable(),
+    createReader = () => new globalThis.NDEFReader(),
+    confirm = (message) => globalThis.confirm(message),
+}) {
+    if (!supported) return { status: 'unsupported' };
+    const reader = createReader();
+    const serial = await nextReading(reader, signal);
+    if (serial.replace(/[\s:-]/g, '').toUpperCase() !== expectedUid) return { status: 'mismatch' };
+    if (!confirm('Write the profile link onto this card? Existing data on the card will be replaced.')) return { status: 'cancelled' };
+    await reader.write({ records: [{ recordType: 'url', data: cardUrl }] }, { signal });
+    return { status: 'written' };
+}
+
+function nextReading(reader, signal) {
+    return new Promise((resolve, reject) => {
+        // Ang cancel pagkatapos magsimula ng scan ay kailangang mag-reject, kung hindi, mabibitin ang write.
+        const stop = () => reject(Object.assign(new Error('Scan stopped.'), { name: 'AbortError' }));
+        if (signal?.aborted) return stop();
+        signal?.addEventListener('abort', stop, { once: true });
+        reader.addEventListener('reading', (event) => resolve(event.serialNumber ?? ''), { once: true });
+        reader.addEventListener('readingerror', () => reject(new Error('readingerror')), { once: true });
+        reader.scan({ signal }).catch(reject);
+    });
+}
+
 // Dito ikinakabit ang registration state sa dialog controls at sa lifecycle ng page.
 export function mountNfcRegistration(root) {
     const find = (selector) => root.querySelector(selector);
@@ -367,10 +401,39 @@ export function mountNfcRegistration(root) {
         manualInput.value = '';
         model.reset();
     });
+    const writeButton = find('[data-nfc-write-link]');
+    const writeStatus = find('[data-nfc-write-status]');
+    const writeMessages = {
+        written: 'Profile link written to the card. Tapping it will open this profile.',
+        mismatch: 'This card does not belong to this beneficiary. Nothing was written.',
+        cancelled: 'Write cancelled. The card was not changed.',
+        unsupported: 'Writing needs Android Chrome on HTTPS. Use Android Chrome to write the link.',
+    };
+    let writeController = null;
+    listen(writeButton, 'click', async () => {
+        if (!model.linkedUid || !model.config.cardUrl) return;
+        writeController?.abort();
+        const controller = new AbortController();
+        writeController = controller;
+        writeStatus.textContent = 'Hold the card near the phone…';
+        try {
+            const result = await writeCardLink({
+                expectedUid: model.linkedUid,
+                cardUrl: model.config.cardUrl,
+                signal: controller.signal,
+            });
+            writeStatus.textContent = writeMessages[result.status];
+        } catch (error) {
+            if (error.name !== 'AbortError') writeStatus.textContent = 'Could not write the card. Hold it steady and try again.';
+        } finally {
+            if (writeController === controller) writeController = null;
+        }
+    });
     render(model);
 
     return () => {
         stopPhoneScan();
+        writeController?.abort();
         lifetime.abort();
         model.destroy();
         if (dialog.open) dialog.close();

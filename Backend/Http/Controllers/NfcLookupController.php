@@ -7,6 +7,7 @@ use App\Support\NfcCardUid;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,15 +33,31 @@ class NfcLookupController extends Controller
             'nfc_uid' => ['required', 'string', 'max:64'],
         ]);
 
-        $request->merge(['nfc_uid' => NfcCardUid::normalize($request->input('nfc_uid'))]);
+        return redirect()->route('beneficiaries.show', $this->activeBeneficiaryForCard($request, $request->input('nfc_uid')));
+    }
 
-        $validated = $request->validate([
-            'nfc_uid' => NfcCardUid::formatRules(),
-        ], NfcCardUid::messages());
+    /**
+     * Ang tap ng card mula sa phone — binubuksan ang profile; attendance ay POST pa rin para hindi basta makapag-record ang link.
+     */
+    public function show(Request $request, string $uid): RedirectResponse
+    {
+        Gate::authorize('viewAny', Beneficiary::class);
+
+        $beneficiary = $this->activeBeneficiaryForCard($request, $uid);
+
+        return redirect()
+            ->route('beneficiaries.show', $beneficiary)
+            ->with('nfc_card_uid', $beneficiary->nfc_uid);
+    }
+
+    private function activeBeneficiaryForCard(Request $request, string $rawUid): Beneficiary
+    {
+        $uid = NfcCardUid::normalize($rawUid);
+        Validator::make(['nfc_uid' => $uid], ['nfc_uid' => NfcCardUid::formatRules()], NfcCardUid::messages())->validate();
 
         $beneficiary = Beneficiary::query()
             ->visibleTo($request->user())
-            ->where('nfc_uid', $validated['nfc_uid'])
+            ->where('nfc_uid', $uid)
             ->where('status', 'active')
             ->first();
 
@@ -52,6 +69,6 @@ class NfcLookupController extends Controller
 
         Gate::authorize('view', $beneficiary);
 
-        return redirect()->route('beneficiaries.show', $beneficiary);
+        return $beneficiary;
     }
 }

@@ -6,6 +6,7 @@ use App\Models\ActivityAttendance;
 use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
+use App\Models\ProgramActivity;
 use App\Models\User;
 use App\Services\AccountNotificationService;
 use App\Services\ApplicationEmailService;
@@ -392,9 +393,14 @@ class BeneficiaryController extends Controller
             ->orderByDesc('released_at')
             ->paginate(10, ['*'], 'assistance_page')->appends(['tab' => 'assistance', 'return' => $registryReturn]);
 
+        $cardAttendanceActivities = $request->session()->get('nfc_card_uid') === $beneficiary->nfc_uid
+            ? ProgramActivity::query()->whereDate('activity_date', today())->orderBy('title')->limit(20)->get(['id', 'title', 'location'])
+            : collect();
+
         return view('beneficiaries.show', compact(
             'beneficiary',
             'attendances',
+            'cardAttendanceActivities',
             'assistanceTransactions',
             'registryReturn',
             'detailsTab',

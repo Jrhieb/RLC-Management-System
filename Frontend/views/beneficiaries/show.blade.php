@@ -12,6 +12,30 @@
             </div>
         @endif
 
+        @if (session()->has('nfc_card_uid'))
+            <section aria-labelledby="card-attendance-title" class="rounded-2xl border border-violet-200 bg-violet-50 p-5 dark:border-violet-900 dark:bg-violet-950">
+                <h2 id="card-attendance-title" class="text-lg font-semibold">Record attendance</h2>
+                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Card scanned for {{ $beneficiary->full_name }}. Record today's attendance below.</p>
+                @if ($cardAttendanceActivities->isEmpty())
+                    <p class="mt-4 text-sm font-medium">No activities are scheduled for today.</p>
+                @else
+                    <ul class="mt-4 space-y-3">
+                        @foreach ($cardAttendanceActivities as $activity)
+                            <li>
+                                <form method="POST" action="{{ route('activities.attendance.nfc', $activity) }}" class="flex flex-wrap items-center justify-between gap-3">
+                                    @csrf
+                                    <input type="hidden" name="nfc_uid" value="{{ $beneficiary->nfc_uid }}">
+                                    <input type="hidden" name="scan_method" value="phone">
+                                    <span class="font-medium">{{ $activity->title }}</span>
+                                    <button type="submit" class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">Record attendance</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
+
         <section class="rounded-3xl border border-zinc-200 bg-gradient-to-b from-rose-100 via-white to-white p-5 shadow-sm sm:p-7 dark:border-zinc-700 dark:from-rose-950 dark:via-zinc-900 dark:to-zinc-900" aria-labelledby="beneficiary-name">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                 @if ($beneficiary->photo_path)
@@ -276,7 +300,7 @@
         @can('update', $beneficiary)
             <section data-nfc-registration
                      @if ($detailsTab !== 'profile') hidden @endif
-                     data-config="{{ json_encode(['url' => route('beneficiaries.nfc.update', $beneficiary), 'nfcUid' => $beneficiary->nfc_uid]) }}"
+                     data-config="{{ json_encode(['url' => route('beneficiaries.nfc.update', $beneficiary), 'nfcUid' => $beneficiary->nfc_uid, 'cardUrl' => $beneficiary->nfc_uid ? route('nfc.card', $beneficiary->nfc_uid) : null]) }}"
                      class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <h2 class="text-lg font-semibold">NFC Card</h2>
                 <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
@@ -297,6 +321,11 @@
                     Register NFC Card
                 </button>
 
+                <button type="button" data-nfc-write-link @if (! $beneficiary->nfc_uid) hidden @endif
+                        class="mt-4 rounded-xl border border-violet-300 px-5 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950">
+                    Write profile link to card
+                </button>
+                <p data-nfc-write-status role="status" class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"></p>
                 <form method="POST" data-nfc-unlink @if (! $beneficiary->nfc_uid) hidden @endif
                       action="{{ route('beneficiaries.nfc.destroy', $beneficiary) }}"
                       class="mt-4"
