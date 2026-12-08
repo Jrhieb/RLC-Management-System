@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityAttendance;
+use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\PpiHouseholdApplication;
@@ -71,7 +72,7 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))->assertOk()
             ->assertViewHas('attendanceRows', fn ($rows) => $rows->pluck('beneficiary.full_name')->all() === ['Chart Fixture 4', 'Chart Fixture 3', 'Chart Fixture 2', 'Chart Fixture 1'])
             ->assertSee('Checked in');
-        $this->assertSame(2, $chartQueries);
+        $this->assertSame(3, $chartQueries);
         $this->get(route('dashboard', ['week' => '1']))->assertOk()
             ->assertViewHas('weekOffset', 1)
             ->assertSee('datetime="2027-01-04"', false)
@@ -108,7 +109,7 @@ class DashboardTest extends TestCase
         PpiHouseholdApplication::factory()->create(['beneficiary_application_id' => $assignedNext->id, 'ppi_score' => 18]);
         $this->application('for_decision');
 
-        $dashboard = $this->get(route('dashboard'))->assertOk()->assertSee('Ready to shortlist')
+        $dashboard = $this->get(route('dashboard', ['tab' => 'pending']))->assertOk()->assertSee('Ready to shortlist')
             ->assertSee('Needs assignment')->assertSee('Assessments to review');
         foreach ($dashboard->viewData('workQueues') as $queue) {
             $this->assertSame(1, $queue['count']);
@@ -144,13 +145,64 @@ class DashboardTest extends TestCase
             ]);
         }
 
-        $dashboard = $this->actingAs($worker)->get(route('dashboard'))->assertOk()
+        $dashboard = $this->actingAs($worker)->get(route('dashboard', ['tab' => 'pending']))->assertOk()
             ->assertSee('Visits to schedule')->assertSee('Assessments to complete')->assertSee('Overdue')
             ->assertViewHas('followUps', fn ($cases) => $cases->pluck('id')->all() === [$unscheduled->id, $upcoming->id]);
         foreach ($dashboard->viewData('workQueues') as $queue) {
             $this->assertSame(1, $queue['count']);
             $this->assertSame(1, $this->get($queue['url'])->assertOk()->viewData('applications')->total());
         }
+    }
+
+    public function test_dashboard_filters_activities_and_scopes_caseworker_check_ins(): void
+    {
+        $this->withoutVite();
+        $this->travelTo(Carbon::parse('2027-03-30 12:00', 'Asia/Manila'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create();
+        $activity = ProgramActivity::forceCreate([
+            'title' => 'March check-in', 'activity_date' => '2027-03-30',
+            'development_area' => 'physical', 'created_by' => $director->id,
+        ]);
+        foreach (['2027-02-28' => 'Previous month activity', '2027-04-01' => 'Upcoming session'] as $date => $title) {
+            ProgramActivity::forceCreate([
+                'title' => $title, 'activity_date' => $date,
+                'development_area' => 'spiritual', 'created_by' => $director->id,
+            ]);
+        }
+        foreach ([$worker->id, null] as $index => $assignment) {
+            $beneficiary = Beneficiary::forceCreate([
+                'beneficiary_id' => 'DASH-'.$index, 'full_name' => 'Dashboard Fixture '.$index,
+                'registered_at' => '2027-01-01', 'status' => 'active', 'caseworker_id' => $assignment,
+            ]);
+            ActivityAttendance::forceCreate([
+                'program_activity_id' => $activity->id, 'beneficiary_id' => $beneficiary->id,
+                'checked_in_at' => '2027-03-29 16:00:00', 'source' => 'manual',
+            ]);
+            AssistanceTransaction::forceCreate([
+                'beneficiary_id' => $beneficiary->id, 'category' => 'education', 'item_name' => 'Supplies',
+                'quantity' => 3, 'released_at' => '2027-03-29 16:00:00', 'recorded_by' => $director->id,
+            ]);
+        }
+
+        $this->actingAs($director)->get(route('dashboard', ['range' => 3, 'area' => 'physical']))->assertOk()
+            ->assertViewHas('activitiesThisMonth', 1)
+            ->assertViewHas('previousActivities', 1)
+            ->assertViewHas('assistanceDistribution', fn ($counts) => $counts->all() === ['education' => 2])
+            ->assertViewHas('participation', fn ($months) => array_column($months, 'count') === [0, 0, 2])
+            ->assertViewHas('dashboardActivities', fn ($activities) => $activities->pluck('attendances_count')->all() === [2]);
+
+        $this->actingAs($worker)->get(route('dashboard', ['range' => 3, 'area' => 'physical']))->assertOk()
+            ->assertViewHas('assistanceDistribution', fn ($counts) => $counts->all() === ['education' => 1])
+            ->assertViewHas('participation', fn ($months) => array_column($months, 'count') === [0, 0, 1])
+            ->assertViewHas('dashboardActivities', fn ($activities) => $activities->pluck('attendances_count')->all() === [1]);
+
+        $this->get(route('dashboard', ['tab' => 'upcoming', 'range' => 'invalid', 'area' => 'spiritual']))->assertOk()
+            ->assertViewHas('dashboardFilters', ['range' => 6, 'tab' => 'upcoming', 'area' => 'spiritual', 'week' => 0])
+            ->assertSee('Upcoming session');
+        $this->get(route('dashboard', ['tab' => 'upcoming', 'area' => 'physical']))->assertOk()
+            ->assertSee('No activities match this filter.')
+            ->assertSee('Clear filters');
     }
 
     private function application(string $status, array $attributes = []): BeneficiaryApplication

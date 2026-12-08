@@ -8,6 +8,7 @@ use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\PpiHouseholdApplication;
 use App\Models\ProgramActivity;
+use App\Models\User;
 use App\Services\CaseworkerCaseload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,8 +77,75 @@ class DashboardController extends Controller
         $week = $request->query('week');
         $weekOffset = is_string($week) ? (filter_var($week, FILTER_VALIDATE_INT, ['options' => ['min_range' => -520, 'max_range' => 520]]) ?: 0) : 0;
 
+        $areas = ['physical' => 'Physical', 'cognitive' => 'Cognitive', 'socio_emotional' => 'Socio-emotional', 'spiritual' => 'Spiritual'];
+        $range = $request->query('range');
+        $range = in_array($range, ['3', '6', '12'], true) ? (int) $range : 6;
+        $tab = $request->query('tab');
+        $tab = in_array($tab, ['recent', 'upcoming', 'pending'], true) ? $tab : 'recent';
+        $area = $request->query('area');
+        $area = is_string($area) && isset($areas[$area]) ? $area : null;
+        $dashboardFilters = ['range' => $range, 'tab' => $tab, 'area' => $area, 'week' => $weekOffset];
+
+        $monthStart = $today->copy()->startOfMonth();
+        $previousStart = $monthStart->copy()->subMonth();
+        $previousEnd = $previousStart->copy()->addDays(min($today->day, $previousStart->daysInMonth));
+        $tomorrow = $today->copy()->addDay();
+        $activitiesThisMonth = ProgramActivity::query()
+            ->where('activity_date', '>=', $monthStart->toDateString())
+            ->where('activity_date', '<', $tomorrow->toDateString())->count();
+        $previousActivities = ProgramActivity::query()
+            ->where('activity_date', '>=', $previousStart->toDateString())
+            ->where('activity_date', '<', $previousEnd->toDateString())->count();
+        $assistance = AssistanceTransaction::query()->visibleTo($user);
+        $assistanceDistribution = (clone $assistance)
+            ->where('released_at', '>=', $monthStart->copy()->utc())
+            ->where('released_at', '<', $tomorrow->copy()->utc())
+            ->groupBy('category')->selectRaw('category, count(*) as releases')
+            ->orderByDesc('releases')->orderBy('category')->pluck('releases', 'category')->map(fn ($count): int => (int) $count);
+        $previousAssistance = $assistance
+            ->where('released_at', '>=', $previousStart->copy()->utc())
+            ->where('released_at', '<', $previousEnd->copy()->utc())->count();
+        $participation = $this->monthlyParticipation($user, $monthStart, $tomorrow, $range);
+
+        $dashboardActivities = collect();
+        if ($tab !== 'pending') {
+            $upcoming = $tab === 'upcoming';
+            $direction = $upcoming ? 'asc' : 'desc';
+            $dashboardActivities = ProgramActivity::query()
+                ->where('activity_date', $upcoming ? '>=' : '<', $tomorrow->toDateString())
+                ->when($area, fn ($query) => $query->where('development_area', $area))
+                ->withCount(['attendances' => fn ($query) => $query->visibleTo($user)])
+                ->withCasts(['attendances_count' => 'integer'])
+                ->orderBy('activity_date', $direction)->orderBy('start_time', $direction)->orderBy('id', $direction)
+                ->limit(8)->get();
+        }
+
         return view($isCaseworker ? 'dashboard.caseworker' : 'dashboard', $metrics + $caseloadData
-            + compact('isCaseworker', 'today', 'weekOffset', 'attendanceRows', 'todaysActivities', 'workQueues', 'followUps'));
+            + compact('isCaseworker', 'today', 'weekOffset', 'attendanceRows', 'todaysActivities', 'workQueues', 'followUps',
+                'areas', 'dashboardFilters', 'activitiesThisMonth', 'previousActivities', 'assistanceDistribution', 'previousAssistance', 'participation', 'dashboardActivities'));
+    }
+
+    /** @return list<array{label: string, count: int}> */
+    private function monthlyParticipation(User $user, Carbon $monthStart, Carbon $tomorrow, int $range): array
+    {
+        $start = $monthStart->copy()->subMonths($range - 1);
+        $query = ActivityAttendance::query()->visibleTo($user)->toBase()
+            ->where('checked_in_at', '>=', $start->copy()->utc())
+            ->where('checked_in_at', '<', $tomorrow->copy()->utc());
+        $months = [];
+        for ($index = 0; $index < $range; $index++) {
+            $month = $start->copy()->addMonths($index);
+            $months[] = $month;
+            $query->selectRaw("count(case when checked_in_at >= ? and checked_in_at < ? then 1 end) as month_{$index}", [
+                $month->copy()->utc(), $month->copy()->addMonth()->utc(),
+            ]);
+        }
+        $counts = $query->first();
+
+        return array_map(fn (Carbon $month, int $index): array => [
+            'label' => $month->format('M Y'),
+            'count' => (int) $counts->{"month_{$index}"},
+        ], $months, array_keys($months));
     }
 
     private function directorMetrics(Carbon $today): array

@@ -5,34 +5,181 @@
         $beneficiaries = route($isCaseworker ? 'my-caseload.index' : 'beneficiaries.index', ['status' => 'active']);
         $reportDates = ['date_from' => $today->copy()->subDays(6)->toDateString(), 'date_to' => $today->toDateString()];
         $weekStart = $today->copy()->startOfWeek()->addWeeks($weekOffset);
+        $monthDates = ['date_from' => $today->copy()->startOfMonth()->toDateString(), 'date_to' => $today->toDateString()];
+        $releaseTotal = $assistanceDistribution->sum();
         $cards = [
-            ['Activities', $activitiesCount, 'Program activities', 'calendar', route('activities.index')],
-            ['Attendance', $attendanceCount, 'Attendance check-ins', 'calendar-days', route('reports.index')],
-            ['Assistance', $assistanceReleasesCount, 'Assistance releases', 'clipboard-document-check', route('reports.index')],
-            ['Applications', $pendingApplicationsCount, $isCaseworker ? 'Assigned for assessment' : 'Pending review', 'document-text', $queue],
+            ['Active Beneficiaries', $activeBeneficiariesCount, 'users', $beneficiaries, null],
+            ['Activities This Month', $activitiesThisMonth, 'calendar', route('activities.index'), $previousActivities],
+            ['Assistance Released This Month', $releaseTotal, 'gift', route('reports.index', $monthDates), $previousAssistance],
+            ['Pending Applications', $pendingApplicationsCount, 'document-text', $queue, null],
         ];
+        $chartStep = max(1, (int) ceil(max(array_column($participation, 'count')) / 3));
+        $chartMax = $chartStep * 3;
+        $points = [];
+        foreach ($participation as $index => $month) {
+            $points[] = (12 + 576 * $index / (count($participation) - 1)).','.(132 - 120 * $month['count'] / $chartMax);
+        }
+        $chartPoints = implode(' ', $points);
+        $categories = ['education' => 'Education', 'healthcare' => 'Healthcare', 'gifts' => 'Gifts', 'other' => 'Other'];
+        $colors = ['#b91c1c', '#d88a00', '#e78792', '#7663a8'];
+        $stops = [];
+        $offset = 0;
+        foreach ($assistanceDistribution as $category => $count) {
+            $end = $offset + $count / $releaseTotal * 100;
+            $stops[] = $colors[count($stops) % count($colors)].' '.$offset.'% '.$end.'%';
+            $offset = $end;
+        }
     @endphp
-    <main class="rlc-dashboard rlcp-dashboard-brand rlc-wire-dashboard"
+    <main class="rlc-dashboard rlcp-dashboard-brand rlc-staff-dashboard"
         @if ($isCaseworker) x-data="caseloadDashboard" data-caseload-dashboard data-endpoint="{{ route('dashboard.caseload', absolute: false) }}" @endif>
-        <nav class="rlc-panel rlc-wire-stats" aria-label="Dashboard summary">
-            <a href="{{ $beneficiaries }}" class="rlc-wire-stat rlc-wire-beneficiaries" wire:navigate>
-                <flux:icon.users class="size-5" />
-                <span>
-                    <span class="rlc-wire-stat-label">Active Beneficiaries</span>
-                    <strong @if ($isCaseworker) data-caseload-count="active" @endif>{{ number_format($activeBeneficiariesCount) }}</strong>
-                </span>
-            </a>
-            @foreach ($cards as [$label, $count, $description, $icon, $href])
-                <a href="{{ $href }}" class="rlc-wire-stat" aria-label="{{ $label }} ({{ $description }}), {{ number_format($count) }}" wire:navigate>
-                    <flux:icon :name="$icon" class="size-5" />
+        <header class="rlc-staff-intro">
+            <div><h1>Staff Dashboard</h1><p>Welcome back, {{ $isCaseworker ? 'Caseworker' : 'Project Director' }}.</p></div>
+            <time datetime="{{ $today->toDateString() }}"><flux:icon.calendar class="size-5" />{{ $today->format('D, M j, Y') }}</time>
+        </header>
+
+        <nav class="rlc-staff-metrics" aria-label="Dashboard summary">
+            @foreach ($cards as [$label, $count, $icon, $href, $previous])
+                <a href="{{ $href }}" class="rlc-wire-stat rlc-staff-metric" wire:navigate>
+                    <flux:icon :name="$icon" class="size-7" />
                     <span>
+                        <strong @if ($isCaseworker && $loop->first) data-caseload-count="active" @endif>{{ number_format($count) }}</strong>
                         <span class="rlc-wire-stat-label">{{ $label }}</span>
-                        <strong>{{ number_format($count) }}</strong>
+                        @if ($previous !== null)
+                            @php($change = $previous > 0 ? round(($count - $previous) / $previous * 100, 1) : $count)
+                            <small>{{ $change > 0 ? '+' : '' }}{{ number_format($change, $previous > 0 ? 1 : 0) }}{{ $previous > 0 ? '%' : '' }} vs. this time last month</small>
+                        @endif
                     </span>
                 </a>
             @endforeach
         </nav>
-        <div class="rlc-wire-main">
+
+        <div class="rlc-staff-charts">
+            <section class="rlc-panel" aria-labelledby="participation-heading">
+                <div class="rlc-panel-heading">
+                    <div><h2 id="participation-heading">Program Participation</h2><p>Attendance check-ins</p></div>
+                    <flux:dropdown position="bottom" align="end">
+                        <flux:button size="sm" icon:trailing="chevron-down" aria-label="Participation range, last {{ $dashboardFilters['range'] }} months">Last {{ $dashboardFilters['range'] }} months</flux:button>
+                        <flux:menu>
+                            @foreach ([3, 6, 12] as $months)
+                                <flux:menu.item :href="route('dashboard', array_replace($dashboardFilters, ['range' => $months]))"
+                                    :aria-current="$dashboardFilters['range'] === $months ? 'true' : null" wire:navigate>Last {{ $months }} months</flux:menu.item>
+                            @endforeach
+                        </flux:menu>
+                    </flux:dropdown>
+                </div>
+                @if (array_sum(array_column($participation, 'count')) > 0)
+                    <div class="rlc-chart-plot" aria-hidden="true">
+                        <div class="rlc-chart-scale">
+                            @foreach ([$chartMax, $chartStep * 2, $chartStep, 0] as $tick)<span>{{ number_format($tick) }}</span>@endforeach
+                        </div>
+                    <svg class="rlc-participation-plot" viewBox="0 0 600 144" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="rlc-chart-grid" d="M0 12H600 M0 52H600 M0 92H600 M0 132H600" />
+                        <polygon class="rlc-chart-area" points="12,132 {{ $chartPoints }} 588,132" />
+                        <polyline class="rlc-chart-line" points="{{ $chartPoints }}" />
+                    </svg>
+                    <div class="rlc-chart-months" aria-hidden="true">
+                        @foreach ($participation as $month)
+                            @if (count($participation) <= 6 || $loop->first || $loop->last || $loop->index % 2 === 0)
+                                <span>{{ substr($month['label'], 0, 3) }}</span>
+                            @endif
+                        @endforeach
+                    </div>
+                    </div>
+                    <details class="rlc-chart-values">
+                        <summary>View monthly counts</summary>
+                        <dl>@foreach ($participation as $month)<div><dt>{{ $month['label'] }}</dt><dd>{{ number_format($month['count']) }}</dd></div>@endforeach</dl>
+                    </details>
+                @else
+                    <p class="rlc-wire-empty" role="status">No attendance check-ins in this period.</p>
+                @endif
+            </section>
+
+            <section class="rlc-panel" aria-labelledby="distribution-heading">
+                <div class="rlc-panel-heading"><div><h2 id="distribution-heading">Assistance Distribution</h2><p>{{ $today->format('F Y') }}</p></div></div>
+                @if ($releaseTotal > 0)
+                    <div class="rlc-distribution">
+                        <div class="rlc-distribution-ring" style="--distribution: conic-gradient({{ implode(', ', $stops) }})" aria-hidden="true">
+                            <span><strong>{{ number_format($releaseTotal) }}</strong>Releases</span>
+                        </div>
+                        <ul aria-label="Assistance releases by category">
+                            @foreach ($assistanceDistribution as $category => $count)
+                                <li><span class="rlc-distribution-dot" style="--category-color: {{ $colors[$loop->index % count($colors)] }}" aria-hidden="true"></span><span>{{ $categories[$category] ?? \Illuminate\Support\Str::headline($category) }}</span><strong>{{ number_format($count) }}</strong><span>{{ number_format($count / $releaseTotal * 100, 1) }}%</span></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    <p class="rlc-wire-empty" role="status">No assistance releases recorded this month.</p>
+                @endif
+            </section>
+        </div>
+
+        <section class="rlc-staff-workspace" aria-label="Activity workspace">
+            <p class="sr-only" role="status">{{ ['recent' => 'Recent activities', 'upcoming' => 'Upcoming activities', 'pending' => 'Pending actions'][$dashboardFilters['tab']] }}{{ $dashboardFilters['area'] && $dashboardFilters['tab'] !== 'pending' ? ', '.$areas[$dashboardFilters['area']] : '' }}</p>
+            <div class="rlc-staff-toolbar">
+                <nav aria-label="Activity views">
+                    @foreach (['recent' => 'Recent Activities', 'upcoming' => 'Upcoming Activities', 'pending' => 'Pending Actions'] as $tab => $label)
+                        <a href="{{ route('dashboard', array_replace($dashboardFilters, ['tab' => $tab])) }}"
+                            @if ($dashboardFilters['tab'] === $tab) aria-current="page" @endif wire:navigate>{{ $label }}</a>
+                    @endforeach
+                </nav>
+                <div class="rlc-staff-tools">
+                    @if ($dashboardFilters['tab'] !== 'pending')
+                        <flux:dropdown position="bottom" align="end">
+                            <flux:button icon="funnel" size="sm"> {{ $areas[$dashboardFilters['area']] ?? 'Filter' }} </flux:button>
+                            <flux:menu>
+                                @foreach (['' => 'All areas'] + $areas as $area => $label)
+                                    <flux:menu.item :href="route('dashboard', array_replace($dashboardFilters, ['area' => $area ?: null]))"
+                                        :aria-current="($dashboardFilters['area'] ?? '') === $area ? 'true' : null" wire:navigate>{{ $label }}</flux:menu.item>
+                                @endforeach
+                            </flux:menu>
+                        </flux:dropdown>
+                    @endif
+                    @can('create', \App\Models\ProgramActivity::class)
+                        <flux:button :href="route('activities.create')" variant="primary" icon="plus" size="sm" wire:navigate>Add Activity</flux:button>
+                    @endcan
+                </div>
+            </div>
+            @if ($dashboardFilters['tab'] !== 'pending')
+                <div class="rlc-panel rlc-staff-activity-list">
+                    @if ($dashboardActivities->isNotEmpty())
+                        <table class="rlc-wire-table">
+                            <thead><tr><th scope="col">Activity</th><th scope="col">Check-ins</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($dashboardActivities as $activity)
+                                    @php($status = $activity->activity_date->isSameDay($today) ? 'Today' : ($activity->activity_date->toDateString() > $today->toDateString() ? 'Upcoming' : 'Past'))
+                                    <tr>
+                                        <th scope="row"><a href="{{ route('activities.show', $activity) }}" wire:navigate>{{ $activity->title }}</a></th>
+                                        <td data-label="Check-ins">{{ number_format($activity->attendances_count) }}</td>
+                                        <td data-label="Date"><time datetime="{{ $activity->activity_date->toDateString() }}">{{ $activity->activity_date->format('M j, Y') }}</time></td>
+                                        <td data-label="Status"><span class="rlc-activity-status" data-status="{{ strtolower($status) }}">{{ $status }}</span></td>
+                                        <td class="rlc-activity-actions">
+                                            <flux:dropdown position="bottom" align="end">
+                                                <flux:button icon="ellipsis-horizontal" variant="ghost" size="sm" aria-label="Actions for {{ $activity->title }}" />
+                                                <flux:menu>
+                                                    <flux:menu.item :href="route('activities.show', $activity)" wire:navigate>View activity</flux:menu.item>
+                                                    @can('update', $activity)
+                                                        <flux:menu.item :href="route('activities.edit', $activity)" wire:navigate>Edit activity</flux:menu.item>
+                                                    @endcan
+                                                </flux:menu>
+                                            </flux:dropdown>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        <a class="rlc-staff-view-all" href="{{ route('activities.index') }}" wire:navigate>View all activities</a>
+                    @else
+                        <div class="rlc-wire-empty" role="status">
+                            <p>{{ $dashboardFilters['area'] ? 'No activities match this filter.' : ($dashboardFilters['tab'] === 'upcoming' ? 'No upcoming activities are scheduled.' : 'No recent activities to show.') }}</p>
+                            @if ($dashboardFilters['area'])
+                                <a href="{{ route('dashboard', array_replace($dashboardFilters, ['area' => null])) }}" wire:navigate>Clear filters</a>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endif
+        @if ($dashboardFilters['tab'] === 'pending')
+            <div class="rlc-wire-main">
             <section class="rlc-panel" aria-labelledby="dashboard-applications">
                 <div class="rlc-panel-heading">
                     <h2 id="dashboard-applications">Work queue</h2>
@@ -79,13 +226,15 @@
                 </div>
             </section>
         </div>
+        @endif
+        </section>
         <aside class="rlc-wire-side" aria-label="Dashboard schedule">
             <section class="rlc-panel" aria-labelledby="dashboard-calendar">
                 <div class="rlc-panel-heading rlc-wire-calendar-header">
                     <h2 id="dashboard-calendar">Schedule Calendar</h2>
                     <div class="rlc-wire-week-controls">
-                        @if ($weekOffset > -520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', ['week' => $weekOffset - 1]) }}" aria-label="Previous week" wire:navigate><flux:icon.chevron-left class="size-5" /></a>@endif
-                        @if ($weekOffset < 520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', ['week' => $weekOffset + 1]) }}" aria-label="Next week" wire:navigate><flux:icon.chevron-right class="size-5" /></a>@endif
+                        @if ($weekOffset > -520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', array_replace($dashboardFilters, ['week' => $weekOffset - 1])) }}" aria-label="Previous week" wire:navigate><flux:icon.chevron-left class="size-5" /></a>@endif
+                        @if ($weekOffset < 520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', array_replace($dashboardFilters, ['week' => $weekOffset + 1])) }}" aria-label="Next week" wire:navigate><flux:icon.chevron-right class="size-5" /></a>@endif
                         <span>{{ $weekStart->format('M Y') }}</span>
                     </div>
                 </div>

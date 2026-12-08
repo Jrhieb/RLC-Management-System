@@ -68,14 +68,14 @@
                     $event.preventDefault();
                     $event.stopPropagation();
                     systemMenu.hidePopover();
-                    $el.querySelector('[data-system-menu-trigger]').focus();
+                    requestAnimationFrame(() => $el.querySelector('[data-system-menu-trigger]')?.focus({ preventScroll: true }));
                     return;
                 }
                 if (!$event.defaultPrevented && $el.matches('[data-flux-sidebar-on-mobile]:not([data-flux-sidebar-collapsed-mobile])')) {
                     $event.preventDefault();
                     const trigger = document.querySelector('[data-flux-sidebar-toggle][aria-controls=staff-sidebar]');
                     trigger?.click();
-                    trigger?.focus();
+                    requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
                 }
             ">
             <flux:sidebar.header>
@@ -158,7 +158,11 @@
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
 
             @if (request()->routeIs('dashboard'))
-                <h1 class="rlc-dashboard-title">Dashboard</h1>
+                <nav class="rlc-dashboard-breadcrumb" aria-label="{{ __('Breadcrumb') }}">
+                    <span class="hidden lg:inline">{{ __('System') }}</span>
+                    <flux:icon.chevron-right class="hidden size-4 lg:block" aria-hidden="true" />
+                    <span aria-current="page">{{ __('Dashboard') }}</span>
+                </nav>
             @endif
             <flux:spacer />
 

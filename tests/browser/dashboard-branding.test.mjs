@@ -100,6 +100,40 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         await ui.close();
     }
 });
+test("staff dashboard exposes working overview controls at desktop and mobile widths", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until } = ui;
+    try {
+        for (const [width, role, theme] of [[1440, "project_director", "light"], [390, "caseworker", "dark"]]) {
+            await ui.viewport(width, 900);
+            await ui.navigate(role);
+            await ui.theme(theme);
+            assert.equal(await evaluate("document.querySelectorAll('.rlc-staff-metric').length"), 4);
+            assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            await evaluate("document.querySelector('.rlc-chart-values summary').click()");
+            assert.equal(await evaluate("document.querySelector('.rlc-chart-values').open"), true);
+            await evaluate("document.querySelector('.rlc-chart-values summary').click()");
+            const menu = "document.querySelector('[data-flux-menu]:popover-open')";
+            for (const [trigger, urls] of [
+                ["[aria-label^='Participation range']", ["range=3", "range=6", "range=12"]],
+                [".rlc-staff-tools ui-dropdown button", ["area=spiritual"]],
+                [".rlc-activity-actions button", ["/activities/9200", "/activities/9200/edit"]],
+            ]) {
+                await evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`);
+                await until(`!!${menu}`);
+                const links = await evaluate(`[...${menu}.querySelectorAll('a')].map(link => link.href)`);
+                assert.ok(urls.every(url => links.some(link => link.includes(url))), JSON.stringify(links));
+                await evaluate(`${menu}.hidePopover()`);
+            }
+            assert.equal(await evaluate("!!document.querySelector('.rlc-staff-tools a[href$=\"/activities/create\"]')"), true);
+            await evaluate("document.querySelector('.rlc-staff-toolbar a[href*=\"tab=upcoming\"]').click()");
+            await until("new URLSearchParams(location.search).get('tab') === 'upcoming'");
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 const geometry = `(() => {
     const selectors = '[data-flux-sidebar], [data-flux-header], .rlc-brand, .rlc-brand-mark, .rlc-dashboard, .rlc-toolbar, .rlc-welcome, .rlc-stats, .rlc-stat, .rlc-panels, .rlc-caseload-panels, .rlc-panel, .rlc-panel-heading, .rlc-chart, .rlc-bar-slot, .rlc-bar, .rlc-caseload-preview li, .rlc-button, .rlc-search, .rlc-date';
     return [...document.querySelectorAll(selectors)].map(el => {

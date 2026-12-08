@@ -58,11 +58,17 @@ class DashboardBrandingTest extends TestCase
         $activity = new ProgramActivity;
         $activity->setRawAttributes([
             'id' => 9200, 'title' => 'Synthetic activity for layout review', 'activity_date' => '2031-04-23',
-            'start_time' => '09:00', 'location' => 'Test location', 'development_area' => 'spiritual',
+            'start_time' => '09:00', 'location' => 'Test location', 'development_area' => 'spiritual', 'attendances_count' => 3,
         ]);
         $data = [
             'activeBeneficiariesCount' => 7, 'activitiesCount' => 4, 'attendanceCount' => 11,
             'pendingApplicationsCount' => 2,
+            'activitiesThisMonth' => 4, 'previousActivities' => 3, 'previousAssistance' => 2,
+            'assistanceDistribution' => collect(['education' => 2, 'healthcare' => 1]),
+            'participation' => [['label' => 'Feb 2031', 'count' => 2], ['label' => 'Mar 2031', 'count' => 5], ['label' => 'Apr 2031', 'count' => 8]],
+            'dashboardFilters' => ['tab' => 'recent', 'range' => 3, 'area' => null, 'week' => 0],
+            'dashboardActivities' => collect([$activity]),
+            'areas' => ['spiritual' => 'Spiritual'],
             'assistanceReleasesCount' => 3, 'todaysActivities' => collect([$activity]),
             'isCaseworker' => $role === 'caseworker', 'today' => now('Asia/Manila'), 'weekOffset' => 0,
             'attendanceRows' => collect(), 'followUps' => collect(), 'newApplications' => collect(),
@@ -85,9 +91,9 @@ class DashboardBrandingTest extends TestCase
             ->assertSee('data-system-menu-trigger', false)
             ->assertSeeInOrder(['Records Retention', 'Settings and Privacy', 'Display and Accessibility', 'Logout'])
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
-            ->assertSeeInOrder(['Active Beneficiaries', 'Activities', 'Attendance', 'Assistance', 'Applications', 'Work queue', 'Follow-ups', 'Schedule Calendar', 'Attendance Overview']);
+            ->assertSeeInOrder(['Staff Dashboard', 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
         $html = $response->getContent();
-        $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat"'));
+        $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
         $response->assertSee(route($role === 'project_director' ? 'ppi-applications.index' : 'applications.assigned'));
         $this->assertSame($role === 'project_director', str_contains($html, 'aria-label="Caseworkers"'));
