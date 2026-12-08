@@ -570,3 +570,10 @@
     text-decoration: underline;
     text-underline-offset: .2em;
 }
+
+.rlcp-public .public-activity-popup__facebook {
+    display: block;
+    width: min(100%, 500px);
+    margin-inline: auto;
+    border: 0;
+}

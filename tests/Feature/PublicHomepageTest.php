@@ -99,6 +99,19 @@ class PublicHomepageTest extends TestCase
             ->assertSee('More details on social media');
     }
 
+    public function test_activity_popup_embeds_the_featured_facebook_post_without_a_poster(): void
+    {
+        $announcement = require config_path('public-activity.php');
+        $postUrl = $announcement['embedded_post_url'];
+        config(['public-activity.embedded_post_url' => $postUrl]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('data-public-activity-popup', false)
+            ->assertSee('data-public-activity-embed="https://www.facebook.com/plugins/post.php?href='.rawurlencode($postUrl).'&amp;show_text=true&amp;width=500"', false)
+            ->assertSee('href="'.$postUrl.'"', false)
+            ->assertSee('View Facebook post');
+    }
+
     public function test_activity_popup_is_hidden_without_a_valid_join_url(): void
     {
         config([
