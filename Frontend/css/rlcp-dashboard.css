@@ -113,6 +113,8 @@
     z-index: 5;
 }
 .rlc-dashboard-header-search .rlc-search { width: 100%; max-width: none; min-width: 0; }
+.rlc-dashboard-header .rlc-dashboard-header-search .rlc-search { min-height: 2.75rem; border-radius: 999px; }
+.rlc-dashboard-header { column-gap: .75rem; }
 .rlc-wire-main, .rlc-wire-side { display: grid; gap: 16px; min-width: 0; }
 .rlc-wire-dashboard .rlc-panel { border-radius: 14px; padding: 16px; box-shadow: none; }
 .rlc-wire-dashboard h2 { font-size: 1rem; font-weight: 700; line-height: 1.35; }
@@ -160,7 +162,7 @@
 .rlc-wire-stat strong { display: block; font-size: 1.375rem; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rlc-wire-week-controls { display: flex; align-items: center; gap: 4px; font-size: .8125rem; white-space: nowrap; }
 .rlc-wire-week-controls .rlc-button { min-width: 2.5rem; padding: 0; }
-.rlc-dashboard-header .rlc-notification-button { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; flex: none; }
+.rlc-dashboard-header .rlc-notification-button { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; flex: none; border-radius: 50%; }
 .rlc-dashboard-header .rlc-notification-button svg { width: 1.25rem; height: 1.25rem; }
 .rlc-dashboard-header :is(button, a):focus-visible,
 .rlc-wire-caseload > summary:focus-visible { outline: 2px solid var(--rlcp-highlight-text); outline-offset: 2px; }
@@ -310,10 +312,10 @@
     place-items: center;
     width: 100%;
     height: 2rem;
-    border: 1px solid #d9d5d0;
+    border: 1px solid var(--rlcp-border);
     border-radius: inherit;
-    background: #fff;
-    color: #5e5751;
+    background: transparent;
+    color: var(--rlcp-text);
 }
 .rlc-theme-thumb {
     position: absolute;
@@ -322,19 +324,14 @@
     width: 1.625rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #f2eeea;
-    box-shadow: 0 1px 3px #211a1633;
+    border: 1px solid currentColor;
+    background: transparent;
 }
 .rlc-theme-track svg { position: relative; }
-.rlc-theme-sun { color: #8c4a06; }
-.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-thumb {
-    transform: translateX(1.75rem);
-    background: #302a37;
-}
-.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-moon { color: #fff; }
-.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-sun { color: inherit; }
+.rlc-dashboard-theme:hover .rlc-theme-track { border-color: currentColor; }
+.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-thumb { transform: translateX(1.75rem); }
 @media (prefers-reduced-motion: no-preference) {
-    .rlc-theme-thumb { transition: transform 180ms ease-out, background-color 180ms ease-out; }
+    .rlc-theme-thumb { transition: transform 180ms ease-out; }
     .rlc-theme-track svg { transition: color 180ms ease-out; }
     .rlcp-staff-brand,
     .rlcp-staff-brand > [data-flux-header],
