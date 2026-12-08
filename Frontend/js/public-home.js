@@ -43,7 +43,7 @@ export function initializePublicHome(root) {
             if (!doc.hidden && !doc.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) {
                 showActivity();
             }
-        }, 15_000);
+        }, 10_000);
     }
 
     const toggle = root.querySelector("[data-menu-toggle]");
