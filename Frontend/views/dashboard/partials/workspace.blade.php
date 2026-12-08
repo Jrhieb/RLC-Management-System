@@ -135,7 +135,9 @@
                         </flux:dropdown>
                     @endif
                     @can('create', \App\Models\ProgramActivity::class)
-                        <flux:button :href="route('activities.create')" variant="primary" icon="plus" size="sm" wire:navigate>Add Activity</flux:button>
+                        <flux:modal.trigger name="dashboard-add-activity">
+                            <flux:button type="button" variant="primary" icon="plus" size="sm" data-dashboard-add-activity>Add Activity</flux:button>
+                        </flux:modal.trigger>
                     @endcan
                 </div>
             </div>
@@ -302,5 +304,20 @@
                 <p class="rlc-caseload-error" role="status" x-cloak x-show="error" x-text="error"></p>
             </details>
         @endif
+        @can('create', \App\Models\ProgramActivity::class)
+            <flux:modal name="dashboard-add-activity" class="w-full max-w-xl" :dismissible="false" aria-labelledby="dashboard-add-activity-title">
+                <div class="space-y-4">
+                    <div>
+                        <flux:heading id="dashboard-add-activity-title" size="lg">Add Activity</flux:heading>
+                        <flux:text class="mt-1">Fields marked * are required.</flux:text>
+                    </div>
+
+                    @include('activities.create-form', ['inModal' => true])
+                </div>
+            </flux:modal>
+            @if (old('_activity_modal'))
+                <div data-reopen-activity="true" x-data x-init="$nextTick(() => $flux.modal('dashboard-add-activity').show())"></div>
+            @endif
+        @endcan
     </main>
 </x-layouts::app>

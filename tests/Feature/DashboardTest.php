@@ -205,6 +205,20 @@ class DashboardTest extends TestCase
             ->assertSee('Clear filters');
     }
 
+    public function test_dashboard_activity_validation_reopens_the_creation_modal(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user)->from(route('dashboard'))->post(route('activities.store'), [
+            '_activity_modal' => '1',
+            'title' => 'Activity in progress',
+        ])->assertRedirect(route('dashboard'))->assertSessionHasErrors(['activity_date', 'development_area']);
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('data-reopen-activity="true"', false)
+            ->assertSee('value="Activity in progress"', false);
+    }
+
     private function application(string $status, array $attributes = []): BeneficiaryApplication
     {
         return BeneficiaryApplication::create($attributes + [

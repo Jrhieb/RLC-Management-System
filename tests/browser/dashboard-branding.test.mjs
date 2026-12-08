@@ -125,7 +125,11 @@ test("staff dashboard exposes working overview controls at desktop and mobile wi
                 assert.ok(urls.every(url => links.some(link => link.includes(url))), JSON.stringify(links));
                 await evaluate(`${menu}.hidePopover()`);
             }
-            assert.equal(await evaluate("!!document.querySelector('.rlc-staff-tools a[href$=\"/activities/create\"]')"), true);
+            await evaluate("document.querySelector('[data-dashboard-add-activity]').click()");
+            await until("!!document.querySelector('dialog[open] #dashboard-add-activity-title')");
+            assert.equal(await evaluate("new URL(document.querySelector('dialog[open] form').action).pathname"), "/activities");
+            await ui.key("Escape");
+            await until("!document.querySelector('dialog[open] #dashboard-add-activity-title')");
             await evaluate("document.querySelector('.rlc-staff-toolbar a[href*=\"tab=upcoming\"]').click()");
             await until("new URLSearchParams(location.search).get('tab') === 'upcoming'");
         }
