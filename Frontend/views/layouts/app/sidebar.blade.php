@@ -172,13 +172,15 @@
                 @endcan
             @endunless
             @if ($isDashboard)
-                <flux:button variant="ghost" class="rlc-dashboard-theme" x-data
+                <button type="button" role="switch" class="rlc-dashboard-theme" x-data
                     x-on:click="$flux.dark = ! $flux.dark"
-                    aria-label="{{ __('Dark mode') }}" x-bind:aria-pressed="$flux.dark.toString()"
-                    title="{{ __('Toggle dark mode') }}">
-                    <flux:icon.moon class="size-5 dark:hidden" />
-                    <flux:icon.sun class="hidden size-5 dark:block" />
-                </flux:button>
+                    aria-label="{{ __('Dark mode') }}" x-bind:aria-checked="$flux.dark.toString()">
+                    <span class="rlc-theme-track" aria-hidden="true">
+                        <span class="rlc-theme-thumb"></span>
+                        <flux:icon.sun class="rlc-theme-sun size-4" />
+                        <flux:icon.moon class="rlc-theme-moon size-4" />
+                    </span>
+                </button>
             @endif
 
             @unless ($mobileOnlyHeader)

@@ -199,15 +199,21 @@ test("dashboard theme toggle works by keyboard without changing the responsive l
             await ui.viewport(width);
             await ui.navigate(role);
             await ui.theme("light");
-            await ui.until(`${button}.getAttribute('aria-pressed') === 'false'`);
+            await ui.until(`${button}.getAttribute('aria-checked') === 'false'`);
             await ui.evaluate(`${button}.focus()`);
             await ui.key("Enter");
-            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-pressed') === 'true'`);
+            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'true'`);
             assert.equal(await ui.evaluate(`document.activeElement === ${button}`), true);
             assert.equal(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
-            assert.deepEqual(await ui.evaluate(`Array.from(${button}.querySelectorAll('svg')).map(icon => icon.getBoundingClientRect().width)`), [0, 20]);
-            await ui.key("Enter");
-            await ui.until(`!document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-pressed') === 'false'`);
+            assert.equal(await ui.evaluate("localStorage.getItem('flux.appearance')"), "dark");
+            await ui.evaluate("document.querySelector('.rlc-staff-toolbar a[href*=\"tab=upcoming\"]').click()");
+            await ui.until("new URLSearchParams(location.search).get('tab') === 'upcoming'");
+            await ui.until(`${button}.getAttribute('aria-checked') === 'true'`);
+            await ui.navigate(role);
+            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'true'`);
+            await ui.evaluate(`${button}.focus()`);
+            await ui.key(" ");
+            await ui.until(`!document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'false'`);
         }
         assert.deepEqual(ui.errors, []);
     } finally {
