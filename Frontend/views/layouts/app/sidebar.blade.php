@@ -62,7 +62,15 @@
                     });
                 }
             "
-            x-on:keydown.escape.window="
+            x-on:keydown.escape.window.capture="
+                const systemMenu = $el.querySelector('[data-system-menu]:popover-open');
+                if (systemMenu) {
+                    $event.preventDefault();
+                    $event.stopPropagation();
+                    systemMenu.hidePopover();
+                    $el.querySelector('[data-system-menu-trigger]').focus();
+                    return;
+                }
                 if (!$event.defaultPrevented && $el.matches('[data-flux-sidebar-on-mobile]:not([data-flux-sidebar-collapsed-mobile])')) {
                     $event.preventDefault();
                     const trigger = document.querySelector('[data-flux-sidebar-toggle][aria-controls=staff-sidebar]');
@@ -96,26 +104,41 @@
             <flux:spacer />
 
             <flux:sidebar.nav class="rlc-sidebar-footer" aria-label="{{ __('System') }}">
-                <div class="rlc-sidebar-heading" aria-hidden="true">{{ __('System') }}</div>
-                @if ($hasStaffAccess && ($staff->isProjectDirector() || $staff->isEligibleCaseworker()))
-                    <flux:sidebar.item icon="archive-box" :href="route('retention.index')" :current="request()->routeIs('retention.*')" aria-label="Records Retention" wire:navigate>
-                        Records Retention
+                <flux:dropdown position="top" align="start" class="block w-full">
+                    <flux:sidebar.item icon="cog" icon:trailing="chevron-up" type="button"
+                        :current="request()->routeIs('retention.*', 'profile.*', 'security.*', 'appearance.*')"
+                        :aria-label="__('System menu')" class="in-data-flux-sidebar-collapsed-desktop:mx-auto" data-system-menu-trigger>
+                        {{ __('System') }}
                     </flux:sidebar.item>
-                @endif
-                <flux:sidebar.item icon="cog" :href="route($staff->requiresAccountReview() ? 'security.edit' : 'profile.edit')"
-                    :current="request()->routeIs('profile.*', 'security.*')" :aria-current="request()->routeIs('profile.*', 'security.*') ? 'page' : null"
-                    :aria-label="__('Settings and Privacy')" wire:navigate>
-                    {{ __('Settings and Privacy') }}
-                </flux:sidebar.item>
-                @if ($hasStaffAccess)
-                    <flux:sidebar.item icon="sun" :href="route('appearance.edit')" :current="request()->routeIs('appearance.*')"
-                        :aria-current="request()->routeIs('appearance.*') ? 'page' : null" :aria-label="__('Display and Accessibility')" wire:navigate>
-                        {{ __('Display and Accessibility') }}
-                    </flux:sidebar.item>
-                @endif
-                <flux:sidebar.item icon="arrow-right-start-on-rectangle" type="button" x-data x-on:click="$flux.modal('confirm-logout').show()" :aria-label="__('Logout')">
-                    {{ __('Logout') }}
-                </flux:sidebar.item>
+
+                    <flux:menu class="min-w-56" data-system-menu>
+                        @if ($hasStaffAccess && ($staff->isProjectDirector() || $staff->isEligibleCaseworker()))
+                            <flux:menu.item icon="archive-box" :href="route('retention.index')"
+                                :aria-current="request()->routeIs('retention.*') ? 'page' : null" wire:navigate>
+                                {{ __('Records Retention') }}
+                            </flux:menu.item>
+                        @endif
+
+                        <flux:menu.item icon="cog" :href="route($staff->requiresAccountReview() ? 'security.edit' : 'profile.edit')"
+                            :aria-current="request()->routeIs('profile.*', 'security.*') ? 'page' : null" wire:navigate>
+                            {{ __('Settings and Privacy') }}
+                        </flux:menu.item>
+
+                        @if ($hasStaffAccess)
+                            <flux:menu.item icon="sun" :href="route('appearance.edit')"
+                                :aria-current="request()->routeIs('appearance.*') ? 'page' : null" wire:navigate>
+                                {{ __('Display and Accessibility') }}
+                            </flux:menu.item>
+                        @endif
+
+                        <flux:menu.separator />
+
+                        <flux:menu.item icon="arrow-right-start-on-rectangle" as="button" type="button"
+                            x-data x-on:click="$flux.modal('confirm-logout').show()">
+                            {{ __('Logout') }}
+                        </flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
             </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />

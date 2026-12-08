@@ -82,6 +82,8 @@ class DashboardBrandingTest extends TestCase
         $response = $this->get(route('dashboard'))->assertOk()
             ->assertSee($user->name)->assertSee('dashboard-beneficiary-search')
             ->assertSee('rlc-notification-panel')->assertSee('sidebar-menu-button')
+            ->assertSee('data-system-menu-trigger', false)
+            ->assertSeeInOrder(['Records Retention', 'Settings and Privacy', 'Display and Accessibility', 'Logout'])
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
             ->assertSeeInOrder(['Active Beneficiaries', 'Activities', 'Attendance', 'Assistance', 'Applications', 'Attendance Overview', 'Schedule Calendar', 'Work queue', 'Follow-ups']);
         $html = $response->getContent();

@@ -36,6 +36,9 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
     const { evaluate, until, key } = ui;
     const sidebar = "document.querySelector('[data-flux-sidebar]')";
     const collapse = "document.querySelector('[data-flux-sidebar-collapse] button')";
+    const systemTrigger = "document.querySelector('[data-system-menu-trigger]')";
+    const systemMenu = "document.querySelector('[data-system-menu]')";
+    const displayLink = `${systemMenu}.querySelector('a[href$="/settings/appearance"]')`;
     try {
         await ui.viewport(1440);
         await ui.navigate("project_director");
@@ -43,14 +46,23 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         const links = await evaluate(`Object.fromEntries([...(${sidebar}).querySelectorAll('a[data-flux-sidebar-item]')].map(link => [link.getAttribute('aria-label'), new URL(link.href).pathname]))`);
         assert.equal(links.Applications, "/ppi-applications");
         assert.equal(links.Caseworkers, "/account-requests");
-        assert.equal(links.Assistance, "/beneficiaries");
+        assert.equal(links["Beneficiary Registry"], "/beneficiaries");
         assert.equal(links.Activities, "/activities");
         await evaluate(`${collapse}.focus()`);
         await key("Enter");
         await until(`${sidebar}.getBoundingClientRect().width === 76`);
-        await evaluate(`${sidebar}.querySelector('a[aria-label="Display and Accessibility"]').click()`);
+        await evaluate(`${systemTrigger}.focus()`);
+        await key("Enter");
+        await until(`${systemMenu}.matches(':popover-open')`);
+        const menuItems = await evaluate(`[...${systemMenu}.querySelectorAll('[data-flux-menu-item]')].map(item => item.textContent.trim())`);
+        assert.deepEqual(menuItems, ["Records Retention", "Settings and Privacy", "Display and Accessibility", "Logout"]);
+        for (let index = 0; index < menuItems.length && !(await evaluate(`document.activeElement === ${displayLink}`)); index++) {
+            await key("ArrowDown");
+        }
+        await until(`document.activeElement === ${displayLink}`);
+        await key("Enter");
         await until("location.pathname === '/settings/appearance'");
-        await until(`${sidebar}.getBoundingClientRect().width === 76 && ${sidebar}.querySelector('[aria-current="page"]')?.getAttribute('aria-label') === 'Display and Accessibility'`);
+        await until(`${sidebar}.getBoundingClientRect().width === 76 && ${displayLink}.getAttribute('aria-current') === 'page'`);
         await ui.navigate("caseworker");
         await until(`${sidebar}.getBoundingClientRect().width === 76`);
         assert.equal(await evaluate(`new URL(${sidebar}.querySelector('a[aria-label="Applications"]').href).pathname`), "/assigned-applications");
@@ -63,6 +75,11 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         await until(`!${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
         await until(`${sidebar}.contains(document.activeElement)`);
         assert.equal(await evaluate(`${sidebar}.getBoundingClientRect().width`), 250);
+        await evaluate(`${systemTrigger}.click()`);
+        await until(`${systemMenu}.matches(':popover-open')`);
+        await key("Escape");
+        await until(`!${systemMenu}.matches(':popover-open') && document.activeElement === ${systemTrigger}`);
+        assert.equal(await evaluate(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`), false);
         await key("Escape");
         await until(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
         assert.equal(await evaluate(`document.activeElement === ${mobileToggle}`), true);
