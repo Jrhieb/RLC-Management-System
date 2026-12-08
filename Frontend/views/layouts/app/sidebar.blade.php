@@ -79,11 +79,19 @@
                 }
             ">
             <flux:sidebar.header>
-                <a class="rlc-brand" href="{{ route($hasStaffAccess ? 'dashboard' : 'account.status') }}" aria-label="{{ __('RLC Management System') }}" wire:navigate>
+                <div class="rlc-brand rlc-brand-desktop">
+                    <span class="rlc-brand-mark rlc-brand-toggle">
+                        <img src="{{ asset('images/branding/rlc-logo.png') }}" alt="" width="300" height="300">
+                        <flux:sidebar.collapse data-logo-sidebar-toggle tooltip="{{ __('Toggle sidebar') }}"
+                            data-label="{{ __('Toggle sidebar') }}" x-init="$el.querySelector('button').setAttribute('aria-label', $el.dataset.label)" />
+                    </span>
+                    <span class="rlc-brand-copy"><strong>{{ __('RLC Management System') }}</strong></span>
+                </div>
+                <a class="rlc-brand rlc-brand-mobile" href="{{ route($hasStaffAccess ? 'dashboard' : 'account.status') }}" aria-label="{{ __('RLC Management System') }}" wire:navigate>
                     <span class="rlc-brand-mark"><img src="{{ asset('images/branding/rlc-logo.png') }}" alt="" width="300" height="300"></span>
                     <span class="rlc-brand-copy"><strong>{{ __('RLC Management System') }}</strong></span>
                 </a>
-                <flux:sidebar.collapse class="in-data-flux-sidebar-on-desktop:not-in-data-flux-sidebar-collapsed-desktop:-mr-2" tooltip="{{ __('Collapse or expand sidebar') }}" />
+                <flux:sidebar.collapse class="lg:hidden" tooltip="{{ __('Collapse or expand sidebar') }}" />
             </flux:sidebar.header>
 
             <flux:sidebar.nav aria-label="{{ __('Staff navigation') }}">

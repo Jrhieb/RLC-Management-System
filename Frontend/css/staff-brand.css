@@ -130,6 +130,7 @@
 }
 .rlcp-staff-brand .rlc-sidebar .rlc-brand { padding: 4px; gap: 8px; }
 .rlc-sidebar .rlc-brand-mark { width: 34px; height: 34px; }
+.rlcp-staff-brand .rlc-sidebar .rlc-brand-desktop { display: none; }
 .rlc-sidebar .rlc-brand strong { font-size: .875rem; line-height: 1.25; letter-spacing: normal; }
 .rlc-sidebar .rlc-sidebar-section + .rlc-sidebar-section { margin-block-start: 10px; }
 .rlcp-staff-brand .rlc-sidebar .rlc-sidebar-heading {
@@ -146,10 +147,22 @@
         flex-direction: column;
         gap: 4px;
     }
-    .rlcp-staff-brand .rlc-sidebar[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-collapse] {
-        position: static;
+    .rlcp-staff-brand .rlc-sidebar .rlc-brand-mobile { display: none; }
+    .rlcp-staff-brand .rlc-sidebar .rlc-brand-desktop { display: flex; }
+    .rlc-brand-toggle { position: relative; }
+    .rlcp-staff-brand .rlc-sidebar .rlc-brand-toggle [data-logo-sidebar-toggle] {
+        position: absolute;
+        inset: -3px;
+        width: auto;
+        height: auto;
         opacity: 1;
-        margin-inline: auto;
+    }
+    .rlc-brand-toggle [data-logo-sidebar-toggle] svg { opacity: 0; }
+    .rlc-brand-toggle:has(button:focus-visible) img { opacity: 0; }
+    .rlc-brand-toggle:has(button:focus-visible) [data-logo-sidebar-toggle] svg { opacity: 1; }
+    @media (hover: hover) and (pointer: fine) {
+        .rlc-brand-toggle:hover img { opacity: 0; }
+        .rlc-brand-toggle:hover [data-logo-sidebar-toggle] svg { opacity: 1; }
     }
     .rlc-sidebar[data-flux-sidebar-collapsed-desktop] .rlc-sidebar-section + .rlc-sidebar-section {
         border-block-start: 1px solid var(--rlc-border);

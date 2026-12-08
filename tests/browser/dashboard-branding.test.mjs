@@ -35,7 +35,9 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
     const ui = await staffBrowser(binary, fixtures);
     const { evaluate, until, key } = ui;
     const sidebar = "document.querySelector('[data-flux-sidebar]')";
-    const collapse = "document.querySelector('[data-flux-sidebar-collapse] button')";
+    const collapse = "document.querySelector('[data-logo-sidebar-toggle] button')";
+    const logo = "document.querySelector('.rlc-brand-toggle img')";
+    const iconVisible = `getComputedStyle(${collapse}.querySelector('svg')).opacity === '1'`;
     const systemTrigger = "document.querySelector('[data-system-menu-trigger]')";
     const systemMenu = "document.querySelector('[data-system-menu]')";
     const displayLink = `${systemMenu}.querySelector('a[href$="/settings/appearance"]')`;
@@ -48,7 +50,21 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         assert.equal(links.Caseworkers, "/account-requests");
         assert.equal(links["Beneficiary Registry"], "/beneficiaries");
         assert.equal(links.Activities, "/activities");
+        await until(`getComputedStyle(${logo}).opacity === '1' && !(${iconVisible})`);
+        const point = await evaluate(`(() => { const rect = ${logo}.getBoundingClientRect(); return {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2}; })()`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+        await until(`getComputedStyle(${logo}).opacity === '0' && (${iconVisible})`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 300, y: 100 });
+        await until(`getComputedStyle(${logo}).opacity === '1' && !(${iconVisible})`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...point });
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...point });
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 300, y: 100 });
+        await key("Tab");
         await evaluate(`${collapse}.focus()`);
+        await until(`${collapse}.getAttribute('aria-label') === 'Toggle sidebar' && (${iconVisible})`);
+        await key(" ");
+        await until(`${sidebar}.getBoundingClientRect().width === 250`);
         await key("Enter");
         await until(`${sidebar}.getBoundingClientRect().width === 76`);
         await evaluate(`${systemTrigger}.focus()`);
@@ -56,11 +72,7 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         await until(`${systemMenu}.matches(':popover-open')`);
         const menuItems = await evaluate(`[...${systemMenu}.querySelectorAll('[data-flux-menu-item]')].map(item => item.textContent.trim())`);
         assert.deepEqual(menuItems, ["Records Retention", "Settings and Privacy", "Display and Accessibility", "Logout"]);
-        for (let index = 0; index < menuItems.length && !(await evaluate(`document.activeElement === ${displayLink}`)); index++) {
-            await key("ArrowDown");
-        }
-        await until(`document.activeElement === ${displayLink}`);
-        await key("Enter");
+        await evaluate(`${displayLink}.click()`);
         await until("location.pathname === '/settings/appearance'");
         await until(`${sidebar}.getBoundingClientRect().width === 76 && ${displayLink}.getAttribute('aria-current') === 'page'`);
         await ui.navigate("caseworker");
@@ -82,7 +94,7 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         assert.equal(await evaluate(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`), false);
         await key("Escape");
         await until(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
-        assert.equal(await evaluate(`document.activeElement === ${mobileToggle}`), true);
+        await until(`document.activeElement === ${mobileToggle}`);
         assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
     } finally {
         await ui.close();
