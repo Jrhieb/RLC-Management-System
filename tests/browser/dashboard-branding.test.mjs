@@ -157,6 +157,30 @@ test("Registry drawer and archive cancellation work by keyboard at phone and des
     }
 });
 
+test("dashboard theme toggle works by keyboard without changing the responsive layout", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const button = "document.querySelector('.rlc-dashboard-theme')";
+    try {
+        for (const [role, width] of [["caseworker", 375], ["project_director", 1440]]) {
+            await ui.viewport(width);
+            await ui.navigate(role);
+            await ui.theme("light");
+            await ui.until(`${button}.getAttribute('aria-pressed') === 'false'`);
+            await ui.evaluate(`${button}.focus()`);
+            await ui.key("Enter");
+            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-pressed') === 'true'`);
+            assert.equal(await ui.evaluate(`document.activeElement === ${button}`), true);
+            assert.equal(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            assert.deepEqual(await ui.evaluate(`Array.from(${button}.querySelectorAll('svg')).map(icon => icon.getBoundingClientRect().width)`), [0, 20]);
+            await ui.key("Enter");
+            await ui.until(`!document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-pressed') === 'false'`);
+        }
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
+
 test("dashboard search shortcut and notification menus return keyboard focus", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     const { evaluate, until, key } = ui;

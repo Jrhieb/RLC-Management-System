@@ -92,11 +92,11 @@
 }
 .rlc-dashboard.rlc-wire-dashboard {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr);
     gap: 18px;
     width: 100%;
     max-width: none;
-    align-items: stretch;
+    align-items: start;
 }
 .rlc-dashboard-title { font-size: clamp(1.2rem, 2.3vw, 1.85rem); font-weight: 750; letter-spacing: -.025em; }
 .rlc-dashboard-header-search {
@@ -114,31 +114,57 @@
 }
 .rlc-dashboard-header-search .rlc-search { width: 100%; max-width: none; min-width: 0; }
 .rlc-wire-main, .rlc-wire-side { display: grid; gap: 16px; min-width: 0; }
-.rlc-wire-main { grid-template-rows: auto auto 1fr; }
-.rlc-wire-side { grid-template-rows: auto auto minmax(180px, 1fr) minmax(180px, 1fr); }
-.rlc-wire-dashboard .rlc-panel { border-radius: 16px; }
-.rlc-wire-hero { background: linear-gradient(120deg, var(--rlc-tint), var(--rlc-surface)); min-height: 200px; padding: clamp(20px, 3vw, 42px); }
-.rlc-wire-hero h2 { font-size: clamp(1.1rem, 2vw, 1.5rem); font-weight: 750; text-transform: uppercase; letter-spacing: -.015em; }
-.rlc-wire-hero-content { display: flex; align-items: center; gap: clamp(16px, 4vw, 44px); margin-top: 12px; }
-.rlc-wire-hero-content > div { border-inline-start: 1px solid var(--rlc-border); padding-inline-start: clamp(16px, 4vw, 44px); }
-.rlc-wire-hero-content .rlc-button { margin-top: 12px; }
-.rlc-wire-count { color: var(--rlc-violet); font-size: clamp(3.25rem, 7vw, 6.5rem); line-height: 1; font-weight: 750; letter-spacing: -.045em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.rlc-wire-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.rlc-wire-stats .rlc-stat { padding: clamp(12px, 1.35vw, 20px); }
-.rlc-wire-stats .rlc-stat-top { gap: 10px; }
-.rlc-wire-stats .rlc-icon-box { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); border-radius: 10px; }
-.rlc-wire-stats .rlc-icon-box .rlc-icon { width: 20px; height: 20px; }
-.rlc-wire-lower { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
-.rlc-wire-lower > .rlc-panel { min-height: 285px; }
-.rlc-wire-side h2 { font-size: 1rem; font-weight: 700; line-height: 1.3; }
-.rlc-wire-side .rlc-panel { padding: 16px; }
-.rlc-wire-side .rlc-list { margin-top: 12px; gap: 6px; }
-.rlc-wire-side .rlc-list-card { padding: 9px; }
-.rlc-wire-side .rlc-avatar { width: 32px; height: 32px; }
-.rlc-wire-profile { display: flex; align-items: center; gap: 12px; }
-.rlc-wire-profile > .rlc-icon { width: 16px; height: 16px; }
-.rlc-wire-profile .rlc-list-copy > span { display: block; color: var(--rlc-muted); font-size: .85rem; }
-.rlc-wire-week-controls { display: flex; align-items: center; gap: 4px; font-size: .75rem; white-space: nowrap; }
+.rlc-wire-dashboard .rlc-panel { border-radius: 14px; padding: 16px; box-shadow: none; }
+.rlc-wire-dashboard h2 { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.rlc-wire-dashboard .rlc-list { margin-top: 10px; gap: 0; }
+.rlc-wire-dashboard .rlc-list-card {
+    min-height: 3.25rem;
+    padding: 10px 8px;
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+.rlc-wire-dashboard .rlc-list-card + .rlc-list-card { border-top: 1px solid var(--rlc-border); }
+.rlc-wire-dashboard .rlc-list-card:hover { background: var(--rlc-soft); box-shadow: none; translate: none; }
+.rlc-wire-dashboard .rlc-list-card h3 { font-size: .875rem; }
+.rlc-wire-dashboard .rlc-list-card p { font-size: .8125rem; margin-top: 2px; }
+.rlc-wire-dashboard .rlc-avatar { width: 2rem; height: 2rem; border-radius: 8px; }
+.rlc-wire-dashboard .rlc-empty { min-height: 0; padding: 16px; gap: 10px; }
+.rlc-wire-dashboard .rlc-empty p { font-size: .875rem; }
+.rlc-wire-dashboard .rlc-button { font-size: .8125rem; min-height: 2.5rem; }
+.rlc-wire-dashboard .rlc-tag { margin-top: 0; }
+.rlc-wire-overdue { color: var(--rlc-ink); }
+.rlc-wire-queue-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.rlc-wire-dashboard .rlc-wire-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
+    padding: 0;
+    background: var(--rlc-border);
+}
+.rlc-wire-stat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    color: var(--rlc-ink);
+    background: var(--rlc-surface);
+    border-radius: 8px;
+}
+.rlc-wire-stat:hover { background: var(--rlc-soft); }
+.rlc-wire-stat [data-flux-icon] { color: var(--rlc-muted); }
+.rlc-wire-stat-label { display: block; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }
+.rlc-wire-stat strong { display: block; font-size: 1.375rem; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rlc-wire-week-controls { display: flex; align-items: center; gap: 4px; font-size: .8125rem; white-space: nowrap; }
+.rlc-wire-week-controls .rlc-button { min-width: 2.5rem; padding: 0; }
+.rlc-dashboard-header .rlc-dashboard-theme,
+.rlc-dashboard-header .rlc-notification-button { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; flex: none; }
+.rlc-dashboard-header .rlc-notification-button svg { width: 1.25rem; height: 1.25rem; }
+.rlc-dashboard-header :is(button, a):focus-visible,
+.rlc-wire-caseload > summary:focus-visible { outline: 2px solid var(--rlcp-highlight-text); outline-offset: 2px; }
 .rlc-wire-calendar-header { flex-wrap: wrap; align-items: center; }
 .rlc-wire-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 12px; text-align: center; gap: 3px; }
 .rlc-wire-week li > * { display: block; font-size: .75rem; padding: 4px 0; }
@@ -149,17 +175,16 @@
 .rlc-wire-table td { border-top: 1px solid var(--rlc-border); }
 .rlc-wire-table .rlc-tag { margin-top: 0; }
 .rlc-wire-empty { color: var(--rlc-muted); font-size: .85rem; padding: 8px 0; }
-.rlc-wire-dashboard > nav, .rlc-wire-caseload { grid-column: 1 / -1; }
+.rlc-wire-dashboard > nav, .rlc-wire-caseload, .rlc-wire-attendance { grid-column: 1 / -1; }
 .rlc-wire-caseload > summary { font-weight: 700; cursor: pointer; }
-@media (max-width: 1150px) {
+@media (max-width: 980px) {
     .rlc-dashboard.rlc-wire-dashboard { grid-template-columns: minmax(0, 1fr); }
-    .rlc-wire-side, .rlc-wire-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
 }
 @media (max-width: 650px) {
     .rlc-dashboard-header-search { flex: 1 0 100%; width: 100%; margin-inline-end: 0; order: 1; }
     .rlc-shell [data-flux-header]:has(.rlc-dashboard-header-search) { flex-wrap: wrap; height: auto; min-height: 4rem; padding-block: 8px; row-gap: 8px; }
-    .rlc-wire-lower, .rlc-wire-side, .rlc-wire-stats { grid-template-columns: minmax(0, 1fr); }
-    .rlc-wire-lower > .rlc-panel { min-height: 0; }
+    .rlc-wire-dashboard .rlc-wire-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rlc-wire-beneficiaries { grid-column: 1 / -1; }
     .rlc-wire-table { display: block; border: 0; }
     .rlc-wire-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .rlc-wire-table tbody, .rlc-wire-table tr { display: block; }

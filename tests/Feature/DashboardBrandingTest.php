@@ -85,9 +85,9 @@ class DashboardBrandingTest extends TestCase
             ->assertSee('data-system-menu-trigger', false)
             ->assertSeeInOrder(['Records Retention', 'Settings and Privacy', 'Display and Accessibility', 'Logout'])
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
-            ->assertSeeInOrder(['Active Beneficiaries', 'Activities', 'Attendance', 'Assistance', 'Applications', 'Attendance Overview', 'Schedule Calendar', 'Work queue', 'Follow-ups']);
+            ->assertSeeInOrder(['Active Beneficiaries', 'Activities', 'Attendance', 'Assistance', 'Applications', 'Work queue', 'Follow-ups', 'Schedule Calendar', 'Attendance Overview']);
         $html = $response->getContent();
-        $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat '));
+        $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
         $response->assertSee(route($role === 'project_director' ? 'ppi-applications.index' : 'applications.assigned'));
         $this->assertSame($role === 'project_director', str_contains($html, 'aria-label="Caseworkers"'));

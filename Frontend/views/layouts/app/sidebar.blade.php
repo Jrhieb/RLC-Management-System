@@ -152,8 +152,9 @@
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
+        @php($isDashboard = request()->routeIs('dashboard'))
         @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*', 'notifications.index'))
-        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$mobileOnlyHeader ? 'lg:hidden' : ''">
+        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$mobileOnlyHeader ? 'lg:hidden' : ($isDashboard ? 'rlc-dashboard-header' : '')">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
 
             @if (request()->routeIs('dashboard'))
@@ -166,18 +167,21 @@
                     <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
                 @endcan
             @endunless
-            @if (request()->routeIs('dashboard'))
-                <flux:radio.group x-data x-model="$flux.appearance" variant="segmented" size="sm" aria-label="Dashboard appearance">
-                    <flux:radio value="light" icon="sun" aria-label="Light theme" />
-                    <flux:radio value="dark" icon="moon" aria-label="Dark theme" />
-                </flux:radio.group>
+            @if ($isDashboard)
+                <flux:button variant="ghost" class="rlc-dashboard-theme" x-data
+                    x-on:click="$flux.dark = ! $flux.dark"
+                    aria-label="{{ __('Dark mode') }}" x-bind:aria-pressed="$flux.dark.toString()"
+                    title="{{ __('Toggle dark mode') }}">
+                    <flux:icon.moon class="size-5 dark:hidden" />
+                    <flux:icon.sun class="hidden size-5 dark:block" />
+                </flux:button>
             @endif
 
             @unless ($mobileOnlyHeader)
                 <x-rlcp-notifications />
             @endunless
 
-            <flux:dropdown position="bottom" align="end" :class="request()->routeIs('dashboard') ? '' : 'lg:hidden'">
+            <flux:dropdown position="bottom" align="end" class="lg:hidden">
                 <flux:profile
                     :initials="auth()->user()->initials()"
                     icon-trailing="chevron-down"
