@@ -497,3 +497,76 @@
     .rlcp-public.has-public-menu .public-navigation { gap: 12px; padding: 16px; }
     .rlcp-public .public-navigation .public-nav-apply { grid-column: 1 / -1; justify-content: center; }
 }
+
+.rlcp-public .public-activity-popup {
+    position: fixed;
+    inset: 0;
+    width: min(34rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--public-surface);
+    color: var(--public-ink);
+    box-shadow: 0 20px 60px rgb(0 0 0 / 28%);
+}
+
+.rlcp-public .public-activity-popup::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+.rlcp-public .public-activity-popup__content {
+    padding: 1rem;
+}
+
+.rlcp-public .public-activity-popup__close {
+    display: block;
+    min-height: 44px;
+    margin: 0 0 .5rem auto;
+    padding: .5rem .75rem;
+    border: 1px solid var(--public-border);
+    border-radius: 8px;
+    background: var(--public-surface);
+    color: var(--public-ink);
+    cursor: pointer;
+}
+
+.rlcp-public .public-activity-popup img {
+    display: block;
+    width: 100%;
+    max-height: min(24rem, 48dvh);
+    object-fit: contain;
+    border-radius: 8px;
+    background: var(--public-soft);
+}
+
+.rlcp-public .public-activity-popup__details {
+    padding: 1rem .5rem .5rem;
+}
+
+.rlcp-public .public-activity-popup__details h2 {
+    margin: 0 0 .5rem;
+    font-size: clamp(1.35rem, 4vw, 1.9rem);
+    line-height: 1.15;
+    font-weight: 700;
+}
+
+.rlcp-public .public-activity-popup__details p {
+    margin: 0 0 1rem;
+}
+
+.rlcp-public .public-activity-popup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+}
+
+.rlcp-public .public-activity-popup__more {
+    color: var(--public-accent-text);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}

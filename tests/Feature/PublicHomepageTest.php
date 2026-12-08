@@ -40,6 +40,13 @@ class PublicHomepageTest extends TestCase
         });
         Vite::useHotFile($this->app->storagePath('framework/testing/unused-homepage.hot'));
         URL::forceRootUrl('http://rlcp-homepage.test');
+        config(['public-activity' => [
+            'title' => null,
+            'description' => null,
+            'poster_url' => null,
+            'join_url' => null,
+            'post_url' => null,
+        ]]);
     }
 
     public function test_homepage_renders_public_content_without_querying_operational_records(): void
@@ -66,6 +73,43 @@ class PublicHomepageTest extends TestCase
             TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
             file_put_contents($directory.'/homepage.html', $response->getContent());
         }
+    }
+
+    public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void
+    {
+        config([
+            'public-activity.title' => 'Community Prayer Night',
+            'public-activity.description' => 'Join us for an evening of prayer.',
+            'public-activity.poster_url' => 'https://example.org/prayer-night.jpg',
+            'public-activity.join_url' => 'https://example.org/prayer-night/signup',
+        ]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('data-public-activity-popup', false)
+            ->assertSee('Community Prayer Night')
+            ->assertSee('Join us for an evening of prayer.')
+            ->assertSee('src="https://example.org/prayer-night.jpg"', false)
+            ->assertSee('href="https://example.org/prayer-night/signup"', false)
+            ->assertDontSee('More details on social media');
+
+        config(['public-activity.post_url' => 'https://example.org/posts/prayer-night']);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('href="https://example.org/posts/prayer-night"', false)
+            ->assertSee('More details on social media');
+    }
+
+    public function test_activity_popup_is_hidden_without_a_valid_join_url(): void
+    {
+        config([
+            'public-activity.title' => 'Community Prayer Night',
+            'public-activity.description' => 'Join us for an evening of prayer.',
+            'public-activity.poster_url' => 'https://example.org/prayer-night.jpg',
+            'public-activity.join_url' => 'javascript:alert(1)',
+        ]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertDontSee('data-public-activity-popup', false);
     }
 
     public function test_every_link_and_image_has_a_real_public_destination(): void

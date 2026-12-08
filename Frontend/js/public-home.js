@@ -15,6 +15,26 @@ export function initializePublicHome(root) {
     initializeApplicationDraft(root.querySelector("[data-application-draft]"));
     initializePpiApplication(root.querySelector("[data-ppi-application]"));
 
+    const activityPopup = root.querySelector("[data-public-activity-popup]");
+    if (typeof activityPopup?.showModal === "function") {
+        activityPopup.querySelector("[data-public-activity-close]").addEventListener("click", () => {
+            activityPopup.close();
+        });
+
+        const openActivity = root.querySelector("[data-public-activity-open]");
+        openActivity.hidden = false;
+        openActivity.addEventListener("click", () => {
+            view.clearTimeout(autoOpen);
+            activityPopup.showModal();
+        });
+
+        const autoOpen = view.setTimeout(() => {
+            if (!doc.hidden && !doc.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) {
+                activityPopup.showModal();
+            }
+        }, 15_000);
+    }
+
     const toggle = root.querySelector("[data-menu-toggle]");
     const navigation = root.querySelector("[data-public-navigation]");
     const header = root.querySelector("[data-public-header]");

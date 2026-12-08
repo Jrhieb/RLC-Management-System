@@ -156,10 +156,12 @@
         <section class="public-section public-activities" id="activities" aria-labelledby="activities-title">
             <div class="public-container">
                 <h2 class="public-lined-heading" id="activities-title">Activities <span class="public-warm-text">& Announcements</span></h2>
-                <div class="public-empty-state" data-public-reveal>
-                    <span class="public-empty-state__icon"><x-public.icon name="calendar" /></span>
-                    <div><h3>Good things are worth sharing.</h3><p>No public announcements just yet. Check back here for approved community news and upcoming activities.</p></div>
-                </div>
+                <x-public.activity-popup>
+                    <div class="public-empty-state" data-public-reveal>
+                        <span class="public-empty-state__icon"><x-public.icon name="calendar" /></span>
+                        <div><h3>Good things are worth sharing.</h3><p>No public announcements just yet. Check back here for approved community news and upcoming activities.</p></div>
+                    </div>
+                </x-public.activity-popup>
             </div>
         </section>
     </main>
