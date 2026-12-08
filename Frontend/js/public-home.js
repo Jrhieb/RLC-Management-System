@@ -21,27 +21,16 @@ export function initializePublicHome(root) {
             activityPopup.close();
         });
 
-        function showActivity() {
-            activityPopup.showModal();
-
-            const embed = activityPopup.querySelector("[data-public-activity-embed]");
-            if (embed && !embed.hasAttribute("src")) {
-                const url = new URL(embed.dataset.publicActivityEmbed);
-                url.searchParams.set("width", String(Math.min(embed.clientWidth, 500)));
-                embed.src = url.href;
-            }
-        }
-
         const openActivity = root.querySelector("[data-public-activity-open]");
         openActivity.hidden = false;
         openActivity.addEventListener("click", () => {
             view.clearTimeout(autoOpen);
-            showActivity();
+            activityPopup.showModal();
         });
 
         const autoOpen = view.setTimeout(() => {
             if (!doc.hidden && !doc.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) {
-                showActivity();
+                activityPopup.showModal();
             }
         }, 10_000);
     }
