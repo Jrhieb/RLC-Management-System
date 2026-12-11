@@ -5,6 +5,8 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 // Mula sa mga entry point, bina-bundle ng Vite ang staff at public assets para magamit ng Blade.
 export default defineConfig({
+    // Keep custom environment variables out of client assets.
+    envPrefix: [],
     plugins: lazyPlugins(() => [
         laravel({
             input: [
