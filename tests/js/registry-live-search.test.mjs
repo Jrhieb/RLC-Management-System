@@ -4,6 +4,7 @@ import {
     RegistryLiveSearch,
     registrySearchUrl,
     registryRestoreFilters,
+    watchBeneficiaryForm,
 } from "../../Frontend/js/beneficiary-registry.js";
 
 // Kinokontrol ang response timing para ma-check kung alin ang puwedeng mag-update ng visible registry rows.
@@ -280,4 +281,39 @@ test("destroy aborts requests and prevents queued or late updates after navigati
     queued.model.destroy();
     queued.tick(250);
     assert.equal(queued.calls.length, 0);
+});
+
+test("beneficiary navigation ignores empty file timestamps and warns for real changes", (t) => {
+    const form = new EventTarget();
+    const browserWindow = new EventTarget();
+    const browserDocument = new EventTarget();
+    let timestamp = 0;
+    let name = "Original";
+    let photo = null;
+    t.mock.method(globalThis, "FormData", () => {});
+    globalThis.FormData = class {
+        *[Symbol.iterator]() {
+            yield ["name", name];
+            yield ["photo", photo ?? { name: "", size: 0, lastModified: ++timestamp }];
+        }
+    };
+    Object.defineProperty(globalThis, "window", { value: browserWindow, configurable: true });
+    Object.defineProperty(globalThis, "document", { value: browserDocument, configurable: true });
+    window.confirm = () => false;
+    const stop = watchBeneficiaryForm(form);
+    t.after(() => {
+        stop();
+        delete globalThis.window;
+        delete globalThis.document;
+    });
+    const navigation = () => browserDocument.dispatchEvent(new Event("livewire:navigate", { cancelable: true }));
+    assert.equal(navigation(), true);
+    name = "Edited";
+    assert.equal(navigation(), false);
+    name = "Original";
+    assert.equal(navigation(), true);
+    photo = { name: "photo.jpg", size: 20, lastModified: 10 };
+    assert.equal(navigation(), false);
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    assert.equal(navigation(), true);
 });

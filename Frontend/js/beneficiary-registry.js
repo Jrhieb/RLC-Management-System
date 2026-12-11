@@ -241,11 +241,14 @@ function mountRecordDialogs(root, signal) {
 }
 
 // Sinusubaybayan ang unsaved edits para makapag-confirm muna bago umalis sa form.
-function watchBeneficiaryForm(form) {
+export function watchBeneficiaryForm(form) {
     const lifetime = new AbortController();
     const { signal } = lifetime;
-    const snapshot = () => JSON.stringify([...new FormData(form)].map(([key, value]) =>
-        [key, typeof value === "string" ? value : [value.name, value.size, value.lastModified]]));
+    const snapshot = () => JSON.stringify([...new FormData(form)].map(([key, value]) => {
+        if (typeof value === "string") return [key, value];
+        // FormData creates a new empty File, including a new timestamp, for an unselected input.
+        return [key, !value.name && value.size === 0 ? null : [value.name, value.size, value.lastModified]];
+    }));
     let initial = snapshot();
     form.addEventListener("beneficiary-form-prefilled", () => { initial = snapshot(); }, { signal });
     let submitted = false;
