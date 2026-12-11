@@ -246,7 +246,8 @@ function watchBeneficiaryForm(form) {
     const { signal } = lifetime;
     const snapshot = () => JSON.stringify([...new FormData(form)].map(([key, value]) =>
         [key, typeof value === "string" ? value : [value.name, value.size, value.lastModified]]));
-    const initial = snapshot();
+    let initial = snapshot();
+    form.addEventListener("beneficiary-form-prefilled", () => { initial = snapshot(); }, { signal });
     let submitted = false;
     const dirty = () => !submitted && initial !== snapshot();
     window.addEventListener("beforeunload", (event) => {

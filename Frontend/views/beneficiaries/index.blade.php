@@ -40,6 +40,23 @@
     @endphp
     <div class="rlc-dashboard rlc-registry rlc-registry-index" data-registry-selection x-data="{
         mode: 'list', selecting: false, selected: [], pending: [], saving: false, refreshing: false,
+        @if ($createUrl)
+        createDialogOpened: @js(old('beneficiary_dialog') === '1'),
+        openCreateDialog(event) {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const registry = event.currentTarget.closest('[data-registry-selection]');
+            const form = registry.querySelector('[data-beneficiary-create-form]');
+            const caseworker = form.elements.namedItem('caseworker_id');
+            if (!this.createDialogOpened && caseworker) {
+                const href = registry.querySelector('[data-registry-create]').href;
+                caseworker.value = new URL(href).searchParams.get('caseworker_id') ?? '';
+                form.dispatchEvent(new Event('beneficiary-form-prefilled'));
+            }
+            this.createDialogOpened = true;
+            this.$flux.modal('registry-add-beneficiary').show();
+        },
+        @endif
         records: {{ \Illuminate\Support\Js::from($selectionRecords) }}, selectionLimit: 100, selectionNotice: '',
         pageIds: {{ \Illuminate\Support\Js::from($archiveIds) }},
         assignmentPageIds: {{ \Illuminate\Support\Js::from(array_map('strval', array_keys($assignmentRecords))) }},
@@ -117,7 +134,7 @@
                     @include('beneficiaries.partials.add-caseworker-dialog')
                 @endcan
                 @can('create', \App\Models\Beneficiary::class)
-                    <a data-registry-create href="{{ route('beneficiaries.create', $createParameters) }}" class="rlcr-button rlcr-button-primary">
+                    <a data-registry-create x-on:click="openCreateDialog($event)" href="{{ route('beneficiaries.create', $createParameters) }}" class="rlcr-button rlcr-button-primary">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
                         Add Beneficiary
                     </a>
@@ -372,7 +389,7 @@
                         @else
                             @can('create', \App\Models\Beneficiary::class)
                                 <p>Register an approved beneficiary to get started.</p>
-                                <a href="{{ route('beneficiaries.create') }}" class="rlcr-button rlcr-button-primary">Add Beneficiary</a>
+                                <a href="{{ $createUrl }}" x-on:click="openCreateDialog($event)" class="rlcr-button rlcr-button-primary">Add Beneficiary</a>
                             @else
                                 <p>A Director can assign beneficiaries to your caseload.</p>
                             @endcan
@@ -412,6 +429,27 @@
                 </form>
             </dialog>
         @endcan
+        @endif
+
+        @if ($createUrl)
+            <flux:modal name="registry-add-beneficiary" class="w-full max-w-4xl" :dismissible="false" aria-labelledby="registry-add-beneficiary-title">
+                <div class="space-y-6">
+                    <div>
+                        <flux:heading id="registry-add-beneficiary-title" size="lg">Add Beneficiary</flux:heading>
+                        <flux:text class="mt-1">Register an RLCP-approved beneficiary. Fields marked * are required.</flux:text>
+                    </div>
+                    @include('beneficiaries.partials.create-form', [
+                        'inCreateModal' => true,
+                        'application' => null,
+                        'selectedCaseworkerId' => $createParameters['caseworker_id'] ?? null,
+                        'preselectionUnavailable' => false,
+                    ])
+                </div>
+            </flux:modal>
+
+            @if (old('beneficiary_dialog') === '1')
+                <div data-reopen-beneficiary-create x-init="$nextTick(() => $flux.modal('registry-add-beneficiary').show())"></div>
+            @endif
         @endif
     </div>
 </x-layouts::app>

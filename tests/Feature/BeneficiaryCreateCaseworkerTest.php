@@ -83,6 +83,30 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertSame($other->id, Beneficiary::sole()->caseworker_id);
     }
 
+    public function test_registry_creation_modal_reopens_with_validation_errors_and_old_input(): void
+    {
+        $this->director();
+        $caseworker = $this->caseworker();
+        $registry = route('beneficiaries.index', ['caseworker' => $caseworker->id]);
+
+        $this->get($registry)->assertOk()->assertSee('openCreateDialog($event)', false)
+            ->assertSee('registry-add-beneficiary-title')->assertDontSee('data-reopen-beneficiary-create', false);
+
+        $this->from($registry)->post(route('beneficiaries.store'), $this->payload([
+            'beneficiary_dialog' => '1',
+            'full_name' => '',
+            'beneficiary_id' => 'MODAL-123',
+            'caseworker_id' => $caseworker->id,
+        ]))->assertRedirect($registry)->assertSessionHasErrors('full_name');
+
+        $response = $this->withCookie(config('session.cookie'), session()->getId())->get($registry)->assertOk()
+            ->assertSee('data-reopen-beneficiary-create', false)
+            ->assertSee('value="MODAL-123"', false)
+            ->assertSee('Please check the following:');
+        $this->assertSame((string) $caseworker->id, $this->selectedValue($response->getContent()));
+        $this->assertDatabaseCount('beneficiaries', 0);
+    }
+
     public function test_director_links_preserve_optional_assignment_and_caseworkers_receive_no_creation_link(): void
     {
         $this->director();
@@ -408,7 +432,7 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertArrayHasKey('caseworker_id', session()->getOldInput());
         $this->assertSame($selection === '' ? null : $selection, session()->getOldInput('caseworker_id'));
         $response = $this->withCookie(config('session.cookie'), session()->getId())->get($url)->assertOk()
-            ->assertSee('data-nfc-pending-input value="0027947780"', false)->assertSee('The full name field is required.');
+            ->assertSee('data-nfc-pending-input value="0027947780"', false)->assertSee('Please check the following:');
         $this->assertSame($selection === null || $selection === '' ? '' : $selection, $this->selectedValue($response->getContent()));
         $this->assertDatabaseCount('beneficiaries', 0);
         $this->post(route('beneficiaries.store'), $this->payload(['caseworker_id' => $selection, 'nfc_uid' => '0027947780']))
