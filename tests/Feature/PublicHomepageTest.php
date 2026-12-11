@@ -75,6 +75,48 @@ class PublicHomepageTest extends TestCase
         }
     }
 
+    public function test_public_footer_links_to_the_visitor_sitemap(): void
+    {
+        $this->get(route('home'))->assertOk()->assertSee('href="'.route('sitemap').'"', false);
+
+        $page = $this->get(route('sitemap'))->assertOk()->assertViewIs('public.sitemap')
+            ->assertSeeInOrder(['Site Map', 'About RLCP', 'Programs', 'Community Activities', 'Start an Application', 'Contact']);
+        $document = new DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new DOMXPath($document);
+        $links = array_map(
+            fn ($link) => $link->getAttribute('href'),
+            iterator_to_array($xpath->query('//main//nav//a')),
+        );
+
+        $this->assertSame([
+            route('home'),
+            route('about'),
+            route('programs'),
+            route('public.activities.index'),
+            route('program-application'),
+            route('home').'#contact',
+        ], $links);
+    }
+
+    public function test_crawler_files_list_only_indexable_public_pages(): void
+    {
+        $robots = $this->get('/robots.txt')->assertOk()
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSee('Disallow: /dashboard')
+            ->assertSee('Sitemap: '.route('sitemap.xml'));
+
+        $this->assertStringNotContainsString('Disallow: /community/activities', $robots->getContent());
+
+        $response = $this->get('/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $xml = simplexml_load_string($response->getContent());
+
+        $this->assertNotFalse($xml);
+        $this->assertSame(['' => 'http://www.sitemaps.org/schemas/sitemap/0.9'], $xml->getDocNamespaces());
+        $this->assertSame([route('home'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
+    }
+
     public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void
     {
         config([
@@ -162,7 +204,7 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index')]);
+                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('sitemap')]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {

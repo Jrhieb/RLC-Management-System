@@ -15,6 +15,7 @@
                     <a href="{{ $homepageBase }}#contact">Contact</a>
                 @endunless
                 <a href="{{ route('program-application') }}">Start an Application</a>
+                <a href="{{ route('sitemap') }}" @if (request()->routeIs('sitemap')) aria-current="page" @endif>Site Map</a>
             </nav>
             @unless ($pagesOnly)
                 <nav aria-label="Program navigation"><h2>Our Programs</h2><a href="{{ $homepageBase }}#education-learning">Education & Learning</a><a href="{{ $homepageBase }}#health-wellbeing">Health & Well-being</a><a href="{{ $homepageBase }}#faith-community">Faith & Community</a></nav>

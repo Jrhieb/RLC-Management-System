@@ -45,6 +45,13 @@ use Illuminate\Support\Facades\Route;
 
 // Puwedeng buksan ng guest ang public site. May hiwalay na throttle at readiness check sa application submission.
 Route::view('/', 'welcome')->name('home');
+Route::view('/sitemap', 'public.sitemap')->name('sitemap');
+Route::get('/sitemap.xml', fn () => response()->view('public.sitemap-xml', [
+    'urls' => [route('home'), route('sitemap')],
+], 200, ['Content-Type' => 'application/xml; charset=UTF-8']))->name('sitemap.xml');
+Route::get('/robots.txt', fn () => response()->view('public.robots', [], 200, [
+    'Content-Type' => 'text/plain; charset=UTF-8',
+]))->name('robots');
 Route::view('/about', 'public.about')->name('about');
 Route::view('/programs', 'public.programs')->name('programs');
 Route::view('/community/activities', 'public.activities')->name('public.activities.index');
