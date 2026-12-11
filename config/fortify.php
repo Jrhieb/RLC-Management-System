@@ -8,6 +8,8 @@ use Laravel\Fortify\Features;
 
 return [
 
+    'require_staff_two_factor' => env('REQUIRE_STAFF_TWO_FACTOR', false),
+
     /*
     |--------------------------------------------------------------------------
     | Fortify Guard

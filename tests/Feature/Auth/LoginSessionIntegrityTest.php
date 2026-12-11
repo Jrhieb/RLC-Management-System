@@ -82,6 +82,44 @@ class LoginSessionIntegrityTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_approval_revocation_blocks_report_exports_in_the_existing_session(): void
+    {
+        $this->useIsolatedDatabaseSessionsWithCsrf();
+        $user = User::factory()->create();
+        $form = $this->get(route('home'))->assertOk();
+        $token = $this->formToken($form);
+        $this->nextRequest($form);
+        $login = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => 'password']);
+        $login->assertRedirect(route('dashboard', absolute: false));
+        $this->nextRequest($login);
+        $url = route('reports.export', 'attendance');
+        $export = $this->get($url)->assertOk();
+
+        User::query()->whereKey($user->id)->update(['approval_status' => 'rejected']);
+        $this->nextRequest($export);
+
+        $this->withCredentials()->getJson($url)->assertForbidden();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    #[DataProvider('staffRoles')]
+    public function test_staff_workspace_requires_confirmed_two_factor_enrollment_when_enabled(string $role, string $view): void
+    {
+        config(['fortify.require_staff_two_factor' => true]);
+        $user = User::factory()->create(['role' => $role]);
+        $this->actingAs($user);
+
+        $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('security.edit'))->assertOk()->assertSee('Set up two-factor authentication to access the staff workspace.');
+
+        $user->forceFill(['two_factor_secret' => encrypt('test-secret')])->save();
+        $this->getJson(route('reports.export', 'attendance'))->assertForbidden();
+
+        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->get(route('dashboard'))->assertOk()->assertViewIs($view);
+    }
+
     public static function staffRoles(): array
     {
         return [
