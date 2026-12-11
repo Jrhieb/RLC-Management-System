@@ -37,6 +37,8 @@ class NfcAttendanceController extends Controller
         ], NfcCardUid::messages());
 
         [$beneficiary, $attendance] = DB::transaction(function () use ($validated, $request, $activity) {
+            $activity->ensureAttendanceOpenForRecording('nfc_uid');
+
             $beneficiary = Beneficiary::withTrashed()->where('nfc_uid', $validated['nfc_uid'])
                 ->visibleTo($request->user())
                 ->lockForUpdate()->first();

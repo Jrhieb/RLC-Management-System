@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Ang activity record — schedule, location, at description ng program.
@@ -26,7 +27,19 @@ class ProgramActivity extends Model
     {
         return [
             'activity_date' => 'date',
+            'attendance_closed_at' => 'datetime',
         ];
+    }
+
+    public function ensureAttendanceOpenForRecording(string $field): void
+    {
+        $activity = self::query()->lockForUpdate()->findOrFail($this->getKey());
+
+        if ($activity->attendance_closed_at !== null) {
+            throw ValidationException::withMessages([
+                $field => 'Attendance is closed. Update the beneficiary status in the attendance sheet.',
+            ]);
+        }
     }
 
     public function resolveRouteBinding($value, $field = null)

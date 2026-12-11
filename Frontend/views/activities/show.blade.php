@@ -1,7 +1,7 @@
 {{-- Dito nagtatrabaho ang staff sa check-ins at attendance records ng napiling activity. --}}
 <x-layouts::app :title="'Attendance'">
     @php
-        $canRecord = $activity && Gate::allows('recordAttendance', $activity);
+        $canRecord = $activity && ! $activity->attendance_closed_at && Gate::allows('recordAttendance', $activity);
         $workspaceConfig = [
             'activity' => $activity ? [
                 'id' => $activity->id, 'title' => $activity->title,
@@ -9,6 +9,7 @@
                 'location' => $activity->location ?: 'Location not specified',
             ] : null,
             'canRecord' => (bool) $canRecord,
+            'attendanceClosed' => (bool) $activity?->attendance_closed_at,
             'uidUrl' => $activity ? route('activities.attendance.nfc', $activity) : null,
             'manualUrl' => $activity ? route('activities.attendance.store', $activity) : null,
             'beneficiarySearchUrl' => route('beneficiaries.suggestions', absolute: false),
@@ -33,6 +34,7 @@
                 <a href="{{ route('activities.index') }}" class="rlca-management-link">Manage Activities</a>
                 <div class="rlca-page-buttons">
                     @if ($activity)
+                        <a href="{{ route('attendance.sheet', $activity) }}" class="rlc-button" wire:navigate>Attendance sheet</a>
                         <a href="{{ route('activities.attendance.export', ['activity' => $activity, 'search' => $search]) }}" class="rlc-button" data-attendance-export>
                             <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                             Export CSV
@@ -52,6 +54,29 @@
             <p class="rlca-notice" role="status">{{ session('success') }}</p>
         @endif
         <p class="rlca-notice" data-workspace-notice role="status" hidden></p>
+
+        @unless ($activity)
+            <section aria-labelledby="attendance-folders-title" class="rlca-folder-section">
+                <h2 id="attendance-folders-title">Activity folders</h2>
+                <ul class="rlca-folder-grid">
+                    @forelse ($activities as $option)
+                        <li>
+                            <a class="rlca-folder" href="{{ route('attendance.sheet', $option) }}" wire:navigate>
+                                <span class="rlca-folder-cover">
+                                    <flux:icon.folder class="size-9" />
+                                </span>
+                                <span class="rlca-folder-details">
+                                    <strong>{{ $option->title }}</strong>
+                                    <span>{{ $option->activity_date->format('M j, Y') }} &middot; {{ $option->attendance_closed_at ? 'Closed' : 'Open' }}</span>
+                                </span>
+                            </a>
+                        </li>
+                    @empty
+                        <li class="rlca-muted">No activities yet.</li>
+                    @endforelse
+                </ul>
+            </section>
+        @endunless
 
         <div class="rlca-counts" aria-label="Selected activity check-in totals">
             @foreach (['total' => 'Total check-ins', 'manual' => 'Manual', 'test_uid' => 'Test UID', 'nfc' => 'NFC'] as $key => $label)
@@ -170,7 +195,7 @@
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
                 <p class="rlca-scanner-status" data-scanner-status role="status" aria-live="off">
-                    {{ $canRecord ? 'Scanning stopped.' : ($activity ? 'You do not have permission to record attendance.' : 'Select and confirm an activity to enable scanning.') }}
+                    {{ $canRecord ? 'Scanning stopped.' : ($activity?->attendance_closed_at ? 'Attendance is closed. Use the attendance sheet to correct a status.' : ($activity ? 'You do not have permission to record attendance.' : 'Select and confirm an activity to enable scanning.')) }}
                 </p>
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>

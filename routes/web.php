@@ -12,6 +12,7 @@ use App\Http\Controllers\ActivityAttendanceExportController;
 use App\Http\Controllers\ApplicationContactController;
 use App\Http\Controllers\ApplicationEmailController;
 use App\Http\Controllers\AssistanceTransactionController;
+use App\Http\Controllers\AttendanceSheetController;
 use App\Http\Controllers\BeneficiaryApplicationController;
 use App\Http\Controllers\BeneficiaryBulkArchiveController;
 use App\Http\Controllers\BeneficiaryBulkRestoreController;
@@ -192,6 +193,10 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
     Route::get('attendance', [ProgramActivityController::class, 'attendance'])
         ->name('attendance.index');
+    Route::get('attendance/{activity}/sheet', [AttendanceSheetController::class, 'show'])->name('attendance.sheet');
+    Route::post('attendance/{activity}/close', [AttendanceSheetController::class, 'close'])->name('attendance.close');
+    Route::patch('attendance/{activity}/sheet/{beneficiaryId}', [AttendanceSheetController::class, 'update'])
+        ->whereNumber('beneficiaryId')->name('attendance.sheet.update');
 
     Route::get('activities', [ProgramActivityController::class, 'index'])
         ->name('activities.index');

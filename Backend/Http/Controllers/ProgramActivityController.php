@@ -157,7 +157,7 @@ class ProgramActivityController extends Controller
         }
 
         $activities = ProgramActivity::query()->orderByDesc('activity_date')->orderByDesc('id')
-            ->get(['id', 'title', 'activity_date', 'location']);
+            ->get(['id', 'title', 'activity_date', 'location', 'attendance_closed_at']);
 
         return view('activities.show', compact(
             'activity',

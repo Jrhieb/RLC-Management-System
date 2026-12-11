@@ -28,6 +28,8 @@ class ActivityAttendanceController extends Controller
         ]);
 
         [$beneficiary, $attendance, $inserted] = DB::transaction(function () use ($validated, $request, $activity) {
+            $activity->ensureAttendanceOpenForRecording('beneficiary_id');
+
             $beneficiary = Beneficiary::query()
                 ->visibleTo($request->user())
                 ->where('beneficiary_id', trim($validated['beneficiary_id']))

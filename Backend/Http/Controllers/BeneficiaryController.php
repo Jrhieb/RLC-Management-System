@@ -379,7 +379,7 @@ class BeneficiaryController extends Controller
             ->paginate(10, ['*'], 'assistance_page')->appends(['tab' => 'assistance', 'return' => $registryReturn]);
 
         $cardAttendanceActivities = $request->session()->get('nfc_card_uid') === $beneficiary->nfc_uid
-            ? ProgramActivity::query()->whereDate('activity_date', today())->orderBy('title')->limit(20)->get(['id', 'title', 'location'])
+            ? ProgramActivity::query()->whereDate('activity_date', today())->whereNull('attendance_closed_at')->orderBy('title')->limit(20)->get(['id', 'title', 'location'])
             : collect();
 
         return view('beneficiaries.show', compact(

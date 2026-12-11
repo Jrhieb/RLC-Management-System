@@ -205,3 +205,57 @@
 @keyframes rlca-card-pulse {
     50% { transform: scale(1.06); }
 }
+
+.rlca-folder-section { margin-block: 0 1.5rem; }
+.rlca-folder-section h2, .rlca-sheet-toolbar h2 { font-size: 1rem; font-weight: 700; }
+.rlca-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    margin-top: .75rem;
+}
+.rlca-folder {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--rlc-border);
+    border-radius: .875rem;
+    background: var(--rlc-surface);
+    color: var(--rlc-ink);
+}
+.rlca-folder:hover { border-color: var(--rlc-violet); }
+.rlca-folder-cover {
+    display: flex;
+    align-items: center;
+    min-height: 4.75rem;
+    padding-inline: 1rem;
+    background: var(--rlc-tint);
+    color: var(--rlc-violet);
+}
+.rlca-folder-details { display: grid; gap: .25rem; padding: .875rem 1rem; overflow-wrap: anywhere; }
+.rlca-folder-details > span { color: var(--rlc-muted); font-size: .875rem; }
+.rlca-sheet-panel { display: grid; gap: 1rem; }
+.rlca-sheet-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; }
+.rlca-sheet-search, .rlca-sheet-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.rlca-sheet-search input, .rlca-sheet-edit select {
+    min-height: 2.75rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: .5rem .75rem;
+    border: 1px solid var(--rlc-border);
+    border-radius: .5rem;
+    background: var(--rlc-surface);
+    color: var(--rlc-ink);
+}
+.rlca-sheet-search input { flex: 1 1 9rem; }
+.rlca-sheet-scroll { overflow-x: auto; }
+.rlca-sheet-scroll:focus-visible, .rlca-sheet-edit select:focus-visible {
+    outline: 2px solid var(--rlc-violet);
+    outline-offset: 2px;
+}
+.rlca-sheet-table { width: 100%; border-collapse: collapse; text-align: start; font-size: .875rem; }
+.rlca-sheet-table :is(th, td) { padding: .625rem .75rem; border-bottom: 1px solid var(--rlc-border); text-align: start; }
+.rlca-sheet-table thead { background: var(--rlc-soft); }
+.rlca-sheet-table tbody th { font-weight: 600; min-width: 8rem; overflow-wrap: anywhere; }
+.rlca-sheet-table td { min-width: 7rem; }
+.rlca-sheet-status { display: inline-block; padding: .25rem .5rem; border-radius: .375rem; background: var(--rlc-soft); }
+.rlca-sheet-status[data-status="present"] { background: var(--rlc-tint); color: var(--rlc-ink); }

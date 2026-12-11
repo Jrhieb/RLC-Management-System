@@ -164,6 +164,7 @@ function validationMessage(data) {
         'No beneficiary is linked to this card UID.',
         'This beneficiary is inactive or archived and cannot be checked in.',
         'No active beneficiary found with that ID.',
+        'Attendance is closed. Update the beneficiary status in the attendance sheet.',
         'Enter a 10-digit card identifier or a hexadecimal UID with 8, 14, or 20 characters.',
         'The nfc uid field is required.',
         'The nfc uid field must be a string.',
@@ -253,7 +254,9 @@ export function createWorkspace(root) {
         if (find('[data-retry-panel]')) find('[data-retry-panel]').hidden = !queue.paused;
         const status = find('[data-scanner-status]');
         if (!config.activity) status.textContent = 'Select and confirm an activity to enable scanning.';
-        else if (!config.canRecord) status.textContent = 'You do not have permission to record attendance.';
+        else if (!config.canRecord) status.textContent = config.attendanceClosed
+            ? 'Attendance is closed. Use the attendance sheet to correct a status.'
+            : 'You do not have permission to record attendance.';
         else if (queue.paused) status.textContent = 'Submission paused. Resolve the error and retry the retained submission.';
         else if (!selected()) status.textContent = 'Confirm the new activity with Use Activity before recording check-ins.';
         else if (scanning && feedback.current) status.textContent = feedback.current.message;

@@ -32,6 +32,11 @@ class ProgramActivityPolicy
         return $this->viewAny($user);
     }
 
+    public function closeAttendance(User $user, ProgramActivity $activity): bool
+    {
+        return $user->isProjectDirector();
+    }
+
     public function recordAttendance(User $user, ProgramActivity $activity): bool
     {
         return $this->viewAny($user);
