@@ -196,8 +196,8 @@
 </div>
 @once
 <style>
-.rlc-search-wrap { position:relative; width:340px; max-width:100%; }
-.rlc-search-wrap .rlc-search { width:100%; margin:0; }
+.rlc-search-wrap { position:relative; width:var(--beneficiary-search-width, 340px); max-width:100%; }
+:where(.rlc-search-wrap) .rlc-search { width:100%; margin:0; }
 .rlc-search-dropdown[x-cloak] { display:none !important; }
 .rlc-search-dropdown { position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:50; overflow:hidden; border:1px solid var(--rlc-border); border-radius:16px; background:var(--rlc-surface); color:var(--rlc-ink); box-shadow:0 16px 40px #0003; }
 .rlc-search-dropdown ul { list-style:none; margin:0; padding:5px; max-height:340px; overflow-y:auto; }
@@ -219,11 +219,11 @@
 @once
 <style>
 /* rlc-search-clean-ui */
-.rlc-search-wrap .rlc-search {
+:where(.rlc-search-wrap) .rlc-search {
     padding: 8px 16px;
 }
 
-.rlc-search-wrap .rlc-search:focus-within {
+:where(.rlc-search-wrap) .rlc-search:focus-within {
     border-color: var(--rlc-border);
     box-shadow: none;
 }
@@ -238,7 +238,7 @@
 }
 
 /* Subtle keyboard focus on the container */
-.rlc-search-wrap .rlc-search:has(input:focus-visible) {
+:where(.rlc-search-wrap) .rlc-search:has(input:focus-visible) {
     border-color: var(--rlc-muted);
 }
 </style>

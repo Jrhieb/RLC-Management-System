@@ -173,13 +173,14 @@
                     x-on:click="$flux.dark = ! $flux.dark"
                     aria-label="{{ __('Dark mode') }}" x-bind:aria-checked="$flux.dark.toString()">
                     <span class="rlc-theme-track" aria-hidden="true">
-                        <span class="rlc-theme-thumb"></span>
-                        <flux:icon.sun class="rlc-theme-sun size-4" />
-                        <flux:icon.moon class="rlc-theme-moon size-4" />
+                        <span class="rlc-theme-thumb">
+                            <flux:icon.sun class="rlc-theme-sun size-4" />
+                            <flux:icon.moon class="rlc-theme-moon size-4" />
+                        </span>
                     </span>
                 </button>
+                <x-rlcp-notifications :dashboard="$isDashboard" />
             @endif
-                <x-rlcp-notifications />
 
             <flux:dropdown position="bottom" align="end" class="lg:hidden">
                 <flux:profile

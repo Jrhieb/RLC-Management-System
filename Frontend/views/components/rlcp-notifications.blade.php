@@ -1,5 +1,5 @@
 {{-- Ikinokonekta ang notification bell sa Alpine at pinipili kung kasama ang staff activity feed. --}}
-@props(['activityFeed' => null, 'inline' => false])
+@props(['activityFeed' => null, 'inline' => false, 'dashboard' => false])
 @php($activityFeed ??= auth()->user()->canAccessStaff())
 <div @class(['rlc-notifications', 'rlc-notifications-inline' => $inline]) x-data="accountNotificationBell"
      data-endpoint="{{ route('account.notifications.index', absolute: false) }}"
@@ -15,7 +15,7 @@
      @endif
 >
     @unless ($inline)
-    <button type="button" class="rlc-theme-button rlc-notification-button" aria-label="Notifications"
+    <button type="button" @class(['rlc-notification-button', 'rlc-theme-button' => ! $dashboard]) aria-label="Notifications"
             x-ref="bell" title="Notifications" :aria-label="unreadLabel"
             aria-controls="rlc-notification-panel" :aria-expanded="open.toString()" x-on:click="toggle()">
         <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
