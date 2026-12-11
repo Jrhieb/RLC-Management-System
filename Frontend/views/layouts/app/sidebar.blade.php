@@ -153,7 +153,7 @@
         </flux:sidebar>
 
         @php($isDashboard = request()->routeIs('dashboard'))
-        @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*', 'notifications.index'))
+        @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*', 'notifications.index', 'account-requests.index'))
         <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$mobileOnlyHeader ? 'lg:hidden' : ($isDashboard ? 'rlc-dashboard-header' : '')">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
 
