@@ -121,7 +121,12 @@ class DashboardBrandingTest extends TestCase
         $this->actingAs($user);
         $routeName = $name === 'appearance' ? 'appearance.edit' : 'dashboard';
         Route::getRoutes()->getByName($routeName)->uses(fn () => Blade::render($template));
-        $response = $this->get(route($routeName))->assertOk()->assertSee('rlc-notification-panel');
+        $response = $this->get(route($routeName))->assertOk();
+        if ($routeName === 'dashboard') {
+            $response->assertSee('rlc-notification-panel');
+        } else {
+            $response->assertDontSee('rlc-notification-panel')->assertDontSee('dashboard-beneficiary-search');
+        }
         $this->exportFixture($name, $response->getContent());
         Queue::assertNothingPushed();
         Mail::assertNothingOutgoing();

@@ -153,11 +153,10 @@
         </flux:sidebar>
 
         @php($isDashboard = request()->routeIs('dashboard'))
-        @php($mobileOnlyHeader = request()->routeIs('beneficiaries.*', 'applications.*', 'ppi-applications.*', 'notifications.index', 'account-requests.index'))
-        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$mobileOnlyHeader ? 'lg:hidden' : ($isDashboard ? 'rlc-dashboard-header' : '')">
+        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$isDashboard ? 'rlc-dashboard-header' : 'lg:hidden'">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
 
-            @if (request()->routeIs('dashboard'))
+            @if ($isDashboard)
                 <nav class="rlc-dashboard-breadcrumb" aria-label="{{ __('Breadcrumb') }}">
                     <span class="hidden lg:inline">{{ __('System') }}</span>
                     <flux:icon.chevron-right class="hidden size-4 lg:block" aria-hidden="true" />
@@ -166,12 +165,10 @@
             @endif
             <flux:spacer />
 
-            @unless ($mobileOnlyHeader)
+            @if ($isDashboard)
                 @can('viewAny', \App\Models\Beneficiary::class)
                     <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
                 @endcan
-            @endunless
-            @if ($isDashboard)
                 <button type="button" role="switch" class="rlc-dashboard-theme" x-data
                     x-on:click="$flux.dark = ! $flux.dark"
                     aria-label="{{ __('Dark mode') }}" x-bind:aria-checked="$flux.dark.toString()">
@@ -182,10 +179,7 @@
                     </span>
                 </button>
             @endif
-
-            @unless ($mobileOnlyHeader)
                 <x-rlcp-notifications />
-            @endunless
 
             <flux:dropdown position="bottom" align="end" class="lg:hidden">
                 <flux:profile

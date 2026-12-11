@@ -275,11 +275,9 @@ export async function staffBrowser(binary, fixtureDirectory) {
             role = nextRole;
             stage = nextStage;
             await command("Page.navigate", { url: origin + route });
-            await until(
-                "document.readyState === 'complete' && !!window.Alpine && !!document.querySelector('.rlc-notification-button')",
-            );
+            await until("document.readyState === 'complete' && !!window.Alpine");
             await evaluate("document.fonts.ready.then(() => true)");
-            if (route !== "/ppi-applications") {
+            if (route === "/dashboard") {
                 await until("document.querySelector('.rlc-notification-count').textContent === '2'");
             }
             await delay(800);
