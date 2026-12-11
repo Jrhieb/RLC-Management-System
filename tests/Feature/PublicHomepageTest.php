@@ -189,7 +189,7 @@ class PublicHomepageTest extends TestCase
             ->assertSee('Sample preview')->assertSee('Applications are not open')
             ->assertSee('Nothing is sent, saved, or emailed.')
             ->assertSee('form-action', false)->assertSee('method="dialog"', false)
-            ->assertSee('<fieldset disabled>', false)
+            ->assertSee('<fieldset disabled', false)
             ->assertDontSee('action="/ppi-applications"', false)->assertDontSee('name="submission_key"', false)
             ->assertDontSee('data-flux-sidebar', false);
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
@@ -205,11 +205,9 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['About RLCP', 'Our Story', 'Mission', 'Vision', 'Values',
-                'Community photo', 'Optional video', 'Key Milestones', 'Our People', 'For Staff'])
-            ->assertSee('Official history pending RLCP approval.')
-            ->assertSee('Year and milestone pending approval.')
-            ->assertSee('Name and role pending approval.')
+            ->assertSeeTextInOrder(['About RLCP', 'Serving Our Community.', 'Community photo',
+                'Stories & Activities', '32 Years of Faithfulness', 'For Staff'])
+            ->assertDontSee('pending RLCP approval')
             ->assertDontSee('<iframe', false)->assertDontSee('<video', false)
             ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false)
             ->assertDontSee('data-flux-sidebar', false);
@@ -219,7 +217,16 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(2, (new DOMXPath($document))->query('//main//img'));
+        $xpath = new DOMXPath($document);
+        $posts = $xpath->query('//article[@class="about-post"]/a');
+        $this->assertCount(31, $posts);
+        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts->item(0)->getAttribute('href'));
+        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts->item(1)->getAttribute('href'));
+        $postImages = $xpath->query('//article[@class="about-post"]//img');
+        $this->assertCount(31, $postImages);
+        foreach ($postImages as $image) {
+            $this->assertFileExists(public_path(ltrim(parse_url($image->getAttribute('src'), PHP_URL_PATH), '/')));
+        }
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
         foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));

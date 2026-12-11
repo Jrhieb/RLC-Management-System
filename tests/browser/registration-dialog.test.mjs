@@ -90,29 +90,29 @@ test("Caseworker registration presentation, using only intercepted requests", { 
             await open();
             for (const [width, height] of [[1440, 950], [768, 1024], [390, 844], [320, 568]]) {
                 await ui.viewport(width, height);
-                const layout = await evaluate(`(() => { const dialog = document.querySelector('dialog'); const box = dialog.getBoundingClientRect(); return { columns: getComputedStyle(dialog.querySelector('.registration-panel')).gridTemplateColumns.split(' ').length, overflow: dialog.scrollWidth > dialog.clientWidth, left: box.left, right: box.right, height: box.height, viewport: innerWidth, allImages: [...dialog.querySelectorAll('img')].every(image => image.complete && image.naturalWidth > 0) }; })()`);
+                const layout = await evaluate(`(() => { const dialog = document.querySelector('[data-registration-dialog]'); const box = dialog.getBoundingClientRect(); return { columns: getComputedStyle(dialog.querySelector('.registration-panel')).gridTemplateColumns.split(' ').length, overflow: dialog.scrollWidth > dialog.clientWidth, left: box.left, right: box.right, height: box.height, viewport: innerWidth, allImages: [...dialog.querySelectorAll('img')].every(image => image.complete && image.naturalWidth > 0) }; })()`);
                 assert.equal(layout.columns, width <= 700 ? 1 : 2);
                 assert.equal(layout.overflow, false);
                 assert.ok(layout.left >= 0 && layout.right <= layout.viewport && layout.height <= height);
                 assert.equal(layout.allImages, true);
             }
             await ui.viewport(1440, 950);
-            await evaluate("document.querySelector('dialog').scrollTop = 0");
-            assert.match(await evaluate("getComputedStyle(document.querySelector('dialog'), '::backdrop').backdropFilter"), /blur/);
+            await evaluate("document.querySelector('[data-registration-dialog]').scrollTop = 0");
+            assert.match(await evaluate("getComputedStyle(document.querySelector('[data-registration-dialog]'), '::backdrop').backdropFilter"), /blur/);
             await ui.screenshot("desktop");
             await ui.viewport(390, 844);
-            await evaluate("document.querySelector('dialog').scrollTop = 0");
+            await evaluate("document.querySelector('[data-registration-dialog]').scrollTop = 0");
             await ui.screenshot("mobile");
             await evaluate("document.querySelector('[data-registration-form]').scrollIntoView({block: 'center'})");
             await ui.screenshot("mobile-form");
             const closeVisible = await evaluate("(() => { const box = document.querySelector('[data-registration-close]').getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; })()");
             assert.equal(closeVisible, true);
             await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-            assert.equal(await evaluate("getComputedStyle(document.querySelector('dialog')).animationName"), "none");
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-registration-dialog]')).animationName"), "none");
             assert.equal(await evaluate("getComputedStyle(document.querySelector('.registration-loading-dots span')).animationName"), "none");
             await close();
             await open();
-            assert.equal(await evaluate("getComputedStyle(document.querySelector('dialog')).animationName"), "none");
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-registration-dialog]')).animationName"), "none");
         });
 
         await t.test("validation, pending close/reopen, repeated clicks and accepted queue confirmation", async () => {
@@ -177,7 +177,7 @@ test("Caseworker registration presentation, using only intercepted requests", { 
             await evaluate("document.querySelector('footer [data-registration-open]').click()");
             await until("location.pathname === '/register' && document.readyState === 'complete'");
             assert.equal(await evaluate("document.querySelector('[data-registration-form]').getAttribute('method')"), "POST");
-            assert.equal(await evaluate("document.querySelector('dialog') === null"), true);
+            assert.equal(await evaluate("document.querySelector('[data-registration-dialog]') === null"), true);
             assert.equal(await evaluate("document.querySelector('[data-test=registration-email-button]').disabled"), false);
             assert.equal(ui.stats.emailPosts, count);
             await command("Emulation.setScriptExecutionDisabled", { value: false });

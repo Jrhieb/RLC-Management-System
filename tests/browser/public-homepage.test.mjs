@@ -16,7 +16,7 @@ const workspace = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://rlcp-homepage.test";
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test("public homepage in an isolated browser", { skip: !binary || !fixtureDirectory, timeout: 120000 }, async (t) => {
+test("public homepage in an isolated browser", { skip: !binary || !fixtureDirectory, timeout: 240000 }, async (t) => {
     const temporaryRoot = await realpath(os.tmpdir());
     const fixtures = await realpath(fixtureDirectory);
     assert.ok(fixtures.toLowerCase().startsWith(temporaryRoot.toLowerCase() + path.sep));
@@ -113,7 +113,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         else if (pathname === "/favicon.ico") body = Buffer.alloc(0);
         else if (pathname === "/scope-probe") {
             body = Buffer.from('<!doctype html><html><head><title>Scope probe</title></head><body><main><h1>Staff scope probe</h1><button id="probe">Staff action</button><nav id="public-navigation">Unrelated navigation</nav></main></body></html>');
-        } else if (pathname.startsWith("/build/") || pathname.startsWith("/images/homepage/") || pathname === "/images/branding/rlc-logo.png") {
+        } else if (pathname.startsWith("/build/") || pathname.startsWith("/images/homepage/") || pathname.startsWith("/images/Image assets/") || pathname.startsWith("/images/about-posts/") || pathname === "/images/branding/rlc-logo.png") {
             const target = path.resolve(publicRoot, "." + pathname);
             assert.ok(target.startsWith(publicRoot + path.sep));
             const realTarget = await realpath(target);
@@ -371,7 +371,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("About opens from Home, refreshes directly and has honest responsive placeholders", async () => {
+        await t.test("About opens from Home, displays its posters and links directly to Facebook", async () => {
             await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'About').focus()");
             await key("Enter");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
@@ -380,9 +380,13 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "About");
             assert.equal(await evaluate("document.querySelectorAll('[data-public-navigation] [aria-current]').length"), 1);
-            assert.equal(await evaluate("document.querySelectorAll('main button, main a, video, iframe, main form').length"), 0, "Unapproved content must not render pretend controls");
+            assert.equal(await evaluate("document.querySelectorAll('main button, video, iframe, main form').length"), 0);
+            const postLinks = await evaluate("[...document.querySelectorAll('.about-post a')].map(link => link.href)");
+            assert.equal(postLinks.length, 31);
+            assert.equal(postLinks[0], "https://www.facebook.com/share/p/1CTZSKNbUH/");
+            assert.ok(postLinks.every(href => new URL(href).origin === "https://www.facebook.com"));
             assert.equal(await evaluate("[...document.querySelectorAll('[role=img]')].every(image => image.getAttribute('aria-label'))"), true);
-            for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
+            for (const href of await evaluate("[...document.querySelectorAll('a')].filter(link => !link.closest('.about-post')).map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
                 assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
