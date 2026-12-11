@@ -22,7 +22,8 @@ class MyCaseloadController extends Controller
         $search = is_string($search) ? trim($search) : '';
         $status = $request->query('status', '');
         $status = in_array($status, ['active', 'inactive'], true) ? $status : '';
-        $registryFilters = array_filter(['search' => $search, 'status' => $status], fn ($value) => $value !== '');
+        $gridView = $request->query('view') === 'grid' ? 'grid' : '';
+        $registryFilters = array_filter(['view' => $gridView, 'search' => $search, 'status' => $status], fn ($value) => $value !== '');
 
         // The owner always comes from authentication. Ignore caseworker, user,
         // caseworker_id, tab and archived parameters, including array values.

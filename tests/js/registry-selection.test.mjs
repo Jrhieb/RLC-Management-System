@@ -54,7 +54,7 @@ function fixture({
     const ticks = [],
         frames = [];
     const metadata = page({ archive, assignment, selectable });
-    const source = production.replace(/{{[\s\S]*?}}/g, (expression) =>
+    const source = production.replace(/@if \(\$createUrl\)[\s\S]*?@endif/, '').replace(/{{[\s\S]*?}}/g, (expression) =>
         JSON.stringify(
             expression.includes('$selectionRecords')
                 ? metadata.selectionRecords

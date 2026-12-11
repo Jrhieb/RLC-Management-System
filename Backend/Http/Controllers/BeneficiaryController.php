@@ -63,7 +63,8 @@ class BeneficiaryController extends Controller
             $caseworkerFilter = '';
         }
         $caseloadName = $caseworkerFilter === 'unassigned' ? 'Unassigned' : $selectedCaseworker?->name;
-        $registryFilters = array_filter(['search' => $search, 'status' => $status, 'caseworker' => $caseworkerFilter],
+        $gridView = $request->query('view') === 'grid' ? 'grid' : '';
+        $registryFilters = array_filter(['view' => $gridView, 'search' => $search, 'status' => $status, 'caseworker' => $caseworkerFilter],
             fn ($value) => $value !== '');
 
         $beneficiaries = null;

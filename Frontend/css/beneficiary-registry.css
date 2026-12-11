@@ -1356,3 +1356,44 @@
         transition: none;
     }
 }
+
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure[open] { flex-basis: 100%; }
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border: 1px solid var(--rlc-border);
+    border-radius: .625rem;
+    background: var(--rlc-surface);
+    color: var(--rlc-ink);
+    cursor: pointer;
+    list-style: none;
+}
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure summary::-webkit-details-marker { display: none; }
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure[open] summary,
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure summary:hover { background: var(--rlc-soft); }
+.rlc-registry.rlc-registry-index .rlcr-filter-disclosure summary:focus-visible {
+    outline: 2px solid var(--rlc-violet);
+    outline-offset: 2px;
+}
+.rlc-registry.rlc-registry-index .rlcr-filter-options {
+    display: grid;
+    gap: .75rem;
+    width: min(100%, 18rem);
+    margin-block-start: .5rem;
+    padding: .75rem;
+    border: 1px solid var(--rlc-border);
+    border-radius: .625rem;
+    background: var(--rlcp-surface, var(--rlc-surface));
+    box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+}
+.rlc-registry.rlc-registry-index .rlcr-filter-options .rlcr-choice-filter {
+    display: grid;
+    gap: .25rem;
+}
+.rlc-registry.rlc-registry-index .rlcr-filter-options select { max-width: 100%; width: 100%; }
+.rlc-registry.rlc-registry-index .rlcr-person-link { color: inherit; }
+.rlc-registry.rlc-registry-index .rlcr-person-link .rlcr-person-name { font-weight: 650; }
+.rlc-registry.rlc-registry-index .rlcr-person-link:hover .rlcr-person-name { text-decoration: underline; }

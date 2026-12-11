@@ -3,6 +3,8 @@
     $isMyCaseload = $isMyCaseload ?? false;
     $registryRoute = $isMyCaseload ? 'my-caseload.index' : 'beneficiaries.index';
     $registryReturn = request()->getRequestUri();
+    $gridView = ($registryFilters['view'] ?? '') === 'grid';
+    $clearFilters = array_intersect_key($registryFilters, array_flip(['caseworker', 'view']));
 @endphp
 <x-layouts::app :title="$isMyCaseload ? 'My Caseload' : 'Beneficiary Registry'">
     @php
@@ -122,7 +124,7 @@
     }"
          data-registry-selection-key="rlcp.registry.selection.v1.{{ auth()->id() }}"
          data-registry-selection-complete="{{ session('registry_selection_complete') ? 'true' : 'false' }}"
-         x-init="$dispatch('registry-selection-ready')"
+         x-init="mode = $el.querySelector('[name=view]')?.value === 'grid' ? 'cards' : 'list'; $dispatch('registry-selection-ready')"
          x-on:pageshow.window="saving = false; $refs.archiveDialog?.close()">
         <header class="rlcr-header">
             <div>
@@ -159,8 +161,8 @@
                         <a data-registry-tab href="{{ route($registryRoute, $registryFilters) }}" aria-current="page">My Caseload</a>
                         <a href="{{ route('beneficiaries.index') }}">All Beneficiaries</a>
                     @else
-                    <a data-registry-tab href="{{ route('beneficiaries.index', $registryFilters) }}" @if ($tab === 'beneficiaries') aria-current="page" @endif>All Beneficiaries</a>
-                    <a href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" @if ($tab === 'caseloads') aria-current="page" @endif>Caseworker Caseloads</a>
+                    <a data-registry-tab href="{{ route('beneficiaries.index', array_diff_key($registryFilters, ['caseworker' => true])) }}" @if ($tab === 'beneficiaries' && $caseloadName === null) aria-current="page" @endif>All Beneficiaries</a>
+                    <a data-caseload-tab href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" @if ($tab === 'caseloads' || $caseloadName !== null) aria-current="page" @endif>Caseworker Caseloads</a>
                     @endif
                 </nav>
                 <span class="rlcr-sort">Name: A&ndash;Z</span>
@@ -177,7 +179,7 @@
                             <p>Selected caseload</p>
                             <h3>{{ $caseloadName }}</h3>
                         </div>
-                        <a data-registry-navigation href="{{ route('beneficiaries.index') }}" class="rlcr-button rlcr-button-secondary">Back to All Beneficiaries</a>
+                        <a href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" class="rlcr-button rlcr-button-secondary">Back to Caseloads</a>
                     </div>
                 @endif
                 </div>
@@ -185,35 +187,46 @@
                 <div class="rlcr-filter-row">
                     <form method="GET" action="{{ route($registryRoute) }}" class="rlcr-search-form">
                         <x-registry-search :value="$search" />
-                        @if (! $isMyCaseload && $canAssign)
-                        <div class="rlcr-choice-filter rlcr-caseworker-filter">
-                            <label for="rlcr-caseworker">Caseworker:</label>
-                            <select id="rlcr-caseworker" name="caseworker">
-                                <option value="" @selected($caseworkerFilter === '')>All Caseworkers</option>
-                                <option value="unassigned" @selected($caseworkerFilter === 'unassigned')>Unassigned</option>
-                                @foreach ($registryCaseworkers as $account)
-                                    <option value="{{ $account->id }}" @selected($caseworkerFilter === (string) $account->id)>{{ $account->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        @endif
-                        <div class="rlcr-choice-filter rlcr-status-filter">
-                            <label for="rlcr-status">Status:</label>
-                            <select id="rlcr-status" name="status">
-                                <option value="" @selected($status === '')>All statuses</option>
-                                <option value="active" @selected($status === 'active')>Active</option>
-                                <option value="inactive" @selected($status === 'inactive')>Inactive</option>
-                            </select>
-                        </div>
+                        <input type="hidden" name="view" value="{{ $gridView ? 'grid' : '' }}">
+                        <details class="rlcr-filter-disclosure" x-data
+                                 x-on:click.outside="$el.open = false"
+                                 x-on:keydown.escape="if ($el.open) { $event.stopPropagation(); $el.open = false; $refs.filters.focus(); }">
+                            <summary x-ref="filters" aria-controls="rlcr-filter-options" title="Filters">
+                                <flux:icon.funnel class="size-5" />
+                                <span>Filters</span>
+                            </summary>
+                            <div id="rlcr-filter-options" class="rlcr-filter-options">
+                                @if (! $isMyCaseload && $canAssign)
+                                <div class="rlcr-choice-filter rlcr-caseworker-filter">
+                                    <label for="rlcr-caseworker">Caseworker:</label>
+                                    <select id="rlcr-caseworker" name="caseworker">
+                                        <option value="" @selected($caseworkerFilter === '')>All Caseworkers</option>
+                                        <option value="unassigned" @selected($caseworkerFilter === 'unassigned')>Unassigned</option>
+                                        @foreach ($registryCaseworkers as $account)
+                                            <option value="{{ $account->id }}" @selected($caseworkerFilter === (string) $account->id)>{{ $account->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @endif
+                                <div class="rlcr-choice-filter rlcr-status-filter">
+                                    <label for="rlcr-status">Status:</label>
+                                    <select id="rlcr-status" name="status">
+                                        <option value="" @selected($status === '')>All statuses</option>
+                                        <option value="active" @selected($status === 'active')>Active</option>
+                                        <option value="inactive" @selected($status === 'inactive')>Inactive</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </details>
                     </form>
                     <div class="rlcr-tools">
                         <div class="rlcr-view-switch" role="group" aria-label="Registry view">
-                            <button type="button" x-on:click="mode = 'list'" :aria-pressed="(mode === 'list').toString()"
-                                    :class="{ 'is-selected': mode === 'list' }" aria-label="List view" title="List view">
+                            <button type="button" x-bind:disabled="refreshing" x-on:click="$dispatch('registry-view-change', 'list')" :aria-pressed="(mode === 'list').toString()"
+                                    :class="{ 'is-selected': mode === 'list' }" aria-pressed="{{ $gridView ? 'false' : 'true' }}" aria-label="List view" title="List view">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" /></svg>
                             </button>
-                            <button type="button" x-on:click="mode = 'cards'" :aria-pressed="(mode === 'cards').toString()"
-                                    :class="{ 'is-selected': mode === 'cards' }" aria-label="Grid view" title="Grid view">
+                            <button type="button" x-bind:disabled="refreshing" x-on:click="$dispatch('registry-view-change', 'cards')" :aria-pressed="(mode === 'cards').toString()"
+                                    :class="{ 'is-selected': mode === 'cards' }" aria-pressed="{{ $gridView ? 'true' : 'false' }}" aria-label="Grid view" title="Grid view">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
                             </button>
                         </div>
@@ -284,7 +297,7 @@
                         @if ($search !== '') for <strong>&ldquo;{{ $search }}&rdquo;</strong> @endif
                         @if ($status !== '') &middot; {{ ucfirst($status) }} @endif
                         @if ($caseloadName !== null) &middot; {{ $caseloadName }} @endif
-                        <a data-registry-navigation href="{{ route($registryRoute) }}">Clear filters</a>
+                        <a data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}">Clear filters</a>
                     </p>
                 @endif
 
@@ -293,7 +306,7 @@
                 @endif
 
                 @if ($beneficiaries->count())
-                    <div class="rlcr-table-wrap" :class="{ 'rlcr-cards': mode === 'cards', 'is-selecting': selecting }" tabindex="0" role="region" aria-label="Beneficiary results"
+                    <div @class(['rlcr-table-wrap', 'rlcr-cards' => $gridView]) :class="{ 'rlcr-cards': mode === 'cards', 'is-selecting': selecting }" tabindex="0" role="region" aria-label="Beneficiary results"
                          x-on:scroll="$el.querySelectorAll('[popover]').forEach(menu => menu.hidePopover())">
                         <table class="rlcr-table">
                             <caption class="rlcr-sr-only">Beneficiaries sorted A to Z by full name, then record ID.</caption>
@@ -327,7 +340,7 @@
                                         </td>
                                         @endif
                                         <td class="rlcr-person-cell">
-                                            <x-registry-beneficiary-person :beneficiary="$beneficiary" :registry-return="$registryReturn" />
+                                            <x-registry-beneficiary-person :beneficiary="$beneficiary" :registry-return="$registryReturn" :link-avatar="true" />
                                         </td>
                                         <td data-label="Beneficiary ID"><span class="rlcr-id">{{ $beneficiary->beneficiary_id }}</span></td>
                                         <td data-label="Caseworker" class="rlcr-caseworker-cell">
@@ -380,12 +393,12 @@
                             <a data-registry-navigation href="{{ route($registryRoute, $registryFilters) }}" class="rlcr-button rlcr-button-secondary">Return to first page</a>
                         @elseif ($search !== '' || $status !== '')
                             <p>{{ $isMyCaseload ? 'Try another name, beneficiary ID, or status.' : 'Try another name, beneficiary ID, caseworker, or status.' }}</p>
-                            <a data-registry-navigation href="{{ route($registryRoute) }}" class="rlcr-button rlcr-button-secondary">Clear filters</a>
+                            <a data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}" class="rlcr-button rlcr-button-secondary">Clear filters</a>
                         @elseif ($isMyCaseload)
                             <p>A Director can assign beneficiaries to your caseload.</p>
                         @elseif ($caseloadName !== null)
                             <p>{{ $caseworkerFilter === 'unassigned' ? 'There are no unassigned beneficiaries.' : 'No non-archived beneficiaries are assigned to '.$caseloadName.'.' }}</p>
-                            <a data-registry-navigation href="{{ route('beneficiaries.index') }}" class="rlcr-button rlcr-button-secondary">Back to All Beneficiaries</a>
+                            <a href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" class="rlcr-button rlcr-button-secondary">Back to Caseloads</a>
                         @else
                             @can('create', \App\Models\Beneficiary::class)
                                 <p>Register an approved beneficiary to get started.</p>

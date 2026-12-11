@@ -130,6 +130,7 @@ test("URL building preserves leading zeros and caseworker/status, and resets pag
         search: { value: " 000007 " },
         caseworker: { value: "9" },
         status: { value: "inactive" },
+        view: { value: "grid" },
     };
     const form = {
         action: "https://rlc.test/beneficiaries?page=3",
@@ -139,12 +140,14 @@ test("URL building preserves leading zeros and caseworker/status, and resets pag
         search: "000007",
         caseworker: "9",
         status: "inactive",
+        view: "grid",
     });
     values.search.value = "";
     values.caseworker.value = "unassigned";
     values.status.value = "";
     assert.deepEqual(Object.fromEntries(new URL(registrySearchUrl(form)).searchParams), {
         caseworker: "unassigned",
+        view: "grid",
     });
 });
 

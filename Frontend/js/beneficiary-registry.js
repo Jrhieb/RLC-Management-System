@@ -63,7 +63,7 @@ export class RegistryLiveSearch {
 
 export function registrySearchUrl(form) {
     const url = new URL(form.action);
-    for (const name of ["search", "caseworker", "status"]) {
+    for (const name of ["search", "caseworker", "status", "view"]) {
         const value = form.elements.namedItem(name)?.value.trim();
         if (value) url.searchParams.set(name, value);
         else url.searchParams.delete(name);
@@ -73,7 +73,7 @@ export function registrySearchUrl(form) {
 }
 
 export function registryRestoreFilters(form, url) {
-    for (const name of ["search", "caseworker", "status"]) {
+    for (const name of ["search", "caseworker", "status", "view"]) {
         const filter = form.elements.namedItem(name);
         if (filter) filter.value = new URL(url).searchParams.get(name) || "";
     }
@@ -344,6 +344,9 @@ export function mountRegistry(root) {
                 window.Alpine.destroyTree(previous);
                 previous.replaceWith(next);
                 root.querySelector("[data-registry-caseload-heading]").replaceWith(heading);
+                const grid = new URL(url).searchParams.get("view") === "grid";
+                form.elements.namedItem("view").value = grid ? "grid" : "";
+                model().mode = grid ? "cards" : "list";
                 model().updatePage(page);
                 window.Alpine.initTree(next);
             });
@@ -365,6 +368,15 @@ export function mountRegistry(root) {
             const tab = root.querySelector("[data-registry-tab]");
             const firstPage = new URL(url);
             firstPage.searchParams.delete("page");
+            const caseloadTab = root.querySelector("[data-caseload-tab]");
+            if (caseloadTab) {
+                firstPage.searchParams.delete("caseworker");
+                const inCaseload = Boolean(heading.querySelector("[data-selected-caseload]"));
+                const active = inCaseload ? caseloadTab : tab;
+                const inactive = inCaseload ? tab : caseloadTab;
+                active?.setAttribute("aria-current", "page");
+                inactive?.removeAttribute("aria-current");
+            }
             if (tab) tab.href = firstPage.href;
             window.history.replaceState(window.history.state, "", url);
         },
@@ -413,6 +425,13 @@ export function mountRegistry(root) {
         window.Alpine.$data(input.closest(".rlcr-search-wrap")).term = "";
         input.focus();
         refresh();
+    });
+    listen(root, "registry-view-change", (event) => {
+        if (event.detail === model().mode || model().refreshing || composing) return;
+        const url = new URL(window.location.href);
+        if (event.detail === "cards") url.searchParams.set("view", "grid");
+        else url.searchParams.delete("view");
+        search.change(url.href);
     });
     listen(root.querySelector("[data-registry-retry]"), "click", () => search.change(search.url));
     listen(root, "click", (event) => {

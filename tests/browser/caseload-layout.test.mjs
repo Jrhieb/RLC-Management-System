@@ -192,6 +192,19 @@ for (const view of ["dashboard", "director-dashboard", "my-caseload"]) {
                         assert.equal(layout.panels, width <= 650 ? 1 : 2);
                     } else {
                         assert.equal(layout.title, "My Caseload");
+                        await command("Runtime.evaluate", {
+                            expression: "document.querySelector('.rlcr-filter-disclosure summary').focus()",
+                        });
+                        await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r", unmodifiedText: "\r" });
+                        await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+                        const { result: filters } = await command("Runtime.evaluate", {
+                            returnByValue: true,
+                            expression: `({
+                                open: document.querySelector('.rlcr-filter-disclosure').open,
+                                overflow: document.documentElement.scrollWidth > innerWidth,
+                            })`,
+                        });
+                        assert.deepEqual(filters.value, { open: true, overflow: false });
                         const { result: grid } = await command("Runtime.evaluate", {
                             returnByValue: true,
                             expression: `
