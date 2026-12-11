@@ -81,6 +81,8 @@ test("staff sidebar keeps its role links and desktop preference across navigatio
         assert.equal(await evaluate(`!!${sidebar}.querySelector('a[aria-label="Caseworkers"]')`), false);
         await ui.viewport(390, 844);
         await ui.navigate("caseworker");
+        assert.equal(await evaluate("!!document.querySelector('[data-flux-header] [data-flux-profile]')"), false);
+        assert.equal(await evaluate("document.querySelector('.rlc-dashboard-header-search').getBoundingClientRect().top >= document.querySelector('.rlc-notification-button').getBoundingClientRect().bottom"), true);
         const mobileToggle = "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]')";
         await evaluate(`${mobileToggle}.focus()`);
         await key("Enter");
@@ -303,20 +305,8 @@ test(
             await until(
                 "document.querySelector('.rlc-notification-button').getAttribute('aria-expanded') === 'false'",
             );
-            const trigger =
-                width >= 1024
-                    ? '[data-test="sidebar-menu-button"]'
-                    : "[data-flux-header] [data-flux-profile]";
-            await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
-            await key("Enter");
-            await until("!!document.querySelector('[data-flux-menu]:popover-open')");
-            await key("Escape");
-            await until("!document.querySelector('[data-flux-menu]:popover-open')");
-            assert.equal(
-                await evaluate(`document.activeElement.matches(${JSON.stringify(trigger)})`),
-                true,
-            );
             if (width < 1024) {
+                assert.equal(await evaluate("document.querySelector('[data-flux-header] [data-flux-profile]')"), null);
                 await evaluate(
                     "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]').focus()",
                 );
@@ -330,6 +320,21 @@ test(
                     ),
                     true,
                 );
+            }
+            const trigger =
+                width >= 1024
+                    ? '[data-test="sidebar-menu-button"]'
+                    : "[data-system-menu-trigger]";
+            await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
+            await key("Enter");
+            await until("!!document.querySelector('[data-flux-menu]:popover-open')");
+            await key("Escape");
+            await until("!document.querySelector('[data-flux-menu]:popover-open')");
+            assert.equal(
+                await evaluate(`document.activeElement.matches(${JSON.stringify(trigger)})`),
+                true,
+            );
+            if (width < 1024) {
                 await key("Escape");
                 await until(
                     "document.querySelector('[data-flux-sidebar]').hasAttribute('data-flux-sidebar-collapsed-mobile')",
