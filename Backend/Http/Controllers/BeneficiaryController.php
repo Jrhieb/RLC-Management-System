@@ -19,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -134,7 +133,7 @@ class BeneficiaryController extends Controller
             : response()->view('beneficiaries.create', $formData)->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request, AccountNotificationService $notifications, ?BeneficiaryApplication $application = null): RedirectResponse
+    public function store(Request $request, AccountNotificationService $notifications, BeneficiaryProfilePhoto $profilePhoto, ?BeneficiaryApplication $application = null): RedirectResponse
     {
         Gate::authorize('create', Beneficiary::class);
         if ($application !== null) {
@@ -180,24 +179,11 @@ class BeneficiaryController extends Controller
 
         // Registration is for beneficiaries already approved by RLCP.
         $validated['status'] = 'active';
-        $photoPath = null;
-
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')
-                ->store('beneficiary-photos', 'local');
-
-            if (! $photoPath) {
-                throw ValidationException::withMessages([
-                    'photo' => 'Photo could not be saved. Please try again.',
-                ]);
-            }
-
-            $validated['photo_path'] = $photoPath;
-        }
+        $photo = $request->file('photo');
 
         $operationId = (string) Str::uuid();
         try {
-            $beneficiary = DB::transaction(function () use ($validated, $nfcUid, $caseworkerId, $notifications, $operationId, $application, $request): Beneficiary {
+            $beneficiary = DB::transaction(function () use ($validated, $nfcUid, $caseworkerId, $notifications, $operationId, $application, $request, $photo, $profilePhoto): Beneficiary {
                 $enrollment = null;
                 if ($application !== null) {
                     $enrollment = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
@@ -227,6 +213,9 @@ class BeneficiaryController extends Controller
                 }
                 $record->nfc_uid = $nfcUid;
                 abort_unless($record->save(), 500, 'Unable to save the beneficiary.');
+                if ($photo !== null) {
+                    $profilePhoto->replace($record, $photo, []);
+                }
                 if ($caseworker !== null) {
                     $notifications->assignmentsChanged([$caseworker->id => ['added' => 1, 'removed' => 0]], $operationId);
                 }
@@ -250,10 +239,6 @@ class BeneficiaryController extends Controller
                 return $record;
             }, 3);
         } catch (\Throwable $exception) {
-            if ($photoPath) {
-                Storage::disk('local')->delete($photoPath);
-            }
-
             if ($exception instanceof UniqueConstraintViolationException
                 && (NfcCardUid::isConflict($exception)
                     || ($nfcUid !== null && Beneficiary::withTrashed()->where('nfc_uid', $nfcUid)->exists()))) {

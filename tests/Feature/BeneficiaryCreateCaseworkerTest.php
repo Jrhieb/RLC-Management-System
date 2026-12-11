@@ -154,11 +154,51 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertSame('000007', $record->beneficiary_id);
         $this->assertSame([$beforeLevel + 1], $saveLevels);
         $this->assertSame($beforeLevel, DB::transactionLevel());
-        Storage::disk('local')->assertExists($record->photo_path);
+        Storage::disk('local')->assertMissing($record->photo_path);
         Storage::disk('public')->assertMissing($record->photo_path);
-        $this->get(route('beneficiaries.photo', $record))->assertOk();
+        $photo = DB::table('beneficiary_profile_photos')->where('beneficiary_id', $record->id)->sole();
+        $this->get(route('beneficiaries.photo', $record))->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertStreamedContent(base64_decode($photo->encoded_content));
         $this->assertSame($usersBefore, $this->snapshot('users'));
         $this->assertSame([$record->id], $caseworker->assignedBeneficiaries()->pluck('id')->all());
+        $this->actingAs($this->caseworker())->get(route('beneficiaries.photo', $record))->assertForbidden();
+    }
+
+    public function test_legacy_photo_copy_survives_loss_of_the_local_file(): void
+    {
+        Storage::fake('local');
+        $this->director();
+        $this->post(route('beneficiaries.store'), $this->payload())->assertRedirect();
+        $beneficiary = Beneficiary::sole();
+        $upload = UploadedFile::fake()->image('legacy.jpg');
+        $path = $upload->store('beneficiary-photos', 'local');
+        $beneficiary->update(['photo_path' => $path]);
+
+        $this->artisan('beneficiaries:copy-legacy-photos')->assertSuccessful();
+
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame($path, $beneficiary->fresh()->photo_path);
+        Storage::fake('local');
+        $this->artisan('beneficiaries:copy-legacy-photos')->assertSuccessful();
+        $this->assertDatabaseCount('beneficiary_profile_photos', 1);
+        $this->get(route('beneficiaries.photo', $beneficiary))->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertStreamedContent($upload->get());
+    }
+
+    public function test_legacy_photo_copy_reports_a_missing_file(): void
+    {
+        Storage::fake('local');
+        $this->director();
+        $this->post(route('beneficiaries.store'), $this->payload())->assertRedirect();
+        $beneficiary = Beneficiary::sole();
+        $beneficiary->update(['photo_path' => 'beneficiary-photos/missing.jpg']);
+
+        $this->artisan('beneficiaries:copy-legacy-photos')
+            ->expectsOutput('Legacy beneficiary photos ready: 0. Missing or invalid: 1.')
+            ->assertFailed();
+
+        $this->assertDatabaseCount('beneficiary_profile_photos', 0);
+        $this->assertSame('beneficiary-photos/missing.jpg', $beneficiary->fresh()->photo_path);
     }
 
     #[DataProvider('unassignedPayloads')]

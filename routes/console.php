@@ -5,7 +5,9 @@
  */
 
 use App\Jobs\DeliverPpiGuardianNotice;
+use App\Models\Beneficiary;
 use App\Models\PpiGuardianNotice;
+use App\Services\BeneficiaryProfilePhoto;
 use App\Services\RetentionDisposal;
 use App\Services\RetentionReceiptLedger;
 use Illuminate\Foundation\Inspiring;
@@ -16,6 +18,58 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('beneficiaries:copy-legacy-photos', function (BeneficiaryProfilePhoto $photos): int {
+    $ready = 0;
+    $unavailable = 0;
+
+    foreach (Beneficiary::withTrashed()->where('photo_path', 'like', 'beneficiary-photos/%')->lazyById(100) as $beneficiary) {
+        if ($photos->copyLegacy($beneficiary)) {
+            $ready++;
+        } else {
+            $unavailable++;
+        }
+    }
+
+    $this->info("Legacy beneficiary photos ready: {$ready}. Missing or invalid: {$unavailable}.");
+
+    return $unavailable === 0 ? 0 : 1;
+})->purpose('Copy legacy beneficiary photos to private database storage');
+
+Artisan::command('mail:delivery-status', function (): int {
+    $staleBefore = now()->subMinutes(5);
+    $counts = [];
+
+    foreach (['Application emails' => 'application_emails', 'Guardian notices' => 'ppi_guardian_notices'] as $label => $table) {
+        $issues = DB::table($table)
+            ->where(function ($query) use ($staleBefore): void {
+                $query->whereIn('status', ['failed', 'uncertain'])
+                    ->orWhere(fn ($stale) => $stale->whereIn('status', ['pending', 'sending'])->where('updated_at', '<', $staleBefore));
+            })
+            ->select('status')
+            ->selectRaw('count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        foreach (['failed', 'uncertain', 'pending', 'sending'] as $status) {
+            $description = in_array($status, ['pending', 'sending'], true) ? "stalled {$status}" : $status;
+            $counts["{$label} ({$description})"] = (int) $issues->get($status, 0);
+        }
+    }
+
+    $counts['Overdue database jobs (all types)'] = DB::connection(config('queue.connections.database.connection'))
+        ->table(config('queue.connections.database.table'))->where('available_at', '<', $staleBefore->timestamp)->count();
+    if (config('queue.failed.driver') === 'database-uuids') {
+        $counts['Failed database jobs (all types)'] = DB::connection(config('queue.failed.database'))
+            ->table(config('queue.failed.table'))->count();
+    }
+
+    foreach ($counts as $label => $count) {
+        $this->line("{$label}: {$count}");
+    }
+
+    return array_sum($counts) === 0 ? 0 : 1;
+})->purpose('Report email delivery and database queue issues without exposing message data');
 
 Schedule::call(fn () => DB::table('ppi_screening_cooldowns')->where('expires_at', '<=', today()->toDateString())->delete())
     ->name('prune-expired-ppi-screenings')->daily();

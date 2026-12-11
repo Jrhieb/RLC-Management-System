@@ -570,8 +570,8 @@ class BeneficiaryAssignmentNotificationTest extends TestCase
         $record = Beneficiary::sole();
         $this->assertSame($recipient->id, $record->caseworker_id);
         $this->assertSame('A1B2C3D4', $record->nfc_uid);
-        $this->assertCount(1, Storage::disk('local')->allFiles('beneficiary-photos'));
-        Storage::disk('local')->assertExists($record->photo_path);
+        $this->assertSame([], Storage::disk('local')->allFiles('beneficiary-photos'));
+        $this->assertDatabaseHas('beneficiary_profile_photos', ['beneficiary_id' => $record->id]);
         $this->notice($recipient, 1, 0);
         $this->assertDatabaseCount('account_notifications', 1);
         $this->actingAs($recipient)->get(route('beneficiaries.show', $record))->assertOk();

@@ -93,6 +93,35 @@ class ApplicationEmailTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_delivery_status_counts_stalled_and_uncertain_mail_without_retrying(): void
+    {
+        $application = $this->application();
+        foreach ([
+            'fresh' => ['pending', now()],
+            'stalled' => ['sending', now()->subMinutes(6)],
+            'uncertain' => ['uncertain', now()],
+        ] as $key => [$status, $updatedAt]) {
+            DB::table('application_emails')->insert([
+                'beneficiary_application_id' => $application->id,
+                'event_key' => $key,
+                'event_type' => 'received',
+                'subject' => 'Synthetic subject',
+                'applicant_message' => 'Synthetic message',
+                'status' => $status,
+                'created_at' => $updatedAt,
+                'updated_at' => $updatedAt,
+            ]);
+        }
+
+        $this->artisan('mail:delivery-status')
+            ->expectsOutput('Application emails (uncertain): 1')
+            ->expectsOutput('Application emails (stalled pending): 0')
+            ->expectsOutput('Application emails (stalled sending): 1')
+            ->assertFailed();
+        $this->assertDatabaseHas('application_emails', ['event_key' => 'uncertain', 'status' => 'uncertain']);
+        Mail::assertNothingSent();
+    }
+
     public function test_information_email_uses_explicit_applicant_text_not_private_findings(): void
     {
         $application = $this->application();
