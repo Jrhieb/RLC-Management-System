@@ -246,12 +246,10 @@ export function mountNfcRegistration(root) {
     let wasScanning = false;
     let manualMode = false;
     let phoneScan;
-    const phoneStart = find('[data-nfc-phone-start]');
 
     function stopPhoneScan() {
         phoneScan?.abort();
         phoneScan = undefined;
-        if (phoneStart) phoneStart.disabled = false;
         write('[data-nfc-phone-status]', '');
     }
     const activeInput = () => manualMode ? manualInput : input;
@@ -263,8 +261,7 @@ export function mountNfcRegistration(root) {
 
     function render(current) {
         if (!current.isOpen) manualMode = false;
-        if (!current.scanning) stopPhoneScan();
-        show('[data-nfc-phone-start]', !manualMode);
+        if (!current.isOpen || (!current.scanning && !current.busy)) stopPhoneScan();
         write('[data-nfc-linked-uid]', current.cardUid ?? (current.pendingMode ? 'No card selected' : 'No card linked'));
         show('[data-nfc-unlink]', Boolean(current.linkedUid));
         const pendingInput = find('[data-nfc-pending-input]');
@@ -317,6 +314,7 @@ export function mountNfcRegistration(root) {
         manualInput.value = '';
         dialog.showModal();
         input.focus();
+        void startPhoneScan();
     });
     function submitCard() {
         if (!dialog.open || !model.scanning) return;
@@ -337,16 +335,12 @@ export function mountNfcRegistration(root) {
         event.preventDefault();
         submitCard();
     });
-    listen(phoneStart, 'click', async () => {
+    async function startPhoneScan() {
         if (!dialog.open || !model.scanning || manualMode || phoneScan) return;
-        if (!globalThis.isSecureContext || typeof globalThis.NDEFReader !== 'function') {
-            write('[data-nfc-phone-status]', 'Phone scanning requires Chrome on an NFC-enabled Android phone. You can enter the card ID manually.');
-            return;
-        }
+        if (!isNfcWritable()) return;
 
         const scan = new AbortController();
         phoneScan = scan;
-        phoneStart.disabled = true;
         write('[data-nfc-phone-status]', 'Starting scanner…');
         try {
             const reader = new NDEFReader();
@@ -356,7 +350,6 @@ export function mountNfcRegistration(root) {
                     write('[data-nfc-phone-status]', 'This card has no readable ID. Try another card or enter the ID manually.');
                     return;
                 }
-                stopPhoneScan();
                 void model.submit(event.serialNumber);
             }, { signal: scan.signal });
             reader.addEventListener('readingerror', () => {
@@ -369,7 +362,7 @@ export function mountNfcRegistration(root) {
             stopPhoneScan();
             write('[data-nfc-phone-status]', 'Could not start scanning. Turn on NFC and allow access, or enter the card ID manually.');
         }
-    });
+    }
     if (typeof window !== 'undefined') listen(window, 'pagehide', stopPhoneScan);
 
     listen(manualToggle, 'click', () => {
@@ -380,6 +373,7 @@ export function mountNfcRegistration(root) {
         manualInput.value = '';
         model.reset();
         activeInput().focus();
+        if (!manualMode) void startPhoneScan();
     });
     for (const button of root.querySelectorAll('[data-nfc-close]')) {
         listen(button, 'click', () => model.close());
@@ -400,6 +394,7 @@ export function mountNfcRegistration(root) {
         input.value = '';
         manualInput.value = '';
         model.reset();
+        void startPhoneScan();
     });
     const writeButton = find('[data-nfc-write-link]');
     const writeStatus = find('[data-nfc-write-status]');

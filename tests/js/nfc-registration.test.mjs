@@ -377,7 +377,7 @@ function popup(popupConfig = config) {
         'data-nfc-status', 'data-nfc-linked-uid', 'data-nfc-unlink', 'data-nfc-card-icon',
         'data-nfc-loading-icon', 'data-nfc-success-icon', 'data-nfc-confirmation', 'data-nfc-existing',
         'data-nfc-candidate', 'data-nfc-scan-again', 'data-nfc-replace', 'data-nfc-manual-input',
-        'data-nfc-manual-fields', 'data-nfc-manual-toggle'];
+        'data-nfc-manual-fields', 'data-nfc-manual-toggle', 'data-nfc-phone-status'];
     const elements = Object.fromEntries(selectors.map((selector) => [`[${selector}]`, new Element()]));
     if (popupConfig.mode === 'pending') {
         for (const name of ['data-nfc-unlink', 'data-nfc-confirmation', 'data-nfc-existing', 'data-nfc-candidate', 'data-nfc-replace']) {
@@ -388,7 +388,7 @@ function popup(popupConfig = config) {
         }
     }
     elements['[name="_token"]'] = Object.assign(new Element(), { value: config.token });
-    const closes = [new Element(), new Element()];
+    const closes = [new Element()];
     const root = {
         dataset: { config: JSON.stringify(popupConfig) },
         querySelector: (selector) => elements[selector],
@@ -396,6 +396,44 @@ function popup(popupConfig = config) {
     };
     return { root, elements, closes };
 }
+
+test('opening the popup starts Web NFC and closing aborts it', () => {
+    const originalReader = Object.getOwnPropertyDescriptor(globalThis, 'NDEFReader');
+    const originalSecureContext = Object.getOwnPropertyDescriptor(globalThis, 'isSecureContext');
+    const scans = [];
+    const { root, elements, closes } = popup(pendingConfig);
+    Object.defineProperty(globalThis, 'isSecureContext', { configurable: true, value: true });
+    Object.defineProperty(globalThis, 'NDEFReader', {
+        configurable: true,
+        value: class extends EventTarget {
+            async scan({ signal }) {
+                scans.push(signal);
+            }
+        },
+    });
+    const cleanup = mountNfcRegistration(root);
+    try {
+        assert.equal(scans.length, 0);
+        elements['[data-nfc-open]'].dispatchEvent(new Event('click'));
+        assert.equal(scans.length, 1);
+        assert.equal(scans[0].aborted, false);
+
+        const manualToggle = elements['[data-nfc-manual-toggle]'];
+        manualToggle.dispatchEvent(new Event('click'));
+        assert.equal(scans[0].aborted, true);
+        manualToggle.dispatchEvent(new Event('click'));
+        assert.equal(scans.length, 2);
+
+        closes[0].dispatchEvent(new Event('click'));
+        assert.equal(scans[1].aborted, true);
+    } finally {
+        cleanup();
+        if (originalReader) Object.defineProperty(globalThis, 'NDEFReader', originalReader);
+        else delete globalThis.NDEFReader;
+        if (originalSecureContext) Object.defineProperty(globalThis, 'isSecureContext', originalSecureContext);
+        else delete globalThis.isSecureContext;
+    }
+});
 
 test('pending popup fills only the beneficiary hidden input and supports removing the card before submission', async () => {
     const originalFetch = globalThis.fetch;
@@ -419,7 +457,7 @@ test('pending popup fills only the beneficiary hidden input and supports removin
         assert.equal(elements['[data-nfc-pending-input]'].value, uid);
         assert.equal(elements['[data-nfc-pending-status]'].textContent, pendingMessage);
         assert.equal(elements['[data-beneficiary-submit]'].disabled, false);
-        closes[1].dispatchEvent(new Event('click'));
+        closes[0].dispatchEvent(new Event('click'));
         assert.equal(elements['[data-nfc-pending-input]'].value, uid);
         const submit = new Event('submit', { cancelable: true });
         elements['[data-beneficiary-create-form]'].dispatchEvent(submit);
