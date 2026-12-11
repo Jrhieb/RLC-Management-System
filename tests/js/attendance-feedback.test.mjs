@@ -98,7 +98,7 @@ const result = (kind = 'created', overrides = {}) => response(kind === 'created'
     ...overrides,
 });
 
-function workspace(t, replies, { audioBlocked = false } = {}) {
+function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader = undefined } = {}) {
     const clock = new Clock();
     const document = new Element();
     const window = new Element();
@@ -119,6 +119,29 @@ function workspace(t, replies, { audioBlocked = false } = {}) {
         '[data-card-toggle]', '[data-card-body]',
     ];
     const nodes = new Map(selectors.map((selector) => [selector, new Element()]));
+    if (matches) {
+        for (const name of ['phone-dialog', 'phone-status', 'phone-result', 'phone-retry', 'phone-nfc-retry',
+            'scan-visual', 'phone-person', 'phone-profile', 'phone-photo', 'phone-name', 'phone-id', 'phone-card-id',
+            'phone-time', 'phone-stop', 'scan-beneficiary-search', 'scan-beneficiary-checkin', 'scan-search-status']) {
+            nodes.set(`[data-${name}]`, new Element());
+        }
+        const dialog = nodes.get('[data-phone-dialog]');
+        dialog.showModal = () => { dialog.open = true; };
+        dialog.close = () => { dialog.open = false; dialog.emit('close'); };
+        dialog.append = () => {};
+        const search = nodes.get('[data-scan-beneficiary-search]');
+        const checkin = nodes.get('[data-scan-beneficiary-checkin]');
+        const input = new Element();
+        const select = new Element();
+        const button = new Element();
+        select.options = [];
+        select.add = (option) => select.options.push(option);
+        select.replaceChildren = () => { select.options = []; select.value = ''; };
+        search.querySelector = () => input;
+        checkin.querySelector = (selector) => selector === 'select' ? select : button;
+        select.document = document;
+        input.document = document;
+    }
     for (const element of nodes.values()) element.document = document;
     const find = (selector) => nodes.get(selector);
     find('[data-activity-selector]').value = '7';
@@ -133,6 +156,7 @@ function workspace(t, replies, { audioBlocked = false } = {}) {
         uidUrl: 'http://attendance.test/activities/7/attendance/nfc',
         manualUrl: 'http://attendance.test/activities/7/attendance',
         recordsUrl: 'http://attendance.test/attendance',
+        beneficiarySearchUrl: '/dashboard/beneficiary-suggestions',
         exportUrl: 'http://attendance.test/activities/7/attendance/export',
     });
     document.querySelector = (selector) => selector === 'meta[name="csrf-token"]' ? { content: 'synthetic-csrf' } : null;
@@ -140,6 +164,8 @@ function workspace(t, replies, { audioBlocked = false } = {}) {
     const audio = [];
     const toasts = [];
     const globals = { document, window, location: new URL('http://attendance.test/attendance?activity_id=7'),
+        NDEFReader: nfcReader, isSecureContext: Boolean(nfcReader),
+        Option: class { constructor(text, value) { this.text = text; this.value = value; } },
         Flux: { toast: (message) => toasts.push(message) },
         setTimeout: clock.set, clearTimeout: clock.clear,
         AudioContext: class extends Audio {
@@ -157,6 +183,7 @@ function workspace(t, replies, { audioBlocked = false } = {}) {
                 if (next instanceof Error) throw next;
                 return await next;
             }
+            if (String(url).includes('beneficiary-suggestions')) return response(200, { results: matches });
             return response(200, { activity_id: 7, records_html: '<p>Synthetic records</p>', counts: {} });
         },
     };
@@ -532,4 +559,53 @@ test('manual entry and UID scans continue to share one ordered request queue', a
     assert.equal(h.posts().length, 2);
     assert.deepEqual(Object.keys(JSON.parse(h.posts()[1].options.body)), ['nfc_uid']);
     assert.equal(h.document.activeElement, h.find('[name="nfc_uid"]'));
+});
+
+test('attendance modal searches by name, distinguishes duplicate names by ID, and submits only the selected beneficiary', async (t) => {
+    const matches = [
+        { name: 'Alex Reyes', beneficiary_id: 'RLC-01' },
+        { name: 'Alex Reyes', beneficiary_id: 'RLC-02' },
+    ];
+    const w = workspace(t, [result()], { matches });
+    w.start();
+    const search = w.find('[data-scan-beneficiary-search]');
+    const checkin = w.find('[data-scan-beneficiary-checkin]');
+    search.querySelector('input').value = 'Alex Reyes';
+    search.emit('submit');
+    await flush();
+    assert.equal(new URL(w.requests[0].url).searchParams.get('status'), 'active');
+    assert.equal(new URL(w.requests[0].url).searchParams.get('search'), 'Alex Reyes');
+    const select = checkin.querySelector('select');
+    assert.deepEqual(select.options.map(({ text }) => text), ['Choose a beneficiary', 'Alex Reyes (RLC-01)', 'Alex Reyes (RLC-02)']);
+    assert.equal(w.posts().length, 0);
+    select.value = 'RLC-02';
+    checkin.emit('submit');
+    checkin.emit('submit');
+    await flush();
+    assert.deepEqual(w.posts().map(({ options }) => JSON.parse(options.body)), [{ beneficiary_id: 'RLC-02' }]);
+    assert.equal(w.find('[data-scan-visual]').dataset.scanVisual, 'created');
+    w.find('[data-phone-stop]').emit('click');
+    assert.equal(w.find('[data-phone-dialog]').open, false);
+    assert.equal(w.document.activeElement, w.find('[data-start-scanning]'));
+});
+
+test('denied NFC access keeps the modal open and lets staff retry the permission request', async (t) => {
+    let attempts = 0;
+    class Reader extends EventTarget {
+        async scan() {
+            if (++attempts === 1) throw new DOMException('Denied', 'NotAllowedError');
+        }
+    }
+    const w = workspace(t, [], { matches: [], nfcReader: Reader });
+    w.start();
+    await flush();
+    assert.equal(w.find('[data-phone-dialog]').open, true);
+    assert.equal(w.find('[data-phone-nfc-retry]').hidden, false);
+    assert.match(w.find('[data-phone-status]').textContent, /Turn on NFC and allow access/);
+    w.find('[data-phone-nfc-retry]').emit('click');
+    await flush();
+    assert.equal(attempts, 2);
+    assert.equal(w.find('[data-phone-nfc-retry]').hidden, true);
+    assert.match(w.find('[data-phone-status]').textContent, /Waiting for card/);
+    assert.equal(w.posts().length, 0);
 });

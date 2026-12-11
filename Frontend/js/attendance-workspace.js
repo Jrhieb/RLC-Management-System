@@ -199,6 +199,17 @@ export function createWorkspace(root) {
     const phoneStatus = find('[data-phone-status]');
     const phoneResult = find('[data-phone-result]');
     const phoneRetry = find('[data-phone-retry]');
+    const scanVisual = find('[data-scan-visual]');
+    const nfcRetry = find('[data-phone-nfc-retry]');
+    const startButton = find('[data-start-scanning]');
+    const beneficiarySearch = find('[data-scan-beneficiary-search]');
+    const beneficiaryQuery = beneficiarySearch?.querySelector('input');
+    const beneficiaryCheckin = find('[data-scan-beneficiary-checkin]');
+    const beneficiaryMatches = beneficiaryCheckin?.querySelector('select');
+    const searchStatus = find('[data-scan-search-status]');
+    let beneficiaryRequest;
+    let scannerHelp = '';
+    let phoneReady = false;
     const uidForm = find('[data-uid-form]');
     const uidFormHome = uidForm?.parentElement;
     let search = config.search || '';
@@ -221,13 +232,16 @@ export function createWorkspace(root) {
         if (lifetime.signal.aborted) return;
         const pending = queue.items.length;
         if (phoneRetry) phoneRetry.hidden = !queue.paused;
-        if (phoneDialog?.open && (phoneScan || scanning)) {
+        if (phoneDialog?.open) {
             phoneStatus.textContent = queue.paused ? 'Check-in paused. Retry to continue.'
-                : pending ? 'Checking card…' : phoneScan ? 'Ready to scan. Tap a card against your phone.' : 'Ready to scan. Tap a card on the connected reader.';
+                : pending ? 'Check-in in progress\u2026'
+                : scannerHelp || (scanning ? 'Waiting for card\u2026 Tap the connected reader.' : phoneReady ? 'Waiting for card\u2026 Tap the card against your phone.'
+                    : 'Turn on NFC and allow access if prompted.');
+            beneficiaryCheckin.querySelector('button').disabled = queue.paused || pending > 0 || !selected();
         }
         selector.disabled = pending > 0;
         find('[data-activity-confirm]').disabled = pending > 0;
-        find('[data-start-scanning]').disabled = !config.canRecord || !selected() || scanning || Boolean(phoneScan) || queue.paused;
+        startButton.disabled = !config.canRecord || !selected() || scanning || Boolean(phoneScan) || queue.paused;
         find('[data-stop-scanning]').disabled = !scanning;
         if (find('[data-uid-fields]')) {
             find('[data-uid-fields]').disabled = !config.canRecord || !selected();
@@ -246,7 +260,7 @@ export function createWorkspace(root) {
         else if (scanning && queue.running && pending) status.textContent = 'Checking card…';
         else status.textContent = (scanning
             ? 'Ready for next card.'
-            : 'Scanning stopped. Start scanning to submit a Test UID.')
+            : 'Scanning stopped.')
             + (pending ? ' ' + pending + ' submission(s) pending.' : '');
     }
 
@@ -289,7 +303,7 @@ export function createWorkspace(root) {
 
     function focusScanField(job) {
         if (!root.isConnected) return;
-        const input = job.kind === 'uid' ? uidInput : manualInput;
+        const input = job.kind === 'uid' ? (scanning ? uidInput : null) : job.modal ? beneficiaryQuery : manualInput;
         if (input && !input.disabled) input.focus({ preventScroll: true });
     }
 
@@ -311,7 +325,7 @@ export function createWorkspace(root) {
             ? 'Original check-in time (PHT)' : 'Check-in time (PHT)';
         find('[data-profile-activity]').textContent = job.activity.title;
         find('[data-profile-activity-meta]').textContent = job.activity.date + ' · ' + job.activity.location;
-        find('[data-card-title]').textContent = job.kind === 'uid' ? 'Test UID check-in' : 'Manual check-in';
+        find('[data-card-title]').textContent = job.kind === 'uid' ? 'NFC check-in' : 'Manual check-in';
         find('[data-card-result]').textContent = message;
         find('[data-card-icon]').textContent = { pending: '…', created: '✓', duplicate: '↺', error: '!' }[result];
         card.dataset.result = result;
@@ -405,6 +419,12 @@ export function createWorkspace(root) {
 
     // Kailangang confirmed ang server result bago ipakita ang successful o duplicate check-in.
     async function process(job) {
+        if (job.modal && phoneDialog?.open) {
+            scanVisual.dataset.scanVisual = 'pending';
+            phoneResult.textContent = '';
+            find('[data-phone-person]').hidden = true;
+            find('[data-phone-profile]').hidden = true;
+        }
         feedback.show(job, 'pending', job.kind === 'uid' ? 'Checking card…' : 'Checking beneficiary…');
         const request = new AbortController();
         const timeout = setTimeout(() => request.abort(), 30000);
@@ -451,13 +471,15 @@ export function createWorkspace(root) {
             return { retry: true };
         }
         feedback.show(job, data.result, data.result === 'created' ? 'Checked in successfully' : 'Already checked in', data);
-        if ((job.phone || job.reader) && phoneDialog?.open) {
+        if (job.modal && phoneDialog?.open) {
             card.hidden = true;
+            scanVisual.dataset.scanVisual = data.result;
             phoneResult.textContent = data.result === 'created' ? 'Attendance recorded' : 'Already checked in';
             find('[data-phone-person]').hidden = false;
             find('[data-phone-name]').textContent = data.beneficiary.full_name;
             find('[data-phone-id]').textContent = 'Beneficiary ID: ' + data.beneficiary.beneficiary_id;
-            find('[data-phone-card-id]').textContent = 'Card ID ending in ' + job.value.replace(/[^0-9a-f]/gi, '').slice(-4);
+            find('[data-phone-card-id]').textContent = job.kind === 'uid'
+                ? 'Card ID ending in ' + job.value.replace(/[^0-9a-f]/gi, '').slice(-4) : '';
             find('[data-phone-time]').textContent = data.checked_in_at ? data.checked_in_at + ' PHT' : '';
             const photo = find('[data-phone-photo]');
             photo.hidden = !data.beneficiary.photo_url;
@@ -476,49 +498,120 @@ export function createWorkspace(root) {
 
     const queue = new AttendanceScanQueue(async (job) => {
         const result = await process(job);
-        if ((job.phone || job.reader) && phoneDialog?.open) {
+        if (job.modal && phoneDialog?.open) {
             const current = feedback.current;
-            if (current?.result === 'error' || result?.retry) phoneResult.textContent = current?.message || 'Check-in could not be confirmed.';
+            if (current?.result === 'error' || result?.retry) {
+                scanVisual.dataset.scanVisual = 'error';
+                phoneResult.textContent = current?.message || 'Check-in could not be confirmed.';
+                card.hidden = true;
+            }
         }
         return result;
     }, controls);
     controls(queue);
 
-    function submit(kind, value) {
+    function submit(kind, value, modal = false) {
         if (!config.canRecord || !selected() || queue.paused || (kind === 'uid' && !scanning)) return false;
         if (!String(value).trim()) {
             showNotice(kind === 'uid' ? 'Enter a Test UID.' : 'Enter a beneficiary ID.');
             return false;
         }
-        queue.enqueue({ kind, value: String(value), reader: kind === 'uid' && Boolean(phoneDialog?.open), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
+        queue.enqueue({ kind, value: String(value), modal: modal || (kind === 'uid' && Boolean(phoneDialog?.open)), reader: kind === 'uid' && Boolean(phoneDialog?.open), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
         return true;
     }
 
     function stopPhoneScan() {
         phoneScan?.abort();
         phoneScan = undefined;
+        phoneReady = false;
+        beneficiaryRequest?.abort();
         if (phoneDialog?.open) phoneDialog.close();
         if (uidFormHome && uidForm?.parentElement !== uidFormHome) {
             uidFormHome.insertBefore(uidForm, phoneDialog.nextSibling);
         }
     }
 
-    listen(find('[data-start-scanning]'), 'click', async () => {
+    function resetBeneficiarySearch() {
+        beneficiaryRequest?.abort();
+        beneficiaryCheckin.hidden = true;
+        beneficiaryMatches.replaceChildren();
+        searchStatus.textContent = '';
+    }
+
+    listen(beneficiaryQuery, 'input', resetBeneficiarySearch);
+    listen(beneficiarySearch, 'submit', async (event) => {
+        event.preventDefault();
+        if (!selected() || !beneficiaryQuery.value.trim()) return;
+        resetBeneficiarySearch();
+        const request = new AbortController();
+        beneficiaryRequest = request;
+        searchStatus.textContent = 'Searching\u2026';
+        const url = new URL(config.beneficiarySearchUrl, location.href);
+        url.search = new URLSearchParams({ search: beneficiaryQuery.value.trim(), status: 'active' });
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: request.signal });
+            if (!response.ok) throw new Error('Search failed');
+            const { results } = await response.json();
+            if (request.signal.aborted || !phoneDialog.open) return;
+            if (!results.length) {
+                searchStatus.textContent = 'No active beneficiaries found.';
+                return;
+            }
+            beneficiaryMatches.add(new Option('Choose a beneficiary', ''));
+            for (const person of results) {
+                beneficiaryMatches.add(new Option(person.name + ' (' + person.beneficiary_id + ')', person.beneficiary_id));
+            }
+            searchStatus.textContent = '';
+            beneficiaryCheckin.hidden = false;
+            controls(queue);
+            beneficiaryMatches.focus();
+        } catch {
+            if (!request.signal.aborted) searchStatus.textContent = 'Could not search beneficiaries. Try again.';
+        }
+    });
+
+    listen(beneficiaryCheckin, 'submit', (event) => {
+        event.preventDefault();
+        if (queue.items.length || !beneficiaryMatches.value) return;
+        if (submit('manual', beneficiaryMatches.value, true)) {
+            beneficiaryQuery.value = '';
+            resetBeneficiarySearch();
+        }
+    });
+
+    listen(startButton, 'click', () => {
         if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused || phoneDialog?.open) return;
-        if (!phoneDialog || !globalThis.isSecureContext || typeof globalThis.NDEFReader !== 'function') {
+        if (!phoneDialog) {
             startExternalScanner();
             return;
         }
-
-        phoneDialog.showModal();
         phoneResult.textContent = '';
+        scanVisual.dataset.scanVisual = 'waiting';
         find('[data-phone-person]').hidden = true;
         find('[data-phone-profile]').hidden = true;
-        find('[data-phone-photo]').hidden = true;
-        phoneStatus.textContent = 'Starting scanner…';
+        beneficiaryQuery.value = '';
+        resetBeneficiarySearch();
+        scannerHelp = '';
+        nfcRetry.hidden = true;
+        phoneDialog.showModal();
+        if (globalThis.isSecureContext && typeof globalThis.NDEFReader === 'function') {
+            void startPhoneScan();
+        } else {
+            scannerHelp = 'Tap the connected reader, or search below. On iPhone, tap a card with an RLC link.';
+            startExternalScanner();
+        }
+    });
+
+    async function startPhoneScan() {
+        if (!phoneDialog.open || phoneScan || queue.paused || queue.items.length || !selected()) return;
+        scanning = false;
+        scannerHelp = '';
+        nfcRetry.hidden = true;
+        scanVisual.dataset.scanVisual = 'waiting';
         sound.initialize();
         const scan = new AbortController();
         phoneScan = scan;
+        controls(queue);
         try {
             const reader = new NDEFReader();
             reader.addEventListener('reading', (event) => {
@@ -527,33 +620,41 @@ export function createWorkspace(root) {
                 find('[data-phone-profile]').hidden = true;
                 find('[data-phone-photo]').hidden = true;
                 if (!event.serialNumber) {
+                    scanVisual.dataset.scanVisual = 'error';
                     phoneResult.textContent = 'No readable card ID. Use manual check-in.';
                     return;
                 }
                 phoneResult.textContent = '';
-                queue.enqueue({ kind: 'uid', phone: true, value: event.serialNumber, url: config.uidUrl, activity: config.activity });
+                queue.enqueue({ kind: 'uid', phone: true, modal: true, value: event.serialNumber, url: config.uidUrl, activity: config.activity });
             }, { signal: scan.signal });
             reader.addEventListener('readingerror', () => {
+                scanVisual.dataset.scanVisual = 'error';
                 phoneResult.textContent = 'Could not read the card. Try again or use manual check-in.';
             }, { signal: scan.signal });
             await reader.scan({ signal: scan.signal });
-            if (!scan.signal.aborted) controls(queue);
+            if (!scan.signal.aborted) {
+                phoneReady = true;
+                controls(queue);
+            }
         } catch {
             if (!scan.signal.aborted) {
                 scan.abort();
                 phoneScan = undefined;
-                phoneStatus.textContent = 'Built-in NFC unavailable. Use a connected reader or enter the card ID.';
+                scannerHelp = 'Turn on NFC and allow access in browser settings. Then retry, use a connected reader, or search below.';
+                scanVisual.dataset.scanVisual = 'error';
+                nfcRetry.hidden = false;
                 startExternalScanner();
-
             }
         }
-    });
+    }
+    listen(nfcRetry, 'click', startPhoneScan);
     listen(find('[data-phone-stop]'), 'click', stopPhoneScan);
     listen(phoneDialog, 'close', () => {
         if (phoneDialog.open) return;
         scanning = false;
         stopPhoneScan();
         controls(queue);
+        startButton.focus();
     });
     listen(phoneRetry, 'click', () => queue.resume());
     listen(find('[data-phone-photo]'), 'error', (event) => { event.currentTarget.hidden = true; });
@@ -570,7 +671,7 @@ export function createWorkspace(root) {
                 find('[data-phone-profile]').hidden = true;
                 phoneDialog.showModal();
             }
-            phoneDialog.insertBefore(uidForm, phoneRetry);
+            phoneDialog.append(uidForm);
         }
         controls(queue);
         find('[data-scan-announcement]').textContent = find('[data-scanner-status]').textContent;

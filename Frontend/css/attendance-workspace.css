@@ -181,3 +181,27 @@
     from { opacity: .65; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
 }
+
+.rlca-scan-dialog .rlca-scan-progress,
+.rlca-scan-dialog .rlca-scan-success,
+.rlca-scan-dialog .rlca-scan-error,
+.rlca-scan-dialog [data-scan-visual]:not([data-scan-visual="waiting"]) [data-scan-card] {
+    display: none;
+}
+
+.rlca-scan-dialog [data-scan-visual="pending"] .rlca-scan-progress,
+.rlca-scan-dialog [data-scan-visual="created"] .rlca-scan-success,
+.rlca-scan-dialog [data-scan-visual="duplicate"] .rlca-scan-success,
+.rlca-scan-dialog [data-scan-visual="error"] .rlca-scan-error {
+    display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .rlca-scan-dialog[open] [data-scan-visual="waiting"] [data-scan-card] {
+        animation: rlca-card-pulse 1.8s ease-in-out infinite;
+    }
+}
+
+@keyframes rlca-card-pulse {
+    50% { transform: scale(1.06); }
+}

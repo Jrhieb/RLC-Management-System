@@ -11,6 +11,7 @@
             'canRecord' => (bool) $canRecord,
             'uidUrl' => $activity ? route('activities.attendance.nfc', $activity) : null,
             'manualUrl' => $activity ? route('activities.attendance.store', $activity) : null,
+            'beneficiarySearchUrl' => route('beneficiaries.suggestions', absolute: false),
             'recordsUrl' => route('attendance.index'),
             'exportUrl' => $activity ? route('activities.attendance.export', $activity) : null,
             'search' => $search,
@@ -160,48 +161,80 @@
             <section class="rlc-panel" aria-labelledby="attendance-uid-heading">
                 <div class="rlca-section-heading">
                     <h2 id="attendance-uid-heading">UID check-in</h2>
-                    <span class="rlca-tag">Test UID mode</span>
+                    <span class="rlca-tag">NFC</span>
                 </div>
-                <p class="rlca-muted">Start scanning to use built-in phone NFC or a connected card reader. You can also enter a card ID.</p>
+                <p class="rlca-muted">Start scanning to use built-in phone NFC or a connected card reader. You can also search for a beneficiary.</p>
                 <div class="rlca-scan-controls">
                     <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start Scanning</button>
                     <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled>Stop Scanning</button>
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
                 <p class="rlca-scanner-status" data-scanner-status role="status" aria-live="off">
-                    {{ $canRecord ? 'Scanning stopped. Start scanning to submit a Test UID.' : ($activity ? 'You do not have permission to record attendance.' : 'Select and confirm an activity to enable scanning.') }}
+                    {{ $canRecord ? 'Scanning stopped.' : ($activity ? 'You do not have permission to record attendance.' : 'Select and confirm an activity to enable scanning.') }}
                 </p>
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
                 @if ($canRecord)
-                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white sm:p-6">
-                        <h2 id="phone-scan-title" class="text-xl font-semibold">Scan for attendance</h2>
-                        <p>{{ $activity->title }}</p>
-                        <p data-phone-status role="status" class="rounded-xl bg-violet-50 p-3 text-sm font-medium text-violet-950 dark:bg-violet-950 dark:text-violet-100"></p>
-                        <p data-phone-result role="status" class="empty:hidden break-words font-semibold"></p>
-                        <div data-phone-person hidden class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                            <div class="flex items-start gap-3">
-                                <img data-phone-photo alt="" class="size-12 shrink-0 rounded-full object-cover" hidden>
-                                <div class="min-w-0 break-words">
-                                    <p data-phone-name class="font-semibold"></p>
-                                    <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
-                                    <p data-phone-card-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
-                                    <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
+                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="rlca-scan-dialog m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white">
+                        <header class="flex items-start justify-between gap-4 border-b border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-800">
+                            <div>
+                                <h2 id="phone-scan-title" class="text-xl font-semibold">Scan for attendance</h2>
+                                <p class="mt-1 text-sm">{{ $activity->title }}</p>
+                            </div>
+                            <button type="button" class="rlc-button min-h-11 min-w-11" data-phone-stop aria-label="Close attendance scanner">
+                                <flux:icon.x-mark class="size-5" />
+                            </button>
+                        </header>
+                        <div class="space-y-4 p-5">
+                            <div class="text-center" data-scan-visual="waiting">
+                                <svg data-scan-card class="mx-auto mb-3 size-20 text-(--rlc-violet)" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                                    <rect x="10" y="22" width="52" height="38" rx="7" />
+                                    <path d="M10 33h52M20 48h12M65 22c6 4 6 12 0 16M70 16c11 7 11 21 0 28" stroke-linecap="round" />
+                                </svg>
+                                <flux:icon.arrow-path class="rlca-scan-progress mx-auto mb-3 size-10 motion-safe:animate-spin" />
+                                <flux:icon.check-circle class="rlca-scan-success mx-auto mb-3 size-10" />
+                                <flux:icon.exclamation-circle class="rlca-scan-error mx-auto mb-3 size-10" />
+                                <p data-phone-status role="status" class="text-sm font-semibold"></p>
+                            </div>
+                            <button type="button" class="rlc-button min-h-11" data-phone-nfc-retry hidden>Retry phone NFC</button>
+                            <p data-phone-result role="status" class="empty:hidden break-words font-semibold"></p>
+                            <div data-phone-person hidden class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                                <div class="flex items-start gap-3">
+                                    <img data-phone-photo alt="" class="size-12 shrink-0 rounded-full object-cover" hidden>
+                                    <div class="min-w-0 break-words">
+                                        <p data-phone-name class="font-semibold"></p>
+                                        <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                        <p data-phone-card-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                        <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
+                                    </div>
                                 </div>
                             </div>
+                            <a data-phone-profile class="rounded-lg py-3 text-sm font-medium text-violet-700 underline underline-offset-4 not-hidden:block dark:text-violet-300" hidden>View profile</a>
+                            <button type="button" class="rlc-button rlc-button-primary min-h-11" data-phone-retry hidden>Retry Check-in</button>
+                            <form data-scan-beneficiary-search class="space-y-2">
+                                <label for="attendance-scan-beneficiary" class="block text-sm font-medium">Search by name or beneficiary ID</label>
+                                <div class="flex gap-2">
+                                    <input id="attendance-scan-beneficiary" type="search" maxlength="100" required autocomplete="off"
+                                           class="min-h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 dark:border-zinc-600" />
+                                    <button type="submit" class="rlc-button">Search</button>
+                                </div>
+                            </form>
+                            <p data-scan-search-status role="status" class="empty:hidden text-sm"></p>
+                            <form data-scan-beneficiary-checkin class="space-y-2" hidden>
+                                <label for="attendance-scan-match" class="block text-sm font-medium">Select beneficiary</label>
+                                <select id="attendance-scan-match" required class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-600 dark:bg-zinc-800"></select>
+                                <button type="submit" class="rlc-button rlc-button-primary min-h-11">Check in</button>
+                            </form>
                         </div>
-                        <a data-phone-profile class="rounded-lg py-3 text-sm font-medium text-violet-700 underline underline-offset-4 not-hidden:block dark:text-violet-300" hidden>View profile</a>
-                        <button type="button" class="rlc-button rlc-button-primary min-h-11" data-phone-retry hidden>Retry Check-in</button>
-                        <button type="button" class="rlc-button rlc-button-secondary min-h-11" data-phone-stop>Stop Scanning</button>
                     </dialog>
                     <form method="POST" action="{{ route('activities.attendance.nfc', $activity) }}" data-uid-form>
                         @csrf
-                        <fieldset class="rlca-form" data-uid-fields disabled>
+                        <fieldset class="sr-only" data-uid-fields disabled>
                             <div>
                                 <label for="attendance-test-uid">Test UID</label>
-                                <input id="attendance-test-uid" name="nfc_uid" type="password" value="{{ old('nfc_uid') }}" maxlength="64" required autocomplete="new-password" spellcheck="false" placeholder="Card identifier is hidden" />
+                                <input id="attendance-test-uid" name="nfc_uid" inputmode="none" tabindex="-1" type="password" value="{{ old('nfc_uid') }}" maxlength="64" required autocomplete="new-password" spellcheck="false" placeholder="Card identifier is hidden" />
                             </div>
-                            <button type="submit" class="rlc-button rlc-button-primary" data-uid-submit>Submit Test UID</button>
+                            <button type="submit" tabindex="-1" data-uid-submit>Submit card UID</button>
                         </fieldset>
                     </form>
                     @error('nfc_uid') <p class="rlca-error">{{ $message }}</p> @enderror

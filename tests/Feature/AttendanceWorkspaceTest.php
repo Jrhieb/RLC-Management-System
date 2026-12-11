@@ -50,9 +50,9 @@ class AttendanceWorkspaceTest extends TestCase
             ->assertDontSee('data-uid-form', false);
         $this->get(route('attendance.index', ['activity_id' => $activity->id]))
             ->assertOk()->assertViewHas('activity', fn ($selected) => $selected->is($activity))
-            ->assertSee('Receiving check-ins')->assertSee('Test UID mode')->assertSee('data-uid-fields disabled', false)
+            ->assertSee('Receiving check-ins')->assertSee('Search by name or beneficiary ID')->assertSee('Retry phone NFC')->assertSee('data-uid-fields disabled', false)
             ->assertSee('Mute scan sounds')->assertSee('data-scan-mute', false)
-            ->assertSee('name="nfc_uid" type="password"', false)
+            ->assertSee('name="nfc_uid" inputmode="none"', false)
             ->assertSee('data-scan-announcement role="status" aria-live="polite"', false)
             ->assertSee('data-scan-error-announcement role="alert" aria-live="assertive"', false);
         $this->get(route('activities.show', $activity))->assertOk()->assertSee('Manage Activities');
