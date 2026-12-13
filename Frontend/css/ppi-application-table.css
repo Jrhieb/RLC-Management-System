@@ -130,7 +130,7 @@
     .ppi-row-trigger,
     .ppi-row-actions [data-flux-menu],
     .ppi-row-actions [data-flux-menu-item] {
-        transition: none;
+        transition: none !important;
     }
 
     .ppi-row-trigger:active,

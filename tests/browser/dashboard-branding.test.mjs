@@ -6,6 +6,32 @@ import { delay, staffBrowser } from "./support/staff-browser.mjs";
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
 
+test("PPI row options open above the table and respect reduced motion", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const trigger = "document.querySelector('tr:has(ui-submenu) .ppi-row-trigger')";
+
+    try {
+        for (const [width, motion] of [[1440, "no-preference"], [390, "reduce"]]) {
+            await ui.viewport(width, 844);
+            await ui.command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: motion }] });
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            await ui.evaluate(`${trigger}.focus()`);
+            await ui.key("Enter");
+            await ui.until("!!document.querySelector('.ppi-row-menu:popover-open')");
+            assert.equal(await ui.evaluate("getComputedStyle(document.querySelector('.ppi-row-menu:popover-open')).transitionDuration.split(',')[0]"), motion === "reduce" ? "0s" : "0.25s");
+            await ui.evaluate("document.querySelector('.ppi-row-menu:popover-open ui-submenu button').click()");
+            await ui.until("!!document.querySelector('.ppi-row-menu:popover-open ui-submenu ui-menu:popover-open')");
+            assert.match(await ui.evaluate("document.querySelector('ui-submenu ui-menu:popover-open').textContent"), /Fixture Caseworker/);
+            await ui.key("Escape");
+            if (await ui.evaluate("!!document.querySelector('.ppi-row-menu:popover-open')")) await ui.key("Escape");
+            await ui.until("!document.querySelector('.ppi-row-menu:popover-open')");
+            await ui.until(`document.activeElement === ${trigger}`);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 test("Applications breakdown keeps filtered totals and returns keyboard focus", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     const trigger = "Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Status Breakdown')";

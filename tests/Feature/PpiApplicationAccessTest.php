@@ -78,6 +78,7 @@ class PpiApplicationAccessTest extends TestCase
         URL::forceRootUrl('http://rlcp-staff.test');
         Vite::useHotFile($this->app->storagePath('framework/testing/unused-applications.hot'));
         $director = User::factory()->create(['role' => 'project_director']);
+        User::factory()->create(['name' => 'Fixture Caseworker']);
         $scorecard = PpiTestScorecard::create();
         $matching = PpiHouseholdApplication::factory()->count(26)->create([
             'ppi_scorecard_id' => $scorecard->id,
