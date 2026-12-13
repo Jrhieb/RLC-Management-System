@@ -86,6 +86,16 @@ class RegistrationPresentationTest extends TestCase
         $this->assertDatabaseCount('registration_requests', 0);
     }
 
+    public function test_login_rejection_renders_password_feedback_fixture(): void
+    {
+        $this->from(route('home'))->post(route('login.store'), [
+            'email' => 'staff@example.test', 'password' => 'synthetic-invalid-password',
+        ])->assertRedirect(route('home').'#staff-login');
+        $response = $this->withCookie(config('session.cookie'), $this->app['session']->getId())
+            ->get(route('home'))->assertOk()->assertSee('data-login-rejected', false);
+        $this->exportFixture('login-rejected', $response->getContent());
+    }
+
     public function test_invalid_email_preserves_validation_and_dispatches_nothing(): void
     {
         $this->postJson(route('registration.request'), ['email' => 'not-an-email'])

@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -38,27 +39,53 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
-    public function test_users_can_not_authenticate_with_invalid_password(): void
+    #[DataProvider('credentialFailures')]
+    public function test_failed_credentials_show_the_same_password_feedback(bool $knownEmail): void
     {
-        $user = User::factory()->create();
+        $email = $knownEmail ? User::factory()->create()->email : 'unknown@example.test';
 
         $response = $this->from(route('home'))->post(route('login.store'), [
-            'email' => $user->email,
+            'email' => $email,
             'password' => 'wrong-password',
         ]);
 
         $response->assertRedirect(route('home').'#staff-login')
             ->assertSessionHasErrors(['email' => __('auth.failed')])
-            ->assertSessionHasInput('email', $user->email)
+            ->assertSessionHasInput('email', $email)
             ->assertSessionMissing('_old_input.password');
 
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
             ->get(route('home'))->assertOk()
-            ->assertSee(__('auth.failed'))
+            ->assertSee('Email or password is incorrect. Check your email and try again, or reset your password.')
+            ->assertSee('data-login-rejected', false)
+            ->assertSee('aria-describedby="staff-login-password-error"', false)
+            ->assertDontSee('aria-describedby="staff-login-email-error"', false)
             ->assertSee('data-open-on-load', false)
-            ->assertSee('value="'.$user->email.'"', false);
+            ->assertSee('value="'.$email.'"', false);
 
         $this->assertGuest();
+    }
+
+    public static function credentialFailures(): array
+    {
+        return ['wrong password' => [true], 'unknown email' => [false]];
+    }
+
+    public function test_login_validation_marks_the_field_that_requires_correction(): void
+    {
+        $this->from(route('home'))->post(route('login.store'), ['email' => '', 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->withCookie(config('session.cookie'), $this->app['session']->getId())
+            ->get(route('home'))->assertOk()
+            ->assertSee('aria-describedby="staff-login-email-error"', false)
+            ->assertDontSee('data-login-rejected', false);
+
+        $this->from(route('home'))->post(route('login.store'), ['email' => 'staff@example.test'])
+            ->assertSessionHasErrors('password');
+        $this->withCookie(config('session.cookie'), $this->app['session']->getId())
+            ->get(route('home'))->assertOk()
+            ->assertSee('aria-describedby="staff-login-password-error"', false)
+            ->assertDontSee('data-login-rejected', false);
     }
 
     public function test_login_attempts_from_public_pages_are_still_throttled(): void

@@ -20,6 +20,35 @@ test("registration-login-fallback opens the staff overlay", { skip: !binary || !
     } finally { await ui.close(); }
 });
 
+test("a rejected sign-in focuses and highlights the password and respects reduced motion", { skip: !binary || !fixtures, timeout: 30000 }, async () => {
+    const ui = await registrationBrowser(binary, fixtures);
+    try {
+        await ui.command("Page.addScriptToEvaluateOnNewDocument", { source: `
+            window.passwordShakes = 0;
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function (...args) {
+                if (this.matches('[data-login-rejected]')) window.passwordShakes++;
+                return animate.apply(this, args);
+            };` });
+        for (const [width, motion, shakes] of [[1440, "no-preference", 1], [390, "reduce", 0]]) {
+            await ui.viewport(width);
+            await ui.command("Emulation.setEmulatedMedia", {
+                features: [{ name: "prefers-reduced-motion", value: motion }],
+            });
+            await ui.navigate("/?login-rejected=1");
+            await ui.until("document.querySelector('#staff-login-dialog').open");
+            assert.equal(await ui.evaluate("document.activeElement.id"), "staff-login-password");
+            assert.equal(await ui.evaluate("getComputedStyle(document.activeElement).borderColor"), "rgb(181, 5, 22)");
+            assert.equal(await ui.evaluate("window.passwordShakes"), shakes);
+            await ui.evaluate(`const input = document.getElementById('staff-login-password');
+                input.value = 'synthetic';
+                input.dispatchEvent(new Event('input', { bubbles: true }));`);
+            assert.equal(await ui.evaluate("document.activeElement.hasAttribute('aria-invalid')"), false);
+            assert.equal(await ui.evaluate("document.getElementById('staff-login-password-error').hidden"), true);
+        }
+    } finally { await ui.close(); }
+});
+
 test("staff recovery stays in the floating card at mobile width", { skip: !binary || !fixtures, timeout: 30000 }, async () => {
     const ui = await registrationBrowser(binary, fixtures);
     try {

@@ -6,6 +6,8 @@ export function initializeStaffLogin(doc = document) {
     const panels = new Map([...dialog.querySelectorAll('[data-auth-panel]')]
         .map((panel) => [panel.dataset.authPanel, panel]));
     const loginEmail = dialog.querySelector('#staff-login-email');
+    const loginPassword = dialog.querySelector('#staff-login-password');
+    const rejectedPassword = dialog.querySelector('[data-login-rejected]');
     const recoveryForm = dialog.querySelector('[data-recovery-form]');
     let panelAnimation;
     let recoveryRequest;
@@ -20,7 +22,11 @@ export function initializeStaffLogin(doc = document) {
         for (const panel of panels.values()) panel.hidden = panel !== next;
         const heading = next.querySelector('[data-auth-heading]');
         dialog.setAttribute('aria-labelledby', heading.id);
-        if (focus) (name === 'login' ? loginEmail : heading).focus();
+        if (focus) {
+            const target = name === 'login'
+                ? (next.querySelector('[aria-invalid="true"]') || loginEmail) : heading;
+            target.focus();
+        }
         if (animate && previous !== name && next.animate && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             panelAnimation = next.animate(
                 [{ opacity: .5, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
@@ -83,6 +89,19 @@ export function initializeStaffLogin(doc = document) {
         }
     });
 
+    if (rejectedPassword) {
+        const clearCredentialsError = () => {
+            rejectedPassword.removeAttribute('data-login-rejected');
+            loginPassword.removeAttribute('aria-invalid');
+            loginPassword.removeAttribute('aria-describedby');
+            dialog.querySelector('#staff-login-password-error').hidden = true;
+            loginEmail.removeEventListener('input', clearCredentialsError);
+            loginPassword.removeEventListener('input', clearCredentialsError);
+        };
+        loginEmail.addEventListener('input', clearCredentialsError);
+        loginPassword.addEventListener('input', clearCredentialsError);
+    }
+
     let opener;
     doc.querySelectorAll('[data-staff-login-open]').forEach((link) => {
         link.setAttribute('aria-haspopup', 'dialog');
@@ -131,6 +150,16 @@ export function initializeStaffLogin(doc = document) {
         if (dialog.open && !dialog.matches(':modal')) dialog.removeAttribute('open');
         if (!dialog.open) dialog.showModal();
         showPanel(dialog.dataset.authInitial || 'login', { animate: false });
+        if (activePanel === 'login' && rejectedPassword?.animate
+            && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            rejectedPassword.animate([
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(-5px)' },
+                { transform: 'translateX(4px)' },
+                { transform: 'translateX(-2px)' },
+                { transform: 'translateX(0)' },
+            ], { duration: 220, easing: 'ease-out' });
+        }
     }
 }
 

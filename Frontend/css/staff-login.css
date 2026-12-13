@@ -23,7 +23,6 @@
 .staff-login-subtitle { margin: 8px 0 30px; font-size: 15px; }
 .staff-login-status { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #bfe3c9; border-radius: 8px; background: #f0fbf3; color: #1f6b3a; font-size: 12px; font-weight: 600; }
 .staff-login-error { margin: 8px 0 0; color: #b50516; font-size: 12px; font-weight: 600; }
-.staff-login-form input[aria-invalid=true] { border-color: #b50516; }
 .staff-login-form > label { display: block; margin: 20px 0 8px; font-size: 12px; font-weight: 700; }
 .staff-login-form input:not([type=checkbox]) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 12px 15px; border: 1px solid #dedee5; border-radius: 9px; color: #191624; background: #fcfcfd; font: inherit; font-size: 13px; }
 .staff-login-form input::placeholder { color: #767680; }
@@ -53,3 +52,8 @@ html:has(.staff-login-dialog[open]) { overflow: hidden; }
 .staff-auth-action { min-height: 44px; padding: 0; border: 0; background: transparent; color: #b50516; font: inherit; font-weight: 700; cursor: pointer; }
 .staff-login-submit:disabled { opacity: .66; cursor: wait; }
 .staff-login-dialog [data-recovery-error]:not([hidden]) { margin-top: 12px; }
+
+.staff-login-form input:not([type=checkbox])[aria-invalid="true"] {
+    border-color: #b50516;
+    box-shadow: 0 0 0 1px #b50516;
+}

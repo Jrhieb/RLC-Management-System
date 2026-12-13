@@ -63,7 +63,7 @@ export async function registrationBrowser(binary, fixtureDirectory) {
         }
         assert.equal(params.request.method, "GET");
         let body, type = "text/html; charset=utf-8";
-        const routes = { "/": "homepage", "/register": "register", "/register/complete": completionFailure ? "complete-invalid" : "complete", "/register/awaiting-approval": "awaiting" };
+        const routes = { "/": url.searchParams.has("login-rejected") ? "login-rejected" : "homepage", "/register": "register", "/register/complete": completionFailure ? "complete-invalid" : "complete", "/register/awaiting-approval": "awaiting" };
         if (routes[pathname]) body = await readFile(path.join(fixtures, routes[pathname] + ".html"));
         else if (/^\/livewire-[a-f0-9]+\/livewire\.min\.js$/.test(pathname)) {
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));
