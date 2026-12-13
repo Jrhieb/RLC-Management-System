@@ -35,7 +35,19 @@
 .staff-login-options input { width: 17px; height: 17px; accent-color: #b50516; }
 .staff-login-content a { color: #b50516; font-weight: 700; }
 .staff-login-submit { width: 100%; min-height: 48px; border: 0; border-radius: 9px; background: linear-gradient(110deg, #c60920, #ac0010); color: white; font: inherit; font-weight: 700; cursor: pointer; }
-.staff-login-submit span { display: inline-grid; place-items: center; width: 27px; height: 27px; margin-left: 9px; background: #ffda4e; border-radius: 50%; color: #7b3100; }
+.staff-login-submit [data-login-submit-pending] { display: inline-flex; align-items: center; gap: 9px; }
+.staff-login-submit [data-login-submit-pending]::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff70;
+    border-top-color: white;
+    border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .staff-login-submit [data-login-submit-pending]::before { animation: staff-login-spin .7s linear infinite; }
+}
+@keyframes staff-login-spin { to { transform: rotate(360deg); } }
 .staff-login-apply { margin-top: 30px; text-align: center; font-size: 12px; }
 .staff-login-apply p { display: flex; align-items: center; gap: 14px; color: #72717e; margin-bottom: 8px; }
 .staff-login-apply p::before, .staff-login-apply p::after { content: ''; flex: 1; height: 1px; background: #e5e4e9; }

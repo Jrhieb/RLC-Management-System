@@ -56,7 +56,7 @@ class AuthenticationTest extends TestCase
 
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
             ->get(route('home'))->assertOk()
-            ->assertSee('Email or password is incorrect. Check your email and try again, or reset your password.')
+            ->assertSee('The login information you entered is incorrect.')
             ->assertSee('data-login-rejected', false)
             ->assertSee('aria-describedby="staff-login-password-error"', false)
             ->assertDontSee('aria-describedby="staff-login-email-error"', false)

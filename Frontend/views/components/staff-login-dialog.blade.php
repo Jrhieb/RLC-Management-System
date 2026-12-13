@@ -42,9 +42,7 @@
                 @if ($invalidCredentials || $errors->has('password'))
                     <p id="staff-login-password-error" class="staff-login-error" role="alert">
                         @if ($invalidCredentials)
-                            {{ Route::has('password.request')
-                                ? __('Email or password is incorrect. Check your email and try again, or reset your password.')
-                                : __('Email or password is incorrect. Check your email and try again.') }}
+                            {{ __('The login information you entered is incorrect.') }}
                         @else
                             {{ $errors->first('password') }}
                         @endif
@@ -58,7 +56,10 @@
                         <a href="{{ route('password.request') }}" data-auth-switch="forgot">Forgot password?</a>
                     @endif
                 </div>
-                <button class="staff-login-submit" type="submit">Log In <span aria-hidden="true">→</span></button>
+                <button class="staff-login-submit" type="submit" data-login-submit>
+                    <span data-login-submit-idle>Log In</span>
+                    <span data-login-submit-pending hidden>Logging in&hellip;</span>
+                </button>
             </form>
             <div class="staff-login-apply"><p>Want to join our team?</p><a href="{{ route('register') }}" data-registration-open>Apply as Caseworker</a></div>
             <p class="staff-login-security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Authorized staff access only.</p>

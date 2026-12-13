@@ -20,7 +20,7 @@ test("registration-login-fallback opens the staff overlay", { skip: !binary || !
     } finally { await ui.close(); }
 });
 
-test("a rejected sign-in focuses and highlights the password and respects reduced motion", { skip: !binary || !fixtures, timeout: 30000 }, async () => {
+test("a rejected sign-in highlights the password and shows loading for a valid submission", { skip: !binary || !fixtures, timeout: 30000 }, async () => {
     const ui = await registrationBrowser(binary, fixtures);
     try {
         await ui.command("Page.addScriptToEvaluateOnNewDocument", { source: `
@@ -30,7 +30,7 @@ test("a rejected sign-in focuses and highlights the password and respects reduce
                 if (this.matches('[data-login-rejected]')) window.passwordShakes++;
                 return animate.apply(this, args);
             };` });
-        for (const [width, motion, shakes] of [[1440, "no-preference", 1], [390, "reduce", 0]]) {
+        for (const [width, motion] of [[1440, "no-preference"], [390, "reduce"]]) {
             await ui.viewport(width);
             await ui.command("Emulation.setEmulatedMedia", {
                 features: [{ name: "prefers-reduced-motion", value: motion }],
@@ -39,12 +39,23 @@ test("a rejected sign-in focuses and highlights the password and respects reduce
             await ui.until("document.querySelector('#staff-login-dialog').open");
             assert.equal(await ui.evaluate("document.activeElement.id"), "staff-login-password");
             assert.equal(await ui.evaluate("getComputedStyle(document.activeElement).borderColor"), "rgb(181, 5, 22)");
-            assert.equal(await ui.evaluate("window.passwordShakes"), shakes);
+            assert.equal(await ui.evaluate("window.passwordShakes"), 0);
+            assert.equal(await ui.evaluate("document.getElementById('staff-login-password-error').textContent.trim()"), "The login information you entered is incorrect.");
+            await ui.evaluate("document.querySelector('[data-login-submit]').click()");
+            assert.equal(await ui.evaluate("document.querySelector('[data-login-submit]').disabled"), false);
             await ui.evaluate(`const input = document.getElementById('staff-login-password');
                 input.value = 'synthetic';
                 input.dispatchEvent(new Event('input', { bubbles: true }));`);
             assert.equal(await ui.evaluate("document.activeElement.hasAttribute('aria-invalid')"), false);
             assert.equal(await ui.evaluate("document.getElementById('staff-login-password-error').hidden"), true);
+            await ui.evaluate(`window.addEventListener('submit', event => event.preventDefault(), { once: true });
+                document.querySelector('[data-login-submit]').click();`);
+            assert.equal(await ui.evaluate("document.querySelector('[data-login-submit]').disabled"), true);
+            assert.equal(await ui.evaluate("getComputedStyle(document.querySelector('[data-login-submit-pending]'), '::before').animationName"),
+                motion === "reduce" ? "none" : "staff-login-spin");
+            await ui.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+            assert.equal(await ui.evaluate("document.querySelector('[data-login-submit]').disabled"), false);
+
         }
     } finally { await ui.close(); }
 });

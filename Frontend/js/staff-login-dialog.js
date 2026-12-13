@@ -89,6 +89,26 @@ export function initializeStaffLogin(doc = document) {
         }
     });
 
+    const loginSubmit = dialog.querySelector('[data-login-submit]');
+    const loginForm = loginSubmit.form;
+    const submitIdle = loginSubmit.querySelector('[data-login-submit-idle]');
+    const submitPending = loginSubmit.querySelector('[data-login-submit-pending]');
+    const setLoginPending = (pending) => {
+        loginSubmit.disabled = pending;
+        loginForm.setAttribute('aria-busy', String(pending));
+        submitIdle.hidden = pending;
+        submitPending.hidden = !pending;
+    };
+
+    loginForm.addEventListener('submit', (event) => {
+        if (loginSubmit.disabled) {
+            event.preventDefault();
+        } else if (!event.defaultPrevented) {
+            setLoginPending(true);
+        }
+    });
+    doc.defaultView.addEventListener('pageshow', () => setLoginPending(false));
+
     if (rejectedPassword) {
         const clearCredentialsError = () => {
             rejectedPassword.removeAttribute('data-login-rejected');
@@ -150,16 +170,6 @@ export function initializeStaffLogin(doc = document) {
         if (dialog.open && !dialog.matches(':modal')) dialog.removeAttribute('open');
         if (!dialog.open) dialog.showModal();
         showPanel(dialog.dataset.authInitial || 'login', { animate: false });
-        if (activePanel === 'login' && rejectedPassword?.animate
-            && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            rejectedPassword.animate([
-                { transform: 'translateX(0)' },
-                { transform: 'translateX(-5px)' },
-                { transform: 'translateX(4px)' },
-                { transform: 'translateX(-2px)' },
-                { transform: 'translateX(0)' },
-            ], { duration: 220, easing: 'ease-out' });
-        }
     }
 }
 
