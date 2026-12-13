@@ -139,8 +139,11 @@ class PpiApplicationController extends Controller
             $summary = $workspace->prepare($request, $applications, ppi: true);
             $applications = $applications->lowestScoreFirst()->paginate(25)->withQueryString();
             $rounds = DB::table('ppi_intake_rounds')->whereNull('finalized_at')->orderByDesc('id')->get();
+            $caseworkers = Gate::allows('viewAny', BeneficiaryApplication::class)
+                ? User::query()->eligibleCaseworkers()->orderBy('name')->get(['id', 'name'])
+                : collect();
 
-            return response()->view('applications.ppi-index', $summary + compact('applications', 'screenedOut', 'rounds'))
+            return response()->view('applications.ppi-index', $summary + compact('applications', 'screenedOut', 'rounds', 'caseworkers'))
                 ->header('Cache-Control', 'private, no-store');
         }
 
@@ -160,10 +163,7 @@ class PpiApplicationController extends Controller
             PpiDirectorNotification::query()->forRecipient($request->user())->unread()
                 ->where('ppi_household_application_id', $application->id)->update(['read_at' => now()]);
 
-            $case = $application->beneficiaryApplication;
-            $canAssign = Gate::allows('viewAny', BeneficiaryApplication::class)
-                && in_array($application->status, [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete], true)
-                && ($case === null || in_array($case->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true));
+            $canAssign = Gate::allows('viewAny', BeneficiaryApplication::class) && $application->canAssignCaseworker();
             $caseworkers = $canAssign
                 ? User::query()->eligibleCaseworkers()->orderBy('name')->get(['id', 'name'])
                 : collect();

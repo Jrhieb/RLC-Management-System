@@ -36,6 +36,9 @@
 
 <section class="min-w-0 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="application-records-title">
     <h2 id="application-records-title" class="border-b border-zinc-200 px-4 py-3 text-lg font-semibold dark:border-zinc-700">Applications ({{ number_format($applications->total()) }})</h2>
+    @if ($isPpi && session('status'))
+        <p role="status" class="border-b border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">{{ session('status') }}</p>
+    @endif
     @if ($applications->count())
         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="application-records-title">
             <table @class(['w-full text-start text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3', 'min-w-[50rem]' => ! $assignedSheet, 'min-w-[32rem]' => $assignedSheet])>
@@ -91,7 +94,23 @@
                             </td>
                             <td class="tabular-nums">{{ $household?->ppi_score ?? 'Unavailable' }}</td>
                             <td>@include('applications.workspace-status', ['status' => $status])</td>
-                            <td>{{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}</td>
+                            <td>
+                                @if ($isPpi && ($caseworkers ?? collect())->isNotEmpty() && $application->canAssignCaseworker())
+                                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" class="min-w-44" x-data x-on:change="if ($event.target.value) $el.requestSubmit()">
+                                        @csrf
+                                        <input type="hidden" name="from_list" value="1">
+                                        <flux:select name="caseworker_id" size="sm" :aria-label="'Assign caseworker for '.$reference" required>
+                                            <flux:select.option value="" disabled>{{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}</flux:select.option>
+                                            @foreach ($caseworkers as $caseworker)
+                                                <flux:select.option :value="$caseworker->id" :selected="$case?->assigned_caseworker_id === $caseworker->id">{{ $caseworker->name }}</flux:select.option>
+                                            @endforeach
+                                        </flux:select>
+                                        <noscript><flux:button type="submit" size="sm">Assign</flux:button></noscript>
+                                    </form>
+                                @else
+                                    {{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}
+                                @endif
+                            </td>
                             <td><flux:button size="sm" :href="$detailUrl" :aria-label="'View application '.$reference">View</flux:button></td>
                             @endif
                         </tr>

@@ -31,7 +31,11 @@ class PpiStaffWorkflowTest extends TestCase
         $assign = route('ppi-applications.assign', $ppi);
         $this->get($detail)->assertOk()->assertSee('Assign to caseworker')->assertSee($worker->name);
         $this->actingAs($worker)->post($assign, ['caseworker_id' => $worker->id])->assertForbidden();
-        $this->actingAs($director)->post($assign, ['caseworker_id' => $worker->id])->assertRedirect($detail);
+        $filteredList = route('ppi-applications.index', ['queue' => 'shortlist', 'q' => $ppi->reference]);
+        $this->actingAs($director)->get($filteredList)->assertOk()->assertSee('Assign caseworker for '.$ppi->reference);
+        $this->from($filteredList)->post($assign, ['caseworker_id' => $worker->id, 'from_list' => '1'])
+            ->assertRedirect($filteredList)->assertSessionHas('status', 'Caseworker assigned.');
+        $this->get($filteredList)->assertOk()->assertSee($worker->name);
         $this->post($assign, ['caseworker_id' => $worker->id])->assertRedirect($detail);
         $case = $ppi->fresh()->beneficiaryApplication;
         $this->assertSame('under_review', $case->status);

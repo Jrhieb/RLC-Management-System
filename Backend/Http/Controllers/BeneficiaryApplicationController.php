@@ -126,11 +126,11 @@ class BeneficiaryApplicationController extends Controller
     public function assignPpi(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): RedirectResponse
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
-        $data = $request->validate(['caseworker_id' => ['required', 'integer']]);
+        $data = $request->validate(['caseworker_id' => ['required', 'integer'], 'from_list' => ['sometimes', 'boolean']]);
 
         DB::transaction(function () use ($application, $request, $data, $statuses): void {
             $household = PpiHouseholdApplication::query()->lockForUpdate()->findOrFail($application->id);
-            abort_unless(in_array($household->status, [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete], true), 409);
+            abort_unless($household->canAssignCaseworker(), 409);
 
             $case = $statuses->beginAssessment($household, $request->user());
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($case->id);
@@ -139,7 +139,9 @@ class BeneficiaryApplicationController extends Controller
             $this->assignCaseworker($record, $worker, $request->user(), $record->ppi_intake_round_id === null);
         }, 3);
 
-        return redirect()->route('ppi-applications.show', $application)->with('status', 'Caseworker assigned.');
+        $redirect = $request->boolean('from_list') ? back() : redirect()->route('ppi-applications.show', $application);
+
+        return $redirect->with('status', 'Caseworker assigned.');
     }
 
     private function assignCaseworker(BeneficiaryApplication $record, User $worker, User $actor, bool $awaitingShortlist): void

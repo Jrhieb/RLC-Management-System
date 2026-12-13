@@ -106,6 +106,14 @@ class PpiHouseholdApplication extends Model
             ->where('ppi_household_application_id', $this->id)->latest('id')->value('status') ?? 'pending';
     }
 
+    public function canAssignCaseworker(): bool
+    {
+        $case = $this->beneficiaryApplication;
+
+        return in_array($this->status, [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete], true)
+            && ($case === null || in_array($case->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true));
+    }
+
     public function guardianReadyForApproval(): bool
     {
         return ! $this->requiresGuardianVerification()
