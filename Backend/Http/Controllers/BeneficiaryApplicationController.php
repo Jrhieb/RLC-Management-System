@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PpiApplicationStatus;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
+use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 use App\Services\AccountNotificationService;
 use App\Services\ApplicationEmailService;
@@ -18,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Ang application review queue — list, show, at staff actions.
@@ -116,22 +116,49 @@ class BeneficiaryApplicationController extends Controller
         DB::transaction(function () use ($application, $data, $request): void {
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
             abort_unless(in_array($record->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true), 409);
-            if ($record->ppiApplication && ! $record->ppi_intake_round_id) {
-                throw ValidationException::withMessages(['caseworker_id' => 'Select the household for an intake round before assignment.']);
-            }
             $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
-            if ($record->assigned_caseworker_id === $worker->id) {
-                return;
-            }
-            $record->assigned_caseworker_id = $worker->id;
-            $record->caseworker_review_status = null;
-            $record->status = 'for_assessment';
-            $record->save();
-            $auditId = DB::table('beneficiary_application_audits')->insertGetId(['beneficiary_application_id' => $record->id, 'actor_id' => $request->user()->id, 'event' => 'assigned', 'status' => $record->status, 'created_at' => now()]);
-            app(AccountNotificationService::class)->applicationAssigned($record, $worker, $auditId);
-        });
+            $this->assignCaseworker($record, $worker, $request->user(), $record->ppiApplication && ! $record->ppi_intake_round_id);
+        }, 3);
 
         return back()->with('status', 'Caseworker assigned.');
+    }
+
+    public function assignPpi(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): RedirectResponse
+    {
+        Gate::authorize('viewAny', BeneficiaryApplication::class);
+        $data = $request->validate(['caseworker_id' => ['required', 'integer']]);
+
+        DB::transaction(function () use ($application, $request, $data, $statuses): void {
+            $household = PpiHouseholdApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_unless(in_array($household->status, [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete], true), 409);
+
+            $case = $statuses->beginAssessment($household, $request->user());
+            $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($case->id);
+            abort_unless(in_array($record->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true), 409);
+            $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
+            $this->assignCaseworker($record, $worker, $request->user(), $record->ppi_intake_round_id === null);
+        }, 3);
+
+        return redirect()->route('ppi-applications.show', $application)->with('status', 'Caseworker assigned.');
+    }
+
+    private function assignCaseworker(BeneficiaryApplication $record, User $worker, User $actor, bool $awaitingShortlist): void
+    {
+        if ($record->assigned_caseworker_id === $worker->id) {
+            return;
+        }
+
+        $record->assigned_caseworker_id = $worker->id;
+        $record->caseworker_review_status = null;
+        if (! $awaitingShortlist && in_array($record->status, ['pending_review', 'under_review'], true)) {
+            $record->status = 'for_assessment';
+        }
+        $record->save();
+        $auditId = DB::table('beneficiary_application_audits')->insertGetId([
+            'beneficiary_application_id' => $record->id, 'actor_id' => $actor->id,
+            'event' => 'assigned', 'status' => $record->status, 'created_at' => now(),
+        ]);
+        app(AccountNotificationService::class)->applicationAssigned($record, $worker, $auditId);
     }
 
     public function assess(Request $request, BeneficiaryApplication $application): RedirectResponse

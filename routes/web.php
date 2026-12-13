@@ -136,6 +136,8 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     // Hiwalay ang staff review ng PPI records sa public submission para malinaw ang access boundary.
     Route::prefix('ppi-applications')->name('ppi-applications.')->group(function (): void {
         Route::get('/', [PpiApplicationController::class, 'index'])->name('index');
+        Route::post('{application}/assign', [BeneficiaryApplicationController::class, 'assignPpi'])
+            ->whereNumber('application')->name('assign');
         Route::get('{application}', [PpiApplicationController::class, 'show'])
             ->whereNumber('application')->name('show');
         Route::patch('{application}/status', [PpiApplicationController::class, 'updateStatus'])

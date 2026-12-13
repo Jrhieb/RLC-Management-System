@@ -6,9 +6,11 @@ use App\Enums\PpiApplicationStatus;
 use App\Http\Requests\StorePpiApplicationRequest;
 use App\Http\Requests\UpdatePpiApplicationStatusRequest;
 use App\Http\Resources\PpiHouseholdApplicationResource;
+use App\Models\BeneficiaryApplication;
 use App\Models\PpiDirectorNotification;
 use App\Models\PpiHouseholdApplication;
 use App\Models\PpiQuestion;
+use App\Models\User;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiApplicationSubmissionService;
@@ -158,7 +160,15 @@ class PpiApplicationController extends Controller
             PpiDirectorNotification::query()->forRecipient($request->user())->unread()
                 ->where('ppi_household_application_id', $application->id)->update(['read_at' => now()]);
 
-            return response()->view('applications.ppi-show', compact('application'))
+            $case = $application->beneficiaryApplication;
+            $canAssign = Gate::allows('viewAny', BeneficiaryApplication::class)
+                && in_array($application->status, [PpiApplicationStatus::Submitted, PpiApplicationStatus::UnderReview, PpiApplicationStatus::AssessmentComplete], true)
+                && ($case === null || in_array($case->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true));
+            $caseworkers = $canAssign
+                ? User::query()->eligibleCaseworkers()->orderBy('name')->get(['id', 'name'])
+                : collect();
+
+            return response()->view('applications.ppi-show', compact('application', 'caseworkers', 'canAssign'))
                 ->header('Cache-Control', 'private, no-store');
         }
 

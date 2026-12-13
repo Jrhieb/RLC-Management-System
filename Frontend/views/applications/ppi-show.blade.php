@@ -11,6 +11,32 @@
             'recordScore' => $application->ppi_score,
             'recordCaseworker' => $application->beneficiaryApplication?->assignedCaseworker?->name,
         ])
+        @if (session('status'))
+            <p role="status">{{ session('status') }}</p>
+        @endif
+        @if ($canAssign)
+            <section class="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="ppi-assignment-title">
+                <h2 id="ppi-assignment-title" class="text-lg font-semibold">Assign to caseworker</h2>
+                @if ($caseworkers->isEmpty())
+                    <p>No eligible caseworkers are available.</p>
+                @else
+                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" class="grid max-w-xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                        @csrf
+                        <flux:select name="caseworker_id" label="Caseworker" required>
+                            <flux:select.option value="">Choose a caseworker</flux:select.option>
+                            @foreach ($caseworkers as $caseworker)
+                                <flux:select.option :value="$caseworker->id" :selected="(string) old('caseworker_id', $application->beneficiaryApplication?->assigned_caseworker_id) === (string) $caseworker->id">{{ $caseworker->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                        <flux:button type="submit" variant="primary">Assign</flux:button>
+                    </form>
+                @endif
+                @if (! $application->beneficiaryApplication?->ppi_intake_round_id)
+                    <p class="text-sm">Add this household to an intake round to open the assessment.</p>
+                    <flux:link :href="route('ppi-applications.index', ['queue' => 'shortlist'])">Select for initial shortlist</flux:link>
+                @endif
+            </section>
+        @endif
         <div class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section class="space-y-2 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Household details</h2>
@@ -52,7 +78,6 @@
         @if ($application->beneficiaryApplication)
             <a class="underline" href="{{ route('applications.show', $application->beneficiaryApplication) }}">Open staff assessment</a>
         @elseif ($application->status->allowedTransitions() !== [])
-            <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Select for initial shortlist</a>
             <details>
                 <summary>Mark as Withdrawn</summary>
                 <form method="post" action="{{ route('ppi-applications.withdraw', $application) }}" class="grid max-w-xl gap-2">

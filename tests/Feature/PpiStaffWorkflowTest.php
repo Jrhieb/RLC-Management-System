@@ -27,10 +27,25 @@ class PpiStaffWorkflowTest extends TestCase
         $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'Home visits', 'allocation' => 1])->assertSessionHasNoErrors();
         $round = DB::table('ppi_intake_rounds')->value('id');
         $this->get(route('ppi-applications.index', ['queue' => 'shortlist']))->assertOk()->assertSee($ppi->reference);
-        $this->post(route('intake-rounds.shortlist'), ['selected' => [$ppi->id], 'round_id' => $round])->assertSessionHasNoErrors();
+        $detail = route('ppi-applications.show', $ppi);
+        $assign = route('ppi-applications.assign', $ppi);
+        $this->get($detail)->assertOk()->assertSee('Assign to caseworker')->assertSee($worker->name);
+        $this->actingAs($worker)->post($assign, ['caseworker_id' => $worker->id])->assertForbidden();
+        $this->actingAs($director)->post($assign, ['caseworker_id' => $worker->id])->assertRedirect($detail);
+        $this->post($assign, ['caseworker_id' => $worker->id])->assertRedirect($detail);
         $case = $ppi->fresh()->beneficiaryApplication;
-        $this->get(route('ppi-applications.index', ['queue' => 'unassigned']))->assertOk()->assertSee($ppi->reference)->assertDontSee($ppi->contact_number);
-        $this->post(route('applications.assign', $case), ['caseworker_id' => $worker->id])->assertSessionHasNoErrors();
+        $this->assertSame('under_review', $case->status);
+        $this->assertSame($worker->id, $case->assigned_caseworker_id);
+        $this->assertDatabaseCount('account_notifications', 1);
+        $this->actingAs($worker)->getJson(route('account.notifications.index'))
+            ->assertJsonFragment(['title' => 'Application assigned']);
+        $this->get(route('applications.assigned'))->assertOk()->assertSee($ppi->reference);
+        $this->post(route('applications.assess', $case), [
+            'findings' => 'Visited family', 'recommendation' => 'Consider for orientation', 'answers' => PpiTestScorecard::answers($scorecard, 'B'),
+        ])->assertConflict();
+        $this->actingAs($director);
+        $this->post(route('intake-rounds.shortlist'), ['selected' => [$ppi->id], 'round_id' => $round])->assertSessionHasNoErrors();
+        $this->assertSame('for_assessment', $case->fresh()->status);
         $this->get(route('ppi-applications.index', ['queue' => 'unassigned']))->assertOk()->assertDontSee($ppi->reference);
         $this->actingAs($worker)->get(route('applications.assigned', ['queue' => 'scheduling']))->assertOk()->assertSee($ppi->reference);
         $this->post(route('applications.appointments.store', $case), ['request_key' => (string) Str::uuid(),

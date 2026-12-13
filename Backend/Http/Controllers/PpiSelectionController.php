@@ -69,7 +69,11 @@ class PpiSelectionController extends Controller
             }
             foreach ($households as $household) {
                 $case = $statuses->beginAssessment($household, $request->user());
+                $case = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($case->id);
                 $case->ppi_intake_round_id = $round->id;
+                if ($case->assigned_caseworker_id !== null && $case->status === 'under_review') {
+                    $case->status = 'for_assessment';
+                }
                 $case->save();
                 $this->audit($case, $request, 'initial_shortlist');
             }
