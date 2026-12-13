@@ -6,6 +6,37 @@ import { delay, staffBrowser } from "./support/staff-browser.mjs";
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
 
+test("Caseworker details show labeled forms and locally scrollable private history", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const contactRegion = "document.querySelector('[role=region][aria-labelledby=case-contact-history-title]')";
+    const notes = `${contactRegion}.querySelector('details')`;
+    try {
+        for (const [width, theme] of [[1440, "light"], [390, "dark"]]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("caseworker", "current", "/caseworker-application");
+            await ui.theme(theme);
+            assert.equal(await ui.evaluate("document.querySelector('#case-contact-form input[name=contact_at]').type"), "datetime-local");
+            assert.equal(await ui.evaluate(`${contactRegion}.querySelectorAll('th[scope=col]').length`), 6);
+            assert.ok(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            if (width === 390) {
+                const region = await ui.evaluate(`(() => {
+                    const region = ${contactRegion};
+                    return { scrollWidth: region.scrollWidth, width: region.clientWidth, overflow: getComputedStyle(region).overflowX };
+                })()`);
+                assert.equal(region.overflow, "auto");
+                assert.ok(region.scrollWidth > region.width, JSON.stringify(region));
+            }
+            assert.equal(await ui.evaluate(`${notes}.open`), false);
+            await ui.evaluate(`${notes}.querySelector('summary').focus()`);
+            await ui.key("Enter");
+            await ui.until(`${notes}.open`);
+            assert.match(await ui.evaluate(`${notes}.textContent`), /Synthetic private note/);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 test("Schedule calendar previews and expands an activity in place", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     const date = "document.querySelector('button[aria-controls=calendar-preview-2031-04-28]')";

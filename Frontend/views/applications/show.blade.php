@@ -1,16 +1,24 @@
 {{-- Magkasama rito ang detalye ng application at ang actions na available sa kasalukuyang stage. --}}
 <x-layouts::app :title="__('Application details')">
-    <div class="mx-auto min-w-0 max-w-screen-2xl space-y-5 break-words [&_form]:grid [&_form]:gap-2 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:w-full [&_button]:w-fit [&_button]:rounded-lg [&_button]:border [&_button]:px-4 [&_button]:py-2">
+    @php
+        $isAssignedCaseworker = auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id();
+    @endphp
+    <div @class(['mx-auto min-w-0 max-w-screen-2xl space-y-5 wrap-break-word', '[&_form]:grid [&_form]:gap-2 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:w-full [&_button]:w-fit [&_button]:rounded-lg [&_button]:border [&_button]:px-4 [&_button]:py-2' => ! $isAssignedCaseworker])>
         @include('applications.workspace-detail-header', [
             'backUrl' => route(auth()->user()->isProjectDirector() ? 'applications.index' : 'applications.assigned'),
             'recordStatus' => $application->status,
             'recordReference' => $application->contactReference(),
-            'recordName' => $application->guardian_name,
+            'recordName' => $isAssignedCaseworker && $application->ppiApplication
+                ? trim($application->ppiApplication->child_first_name.' '.$application->ppiApplication->child_last_name)
+                : $application->guardian_name,
             'recordBarangay' => $application->barangay,
             'recordDate' => $application->ppiApplication?->submitted_at ?? $application->created_at,
             'recordScore' => $application->ppiApplication?->ppi_score,
             'recordCaseworker' => $application->assignedCaseworker?->name,
         ])
+        @if ($isAssignedCaseworker)
+            @include('applications.caseworker-detail')
+        @else
         @if ($application->ppiApplication && auth()->user()->can('view', $application->ppiApplication))
             <a class="underline" href="{{ route('ppi-applications.show', $application->ppiApplication) }}">View PPI application</a>
         @endif
@@ -142,43 +150,6 @@
         @if ($application->information_needed)
             <h2>Information needed</h2><p>{{ $application->information_needed }}</p>
         @endif
-        @if (auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id() && in_array($application->status, ['for_assessment', 'needs_information'], true))
-            <form method="POST" action="{{ route('applications.assess', $application) }}">@csrf
-                @if ($application->ppiApplication)
-                    @php
-                        $savedAnswers = collect($application->verified_answers ?? [])->keyBy('question_id');
-                        $originalAnswers = $application->ppiApplication->answers->keyBy('ppi_question_id');
-                    @endphp
-                    <fieldset class="space-y-4"><legend class="font-semibold">Verify household answers</legend>
-                    @foreach ($application->ppiApplication->scorecard->questions()->with('options')->get() as $question)
-                        <div><label class="block" for="answer-{{ $question->id }}">{{ $question->position }}. {{ $question->prompt }}</label>
-                            <small>Submitted answer: {{ $originalAnswers->get($question->id)?->option?->label ?? 'Unavailable' }}</small>
-                            <input type="hidden" name="answers[{{ $loop->index }}][question_id]" value="{{ $question->id }}">
-                            <select class="block w-full rounded border p-2" id="answer-{{ $question->id }}" name="answers[{{ $loop->index }}][option_id]" required>
-                                <option value="">Select verified answer</option>
-                                @foreach ($question->options as $option)
-                                    <option value="{{ $option->id }}" @selected(old("answers.{$loop->parent->index}.option_id", $savedAnswers->get($question->id)['option_id'] ?? null) == $option->id)>{{ $option->label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @endforeach
-                    </fieldset>
-                @endif
-                <label for="findings">Assessment findings</label><textarea id="findings" name="findings" required maxlength="10000">{{ old('findings', $application->assessment_findings) }}</textarea>
-                <label for="recommendation">Recommendation</label><textarea id="recommendation" name="recommendation" required maxlength="5000">{{ old('recommendation', $application->assessment_recommendation) }}</textarea>
-                @if ($application->ppiApplication)<button type="submit" formnovalidate name="draft" value="1">Save draft</button>@endif
-                <button type="submit">Submit for director approval</button>
-            </form>
-            @if ($application->status === 'for_assessment')
-                <form method="POST" action="{{ route('applications.information', $application) }}">@csrf
-                    <label for="information_findings">Information needed</label><textarea id="information_findings" name="findings" required maxlength="10000"></textarea>
-                    @if ($application->preferred_contact === 'email')
-                        <label for="information_applicant_message">Information requested and how to respond (sent to applicant)</label><textarea id="information_applicant_message" name="applicant_message" required maxlength="3000">{{ old('applicant_message') }}</textarea>
-                    @endif
-                    <button type="submit">Record information needed</button>
-                </form>
-            @endif
-        @endif
         @if (auth()->user()->isProjectDirector() && $application->ppiApplication && $application->status === 'for_decision')
             <form method="post" action="{{ route('applications.ppi-decision', $application) }}" class="space-y-3 rounded-xl border p-4">@csrf
                 <h2 class="text-lg font-semibold">Review assessment</h2>
@@ -266,5 +237,6 @@
             </form>
         </section>
         <flux:link :href="auth()->user()->isProjectDirector() ? route('applications.index') : route('applications.assigned')">Back to applications</flux:link>
+        @endif
     </div>
 </x-layouts::app>

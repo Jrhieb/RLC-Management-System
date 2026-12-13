@@ -72,6 +72,7 @@ export async function staffBrowser(binary, fixtureDirectory) {
             "/dashboard": role,
             "/settings/appearance": "appearance",
             "/ppi-applications": "ppi-workspace",
+            "/caseworker-application": "caseworker-application",
             "/scope-probe": "module-probe",
             "/beneficiaries": "module-probe",
             "/beneficiaries/9100": "module-probe",

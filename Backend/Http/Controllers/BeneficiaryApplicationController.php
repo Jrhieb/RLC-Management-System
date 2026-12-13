@@ -211,7 +211,8 @@ class BeneficiaryApplicationController extends Controller
             app(AccountNotificationService::class)->applicationReadyForReview($record, $request->user(), $auditId);
         });
 
-        return back()->with('status', $draft ? 'Assessment draft saved.' : 'Assessment submitted for Director decision.');
+        return back()->with('status', $draft ? 'Assessment draft saved.' : 'Assessment submitted for Director decision.')
+            ->with('application_section', 'assessment-form');
     }
 
     public function review(Request $request, BeneficiaryApplication $application): RedirectResponse
@@ -246,7 +247,7 @@ class BeneficiaryApplicationController extends Controller
             ]);
         });
 
-        return back()->with('status', 'Review status saved.');
+        return back()->with('status', 'Review status saved.')->with('application_section', 'assessment');
     }
 
     public function requestInformation(Request $request, BeneficiaryApplication $application): RedirectResponse
@@ -267,7 +268,7 @@ class BeneficiaryApplicationController extends Controller
             app(ApplicationEmailService::class)->record($record, 'information:'.$auditId, 'information_needed', 'More information needed', $data['applicant_message'] ?? '', $request->user()->id);
         });
 
-        return back()->with('status', 'Information needed was recorded.');
+        return back()->with('status', 'Information needed was recorded.')->with('application_section', 'information');
     }
 
     public function decide(Request $request, BeneficiaryApplication $application): RedirectResponse

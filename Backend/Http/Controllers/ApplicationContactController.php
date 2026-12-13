@@ -57,6 +57,6 @@ class ApplicationContactController extends Controller
             ]);
         }, attempts: 3);
 
-        return back()->with('status', 'Contact recorded.');
+        return back()->with('status', 'Contact recorded.')->with('application_section', 'contact');
     }
 }

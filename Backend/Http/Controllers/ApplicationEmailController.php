@@ -90,7 +90,7 @@ class ApplicationEmailController extends Controller
             app(ApplicationEmailService::class)->record($record, 'appointment:'.$id, 'appointment', 'Assessment appointment', $message, $actor->id);
         }, attempts: 3);
 
-        return back()->with('status', 'Appointment updated.');
+        return back()->with('status', 'Appointment updated.')->with('application_section', 'appointment');
     }
 
     public function retry(Request $request, BeneficiaryApplication $application, int $email): RedirectResponse
@@ -110,7 +110,7 @@ class ApplicationEmailController extends Controller
         abort_unless($claimed, 409);
         app(ApplicationEmailService::class)->deliver($email);
 
-        return back()->with('status', 'Email retry attempted. Check its status below.');
+        return back()->with('status', 'Email retry attempted. Check its status below.')->with('application_section', 'email');
     }
 
     public function confirmReceipt(Request $request, BeneficiaryApplication $application, int $email): RedirectResponse
@@ -126,6 +126,6 @@ class ApplicationEmailController extends Controller
             DB::table('beneficiary_application_audits')->insert(['beneficiary_application_id' => $record->id, 'actor_id' => $actor->id, 'event' => 'email_receipt_confirmed', 'status' => $record->status, 'created_at' => now()]);
         });
 
-        return back()->with('status', 'Recipient-reported receipt recorded.');
+        return back()->with('status', 'Recipient-reported receipt recorded.')->with('application_section', 'email');
     }
 }
