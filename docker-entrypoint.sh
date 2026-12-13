@@ -36,9 +36,10 @@ rlc-staging-i6sc.onrender.com:*:true|*:rlc-staging:true|*:rlc-staging-wtnr:true)
 esac
 
 if [ "${RENDER_EXTERNAL_HOSTNAME:-}" = "rlc-staging-i6sc.onrender.com" ]; then
-    printf '%s\n' 'Applying the attendance sheet migration to staging.'
+    printf '%s\n' 'Applying attendance sheet and application review migrations to staging.'
     php artisan migrate --force --no-interaction --isolated=75 \
-        --path=database/migrations/2026_12_11_153205_add_attendance_sheets.php
+        --path=database/migrations/2026_12_11_153205_add_attendance_sheets.php \
+        --path=database/migrations/2026_12_13_124431_add_caseworker_review_status_to_beneficiary_applications_table.php
 fi
 
 php artisan optimize --no-interaction
