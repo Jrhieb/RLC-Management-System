@@ -131,6 +131,7 @@
                 <h1>{{ $isMyCaseload ? 'My Caseload' : 'Beneficiary Registry' }}</h1>
                 <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding archived profiles.' : 'Manage beneficiary profiles and records.' }}</p>
                 @if ($isMyCaseload)
+                    <flux:link :href="route('my-caseload.folders')" class="mt-4 block w-fit">Back to My Caseload</flux:link>
                     <a href="{{ route('applications.assigned') }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                         <flux:icon.folder class="size-5" aria-hidden="true" />
                         Assigned Applications

@@ -139,6 +139,21 @@ class DashboardBrandingTest extends TestCase
         Mail::assertNothingOutgoing();
     }
 
+    public function test_personal_folder_page_renders_both_destinations(): void
+    {
+        $worker = new User;
+        $worker->setRawAttributes([
+            'id' => 9002, 'name' => 'Synthetic Caseworker', 'email' => 'caseworker@example.test',
+            'role' => 'caseworker', 'approval_status' => 'approved', 'email_verified_at' => now(),
+        ]);
+        Route::getRoutes()->getByName('my-caseload.folders')->uses(
+            fn () => view('beneficiaries.my-caseload-folders', ['beneficiaryCount' => 2, 'applicationCount' => 0]),
+        );
+        $response = $this->actingAs($worker)->get(route('my-caseload.folders'))->assertOk()
+            ->assertSee('Assigned Beneficiaries')->assertSee('Assigned Applications');
+        $this->exportFixture('caseworker-folders', $response->getContent());
+    }
+
     public static function sharedPages(): array
     {
         return [

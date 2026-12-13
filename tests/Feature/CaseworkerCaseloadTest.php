@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityAttendance;
 use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
+use App\Models\BeneficiaryApplication;
 use App\Models\ProgramActivity;
 use App\Models\User;
 use DOMDocument;
@@ -66,7 +67,41 @@ class CaseworkerCaseloadTest extends TestCase
         $this->get(route('my-caseload.index'))->assertOk()->assertViewIs('beneficiaries.index')
             ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 0)
             ->assertSee('No assigned beneficiaries yet.')->assertDontSee('Someone Else');
+        $this->get(route('my-caseload.folders'))->assertOk()
+            ->assertViewHas('beneficiaryCount', 0)->assertViewHas('applicationCount', 0)
+            ->assertSee(route('my-caseload.index'))->assertSee(route('applications.assigned'));
         $this->getJson(route('dashboard.caseload'))->assertOk()->assertJsonPath('counts', ['total' => 0, 'active' => 0, 'inactive' => 0]);
+    }
+
+    public function test_personal_folders_show_only_the_caseworkers_records_and_open_existing_lists(): void
+    {
+        $worker = User::factory()->create();
+        $other = User::factory()->create();
+        $this->record(['full_name' => 'Own active', 'caseworker_id' => $worker->id]);
+        $this->record(['full_name' => 'Own inactive', 'caseworker_id' => $worker->id, 'status' => 'inactive']);
+        $this->record(['full_name' => 'Own archived', 'caseworker_id' => $worker->id])->delete();
+        $this->record(['full_name' => 'Another beneficiary', 'caseworker_id' => $other->id]);
+
+        foreach ([$worker->id => 'Own application', $other->id => 'Another application'] as $id => $name) {
+            BeneficiaryApplication::submit([
+                'guardian_name' => $name, 'contact_number' => '09123456789', 'barangay' => 'Sample',
+                'municipality' => 'Sample', 'reason' => 'Synthetic request',
+            ])->update(['assigned_caseworker_id' => $id]);
+        }
+
+        $folders = route('my-caseload.folders');
+        $response = $this->actingAs($worker)->get($folders, ['X-Registry-Fragment' => 'results'])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertViewHas('beneficiaryCount', 2)->assertViewHas('applicationCount', 1);
+        $xpath = $this->xpath($response->getContent());
+        $this->assertSame(route('my-caseload.index'), $xpath->query('//a[@data-caseload="beneficiaries"]')->item(0)->getAttribute('href'));
+        $this->assertSame(route('applications.assigned'), $xpath->query('//a[@data-caseload="applications"]')->item(0)->getAttribute('href'));
+
+        $this->get(route('my-caseload.index'))->assertOk()->assertSee('Own inactive')->assertDontSee('Own archived')
+            ->assertDontSee('Another beneficiary')->assertSee('Back to My Caseload');
+        $this->get(route('applications.assigned'))->assertOk()->assertSee('Own application')->assertDontSee('Another application')
+            ->assertSee('Back to My Caseload');
+        $this->actingAs(User::factory()->create(['role' => 'project_director']))->get($folders)->assertForbidden();
     }
 
     public function test_dashboard_counts_all_assigned_statuses_and_previews_only_the_first_five_in_alphabetical_order(): void
@@ -268,7 +303,7 @@ class CaseworkerCaseloadTest extends TestCase
             $expected->push($this->activity(['title' => 'Upcoming '.$day, 'activity_date' => now('Asia/Manila')->addDays($day)->toDateString()]));
         }
         $this->actingAs($caseworker)->get(route('dashboard'))->assertOk()->assertSee('Today Activity')
-            ->assertDontSee('Upcoming 1')->assertDontSee('Past Activity')
+            ->assertViewHas('todaysActivities', fn ($activities) => $activities->modelKeys() === [$todayActivity->id])
             ->assertSee('Attendance Person 0')->assertDontSee('Attendance Person 1')
             ->assertViewHas('attendanceCount', 1);
         $this->get(route('activities.show', $expected->first()))->assertOk();
@@ -280,7 +315,7 @@ class CaseworkerCaseloadTest extends TestCase
         $caseworker = User::factory()->create(['approval_status' => $status, 'email_verified_at' => $verified ? now() : null]);
         $this->record(['caseworker_id' => $caseworker->id, 'full_name' => 'Restricted Personal Record']);
         $this->actingAs($caseworker);
-        foreach (['dashboard', 'my-caseload.index', 'dashboard.caseload'] as $route) {
+        foreach (['dashboard', 'my-caseload.index', 'my-caseload.folders', 'dashboard.caseload'] as $route) {
             $this->get(route($route))->assertRedirect(route('account.status'));
             $this->getJson(route($route))->assertForbidden()->assertDontSee('Restricted Personal Record');
         }

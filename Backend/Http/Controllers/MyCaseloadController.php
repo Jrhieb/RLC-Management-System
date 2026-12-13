@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Beneficiary;
+use App\Models\BeneficiaryApplication;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,18 @@ use Illuminate\View\View;
  */
 class MyCaseloadController extends Controller
 {
+    public function folders(Request $request): Response
+    {
+        Gate::authorize('viewMyCaseload', Beneficiary::class);
+
+        $worker = $request->user();
+        $beneficiaryCount = $worker->assignedBeneficiaries()->visibleTo($worker)->count();
+        $applicationCount = BeneficiaryApplication::query()->where('assigned_caseworker_id', $worker->id)->count();
+
+        return response()->view('beneficiaries.my-caseload-folders', compact('beneficiaryCount', 'applicationCount'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function index(Request $request): View|Response
     {
         Gate::authorize('viewMyCaseload', Beneficiary::class);

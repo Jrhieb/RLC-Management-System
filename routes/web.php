@@ -198,6 +198,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::get('dashboard/caseload', [DashboardController::class, 'caseload'])
         ->middleware('throttle:30,1')->name('dashboard.caseload');
     Route::get('my-caseload', [MyCaseloadController::class, 'index'])->name('my-caseload.index');
+    Route::get('my-caseload/folders', [MyCaseloadController::class, 'folders'])->name('my-caseload.folders');
 
     Route::get('attendance', [ProgramActivityController::class, 'attendance'])
         ->name('attendance.index');

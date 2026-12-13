@@ -22,7 +22,7 @@
                     ] : []),
                     [__('Beneficiary Registry'), 'users', 'beneficiaries.index', request()->routeIs('beneficiaries.*')],
                     ...($staff->can('viewMyCaseload', \App\Models\Beneficiary::class) ? [
-                        [__('My Caseload'), 'user-group', 'my-caseload.index', request()->routeIs('my-caseload.*')],
+                        [__('My Caseload'), 'user-group', 'my-caseload.folders', request()->routeIs('my-caseload.*')],
                     ] : []),
                     ...($staff->can('reviewAccountRequests', \App\Models\User::class) ? [
                         [__('Caseworkers'), 'user-group', 'account-requests.index', request()->routeIs('account-requests.*')],

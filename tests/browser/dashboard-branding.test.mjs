@@ -6,6 +6,24 @@ import { delay, staffBrowser } from "./support/staff-browser.mjs";
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
 
+test("My Caseload folders fit desktop and mobile and are reachable by keyboard", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    try {
+        for (const [width, theme] of [[1440, "light"], [390, "dark"]]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("caseworker", "current", "/my-caseload/folders");
+            await ui.theme(theme);
+            await ui.evaluate("document.querySelector('a[data-caseload=beneficiaries]').focus()");
+            assert.equal(await ui.evaluate("new URL(document.activeElement.href).pathname"), "/my-caseload");
+            await ui.key("Tab");
+            assert.equal(await ui.evaluate("new URL(document.activeElement.href).pathname"), "/assigned-applications");
+            assert.ok(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 test("Caseworker details show labeled forms and locally scrollable private history", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     const contactRegion = "document.querySelector('[role=region][aria-labelledby=case-contact-history-title]')";
