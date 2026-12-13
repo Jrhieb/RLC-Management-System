@@ -19,6 +19,10 @@ use Illuminate\Support\Str;
  */
 class BeneficiaryApplication extends Model
 {
+    public const SCREENING_STATUSES = ['pending_review' => 'Pending review', 'under_review' => 'In review'];
+
+    public const CASEWORKER_REVIEW_STATUSES = ['pending_review' => 'Pending review', 'in_review' => 'In review', 'needs_follow_up' => 'Needs follow-up'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -41,6 +45,11 @@ class BeneficiaryApplication extends Model
     public function contactReference(): string
     {
         return $this->ppiApplication?->reference ?? $this->reference;
+    }
+
+    public function caseworkerReviewStatus(): string
+    {
+        return $this->caseworker_review_status ?? ($this->status === 'needs_information' ? 'needs_follow_up' : 'pending_review');
     }
 
     public function recordApplicantActivity(CarbonImmutable $occurredAt): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PpiApplicationStatus;
 use App\Models\BeneficiaryApplication;
 use App\Models\PpiHouseholdApplication;
+use App\Services\ApplicationEnrollment;
 use App\Services\PpiApplicationStatusService;
 use App\Services\RetentionDueDate;
 use Carbon\CarbonImmutable;
@@ -106,6 +107,7 @@ class PpiSelectionController extends Controller
             }
             $case->information_needed = $data['note'] ?? null;
             if ($case->status === 'needs_information') {
+                $case->caseworker_review_status = 'needs_follow_up';
                 $case->startIncompleteRetention();
             }
             $case->save();
@@ -183,11 +185,15 @@ class PpiSelectionController extends Controller
                 $case->save();
                 $this->closePpi($case, $request);
                 $this->audit($case, $request, 'round_finalized');
+                if ($case->status === 'approved') {
+                    app(ApplicationEnrollment::class)->enrollApproved($case, $request->user());
+                }
             }
             DB::table('ppi_intake_rounds')->where('id', $round)->update(['finalized_at' => now(), 'updated_at' => now()]);
-        });
+        }, 3);
 
-        return back()->with('status', 'Final list saved. Selected households are ready for enrollment.');
+        return redirect()->route('beneficiaries.index', ['intake_round' => $round])
+            ->with('success', 'Selected applicants approved and enrolled.');
     }
 
     private function closePpi(BeneficiaryApplication $case, Request $request): void

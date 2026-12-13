@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\AccountDecisionMail;
 use App\Models\AccountNotification;
+use App\Models\BeneficiaryApplication;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,23 @@ use Throwable;
  */
 class AccountNotificationService
 {
+    public function applicationAssigned(BeneficiaryApplication $application, User $worker, int $auditId): void
+    {
+        AccountNotification::firstOrCreate([
+            'recipient_id' => $worker->id,
+            'event_key' => 'application-assigned:'.$application->id.':'.$auditId,
+        ], ['account_id' => $worker->id, 'kind' => AccountNotification::APPLICATION_ASSIGNED]);
+    }
+
+    public function applicationReadyForReview(BeneficiaryApplication $application, User $worker, int $auditId): void
+    {
+        User::query()->where('role', 'project_director')->whereNotNull('email_verified_at')
+            ->pluck('id')->each(fn ($recipient) => AccountNotification::firstOrCreate([
+                'recipient_id' => $recipient,
+                'event_key' => 'application-review:'.$application->id.':'.$auditId,
+            ], ['account_id' => $worker->id, 'kind' => AccountNotification::APPLICATION_REVIEW]));
+    }
+
     /** @param array<int, array{added: int, removed: int}> $changes */
     public function assignmentsChanged(array $changes, string $operationId): void
     {

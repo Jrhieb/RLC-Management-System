@@ -25,6 +25,10 @@ class AccountNotification extends Model
 
     public const ASSIGNMENT = 'beneficiary_assignment';
 
+    public const APPLICATION_ASSIGNED = 'application_assigned';
+
+    public const APPLICATION_REVIEW = 'application_review';
+
     protected function casts(): array
     {
         return ['recipient_id' => 'integer', 'account_id' => 'integer', 'read_at' => 'immutable_datetime',
@@ -38,10 +42,11 @@ class AccountNotification extends Model
         $kinds = [self::APPROVED, self::REJECTED];
         if ($user->isEligibleCaseworker()) {
             $kinds[] = self::ASSIGNMENT;
+            $kinds[] = self::APPLICATION_ASSIGNED;
         }
 
         return $user->isProjectDirector() && $user->hasVerifiedEmail()
-            ? $query->where('kind', self::REQUEST)
+            ? $query->whereIn('kind', [self::REQUEST, self::APPLICATION_REVIEW])
             : $query->where('account_id', $user->id)->whereIn('kind', $kinds);
     }
 
@@ -52,6 +57,8 @@ class AccountNotification extends Model
             self::APPROVED => 'Account approved',
             self::REJECTED => 'Account request rejected',
             self::ASSIGNMENT => 'Caseload updated',
+            self::APPLICATION_ASSIGNED => 'Application assigned',
+            self::APPLICATION_REVIEW => 'Application ready for review',
         };
     }
 
@@ -62,14 +69,21 @@ class AccountNotification extends Model
             self::APPROVED => 'Your account has been approved. Check your account status to continue.',
             self::REJECTED => 'Your account request was rejected. Check your account status for the reason.',
             self::ASSIGNMENT => 'Your caseload changed: '.$this->added_count.' added, '.$this->removed_count.' removed.',
+            self::APPLICATION_ASSIGNED => 'A director assigned you an application. Open Assigned Applications to review it.',
+            self::APPLICATION_REVIEW => 'A caseworker submitted an assessment for a director decision.',
         };
     }
 
     public function destination(): string
     {
+        if ($this->kind === self::APPLICATION_REVIEW) {
+            return route('applications.show', explode(':', $this->event_key)[1], absolute: false);
+        }
+
         return route(match ($this->kind) {
             self::REQUEST => 'account-requests.index',
             self::ASSIGNMENT => 'my-caseload.index',
+            self::APPLICATION_ASSIGNED => 'applications.assigned',
             default => 'account.status',
         }, absolute: false);
     }

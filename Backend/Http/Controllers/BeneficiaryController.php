@@ -9,7 +9,7 @@ use App\Models\BeneficiaryApplication;
 use App\Models\ProgramActivity;
 use App\Models\User;
 use App\Services\AccountNotificationService;
-use App\Services\ApplicationEmailService;
+use App\Services\ApplicationEnrollment;
 use App\Services\BeneficiaryProfilePhoto;
 use App\Support\NfcCardUid;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -66,6 +66,10 @@ class BeneficiaryController extends Controller
         $gridView = $request->query('view') === 'grid' ? 'grid' : '';
         $registryFilters = array_filter(['view' => $gridView, 'search' => $search, 'status' => $status, 'caseworker' => $caseworkerFilter],
             fn ($value) => $value !== '');
+        $intakeRound = $user->isProjectDirector() ? $request->query('intake_round') : null;
+        if (is_string($intakeRound) && ctype_digit($intakeRound)) {
+            $registryFilters['intake_round'] = $intakeRound;
+        }
 
         $beneficiaries = null;
         $unassignedCount = 0;
@@ -77,6 +81,8 @@ class BeneficiaryController extends Controller
                 ->visibleTo($user)
                 ->with('caseworker:id,name,email')
                 ->matchingSearch($search)
+                ->when(isset($registryFilters['intake_round']), fn ($query) => $query->whereIn('beneficiaries.id',
+                    BeneficiaryApplication::query()->where('ppi_intake_round_id', $intakeRound)->whereNotNull('beneficiary_id')->select('beneficiary_id')))
                 ->when($status !== '', fn ($query) => $query->where('status', $status))
                 ->when($caseworkerFilter === 'unassigned', fn ($query) => $query->whereNull('caseworker_id'))
                 ->when($selectedCaseworker !== null, fn ($query) => $query->where('caseworker_id', $selectedCaseworker->id))
@@ -221,20 +227,7 @@ class BeneficiaryController extends Controller
                     $notifications->assignmentsChanged([$caseworker->id => ['added' => 1, 'removed' => 0]], $operationId);
                 }
                 if ($enrollment !== null) {
-                    $enrollment->beneficiary_id = $record->id;
-                    $enrollment->status = 'enrolled';
-                    abort_unless($enrollment->save(), 500, 'Unable to save the enrollment.');
-                    DB::table('beneficiary_application_audits')->insert([
-                        'beneficiary_application_id' => $enrollment->id,
-                        'actor_id' => $request->user()->id,
-                        'event' => 'enrolled',
-                        'status' => 'enrolled',
-                        'created_at' => now(),
-                    ]);
-                    app(ApplicationEmailService::class)->record(
-                        $enrollment, 'enrollment_completed', 'enrollment_completed', 'Enrollment completed',
-                        'Your application has been enrolled in the RLCP program.', $request->user()->id,
-                    );
+                    app(ApplicationEnrollment::class)->link($enrollment, $record, $request->user());
                 }
 
                 return $record;

@@ -130,6 +130,12 @@
             <div>
                 <h1>{{ $isMyCaseload ? 'My Caseload' : 'Beneficiary Registry' }}</h1>
                 <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding archived profiles.' : 'Manage beneficiary profiles and records.' }}</p>
+                @if ($isMyCaseload)
+                    <a href="{{ route('applications.assigned') }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                        <flux:icon.folder class="size-5" aria-hidden="true" />
+                        Assigned Applications
+                    </a>
+                @endif
             </div>
             <div class="rlcr-header-actions">
                 @can('createCaseworker', \App\Models\User::class)
@@ -186,6 +192,9 @@
                 @endfragment
                 <div class="rlcr-filter-row">
                     <form method="GET" action="{{ route($registryRoute) }}" class="rlcr-search-form">
+                        @if (isset($registryFilters['intake_round']))
+                            <input name="intake_round" type="hidden" value="{{ $registryFilters['intake_round'] }}">
+                        @endif
                         <x-registry-search :value="$search" />
                         <input type="hidden" name="view" value="{{ $gridView ? 'grid' : '' }}">
                         <details class="rlcr-filter-disclosure" x-data
@@ -291,6 +300,12 @@
                     'visibleIds' => $pageBeneficiaries->pluck('id')->map(fn ($id) => (string) $id)->values()->all(),
                     'selectionRecords' => $selectionRecords, 'createUrl' => $createUrl,
                 ]) }}">
+                @if (isset($registryFilters['intake_round']))
+                    <p class="rlcr-search-summary">
+                        Showing beneficiaries enrolled through this intake round.
+                        <flux:link :href="route('beneficiaries.index')">View all beneficiaries</flux:link>
+                    </p>
+                @endif
                 @if ($search !== '' || $status !== '' || $caseworkerFilter !== '')
                     <p role="status" class="rlcr-search-summary">
                         {{ number_format($beneficiaries->total()) }} {{ $beneficiaries->total() === 1 ? 'result' : 'results' }}

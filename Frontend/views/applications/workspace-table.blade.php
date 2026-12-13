@@ -1,6 +1,7 @@
 @php
     $isPpi = $isPpi ?? false;
     $selectable = $isPpi && request('queue') === 'shortlist';
+    $assignedSheet = request()->routeIs('applications.assigned');
     $filterUrl = route(request()->route()->getName());
     $queueParams = request()->only(['queue', 'screening']);
 @endphp
@@ -37,13 +38,17 @@
     <h2 id="application-records-title" class="border-b border-zinc-200 px-4 py-3 text-lg font-semibold dark:border-zinc-700">Applications ({{ number_format($applications->total()) }})</h2>
     @if ($applications->count())
         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="application-records-title">
-            <table class="w-full min-w-[50rem] text-start text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3">
+            <table @class(['w-full text-start text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3', 'min-w-[50rem]' => ! $assignedSheet, 'min-w-[32rem]' => $assignedSheet])>
                 <thead class="bg-zinc-50 text-start dark:bg-zinc-800">
                     <tr class="*:text-start">
                         @if ($selectable)<th scope="col">Select</th>@endif
+                        @if ($assignedSheet)
+                            <th scope="col">Applicant / Guardian</th><th scope="col">Application ID</th><th scope="col">Status</th><th scope="col">Last updated</th>
+                        @else
                         <th scope="col">Reference</th><th scope="col">Applicant / Guardian</th><th scope="col">Barangay</th>
                         <th scope="col">Submitted</th><th scope="col">PPI score</th><th scope="col">Status</th>
                         <th scope="col">Caseworker</th><th scope="col">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -57,6 +62,18 @@
                             $detailUrl = $isPpi ? route('ppi-applications.show', $application) : route('applications.show', $application);
                         @endphp
                         <tr class="border-t border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800">
+                            @if ($assignedSheet)
+                                <td><flux:link :href="$detailUrl">{{ $household ? trim($household->child_first_name.' '.$household->child_last_name) : $application->guardian_name }}</flux:link></td>
+                                <td class="break-all">{{ $reference }}</td>
+                                <td>
+                                    @if (in_array($status, ['for_assessment', 'needs_information'], true))
+                                        {{ \App\Models\BeneficiaryApplication::CASEWORKER_REVIEW_STATUSES[$application->caseworkerReviewStatus()] }}
+                                    @else
+                                        @include('applications.workspace-status', ['status' => $status])
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap">{{ $application->updated_at?->copy()->timezone('Asia/Manila')->format('M j, Y') }}</td>
+                            @else
                             @if ($selectable)
                                 <td><input form="initial-shortlist" type="checkbox" name="selected[]" value="{{ $application->id }}" aria-label="Select {{ $reference }}"></td>
                             @endif
@@ -76,6 +93,7 @@
                             <td>@include('applications.workspace-status', ['status' => $status])</td>
                             <td>{{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}</td>
                             <td><flux:button size="sm" :href="$detailUrl" :aria-label="'View application '.$reference">View</flux:button></td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

@@ -43,6 +43,44 @@
         @elseif ($canViewBeneficiary)
             <flux:link :href="route('beneficiaries.show', $beneficiary)">View enrolled beneficiary</flux:link>
         @endif
+        <section aria-label="Application review controls" class="grid gap-4 sm:grid-cols-2 [&_form]:rounded-xl [&_form]:border [&_form]:border-zinc-200 [&_form]:p-4 dark:[&_form]:border-zinc-700">
+        @php
+            $isDirector = auth()->user()->isProjectDirector();
+            $isAssignedCaseworker = auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id();
+            $reviewOptions = match (true) {
+                $isDirector && $application->assigned_caseworker_id === null && isset(\App\Models\BeneficiaryApplication::SCREENING_STATUSES[$application->status])
+                    => \App\Models\BeneficiaryApplication::SCREENING_STATUSES,
+                ($isDirector || $isAssignedCaseworker) && $application->assigned_caseworker_id !== null && in_array($application->status, ['for_assessment', 'needs_information'], true)
+                    => \App\Models\BeneficiaryApplication::CASEWORKER_REVIEW_STATUSES,
+                default => [],
+            };
+            $reviewStatus = $application->assigned_caseworker_id === null ? $application->status : $application->caseworkerReviewStatus();
+        @endphp
+        @if ($reviewOptions)
+            <form method="POST" action="{{ route('applications.review', $application) }}" class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                @csrf
+                <flux:select name="review_status" label="Review status">
+                    @foreach ($reviewOptions as $value => $label)
+                        <flux:select.option :value="$value" :selected="$reviewStatus === $value">{{ $label }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:button type="submit">Save review status</flux:button>
+            </form>
+        @endif
+        @if ($application->ppiApplication && ! $application->ppi_intake_round_id && auth()->user()->isProjectDirector())
+            <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Choose household for initial shortlist</a>
+        @elseif (auth()->user()->isProjectDirector() && in_array($application->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true))
+            <form method="POST" action="{{ route('applications.assign', $application) }}">@csrf
+                <flux:select name="caseworker_id" label="Assigned caseworker" required>
+                    <flux:select.option value="">Choose a caseworker</flux:select.option>
+                    @foreach ($caseworkers as $caseworker)
+                        <flux:select.option :value="$caseworker->id" :selected="$application->assigned_caseworker_id === $caseworker->id">{{ $caseworker->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:button type="submit">Save assignment</flux:button>
+            </form>
+        @endif
+        </section>
         <div class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
         <h2 class="mb-3 text-lg font-semibold">Household details</h2>
@@ -61,6 +99,7 @@
                 @forelse ($history as $event)
                     <li>
                         <p class="font-medium">{{ \Illuminate\Support\Str::headline($event->event) }}</p>
+                        @if ($event->actor_name)<p>{{ $event->actor_name }}</p>@endif
                         <p>{{ \App\Services\ApplicationWorkspace::label($event->status) }} · {{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>
                     </li>
                 @empty
@@ -103,18 +142,6 @@
         @if ($application->information_needed)
             <h2>Information needed</h2><p>{{ $application->information_needed }}</p>
         @endif
-        @if (auth()->user()->isProjectDirector() && $application->status === 'pending_review')
-            <form method="POST" action="{{ route('applications.review', $application) }}">@csrf<button type="submit">Start review</button></form>
-        @endif
-        @if ($application->ppiApplication && ! $application->ppi_intake_round_id && auth()->user()->isProjectDirector())
-            <a class="underline" href="{{ route('ppi-applications.index', ['queue' => 'shortlist']) }}">Choose household for initial shortlist</a>
-        @elseif (auth()->user()->isProjectDirector() && in_array($application->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true))
-            <form method="POST" action="{{ route('applications.assign', $application) }}">@csrf
-                <label for="caseworker_id">Assign an approved Caseworker</label>
-                <select id="caseworker_id" name="caseworker_id" required><option value="">Choose a Caseworker</option>@foreach ($caseworkers as $caseworker)<option value="{{ $caseworker->id }}">{{ $caseworker->name }}</option>@endforeach</select>
-                <button type="submit">Assign for assessment</button>
-            </form>
-        @endif
         @if (auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id() && in_array($application->status, ['for_assessment', 'needs_information'], true))
             <form method="POST" action="{{ route('applications.assess', $application) }}">@csrf
                 @if ($application->ppiApplication)
@@ -140,7 +167,7 @@
                 <label for="findings">Assessment findings</label><textarea id="findings" name="findings" required maxlength="10000">{{ old('findings', $application->assessment_findings) }}</textarea>
                 <label for="recommendation">Recommendation</label><textarea id="recommendation" name="recommendation" required maxlength="5000">{{ old('recommendation', $application->assessment_recommendation) }}</textarea>
                 @if ($application->ppiApplication)<button type="submit" formnovalidate name="draft" value="1">Save draft</button>@endif
-                <button type="submit">Submit assessment</button>
+                <button type="submit">Submit for director approval</button>
             </form>
             @if ($application->status === 'for_assessment')
                 <form method="POST" action="{{ route('applications.information', $application) }}">@csrf
@@ -163,12 +190,13 @@
         @elseif (auth()->user()->isProjectDirector() && $application->status === 'for_decision')
             <form method="POST" action="{{ route('applications.decide', $application) }}">@csrf
                 <label for="decision">Director decision</label><select id="decision" name="decision" required><option value="">Choose a decision</option><option value="approved">Approve</option><option value="waitlisted">Waitlist</option><option value="declined">Decline</option></select>
+                <flux:input name="applicant_name" label="Beneficiary full name (required for approval)" :value="old('applicant_name')" maxlength="255" />
                 @if ($application->preferred_contact === 'email')
                     <label for="decision_applicant_message">Applicant-facing explanation or next steps (required for approval or decline)</label><textarea id="decision_applicant_message" name="applicant_message" maxlength="3000">{{ old('applicant_message') }}</textarea>
                 @endif
                 <button type="submit">Record decision</button>
             </form>
-            <p>Approval does not automatically enroll the applicant.</p>
+            <p>Approval creates the beneficiary profile and keeps the assigned caseworker.</p>
         @endif
         <section aria-labelledby="appointments-title">
             <h2 id="appointments-title">Assessment appointments</h2>

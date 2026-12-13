@@ -157,10 +157,12 @@ class ApplicationEmailTest extends TestCase
         $application = $this->application();
         $application->update(['status' => 'for_decision']);
         $director = User::factory()->create(['role' => 'project_director']);
-        $this->actingAs($director)->post(route('applications.decide', $application), ['decision' => 'approved', 'applicant_message' => 'Please contact the office for next steps.'])->assertRedirect();
-        $this->assertDatabaseHas('beneficiary_applications', ['id' => $application->id, 'status' => 'approved']);
-        $this->assertDatabaseHas('application_emails', ['beneficiary_application_id' => $application->id, 'event_type' => 'approved', 'status' => 'failed']);
-        $this->assertStringContainsString('Enrollment is not yet complete', DB::table('application_emails')->where('beneficiary_application_id', $application->id)->value('applicant_message'));
+        $this->actingAs($director)->post(route('applications.decide', $application), [
+            'decision' => 'approved', 'applicant_name' => 'Synthetic Applicant', 'applicant_message' => 'Please contact the office for next steps.',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('beneficiary_applications', ['id' => $application->id, 'status' => 'enrolled']);
+        $this->assertDatabaseHas('application_emails', ['beneficiary_application_id' => $application->id, 'event_type' => 'enrollment_completed', 'status' => 'failed']);
+        $this->assertStringContainsString('Please contact the office for next steps.', DB::table('application_emails')->where('beneficiary_application_id', $application->id)->value('applicant_message'));
     }
 
     public function test_confirmed_appointment_creates_only_one_applicant_email_on_retry(): void

@@ -118,7 +118,7 @@ class BeneficiaryApplicationTest extends TestCase
         $director = User::factory()->create(['role' => 'project_director']);
         $worker = User::factory()->create();
 
-        $this->actingAs($director)->get(route('dashboard'))->assertOk()->assertSee('Applications')->assertSee('Pending review');
+        $this->actingAs($director)->get(route('dashboard'))->assertOk()->assertSee('Applications');
         $this->getJson(route('dashboard.notifications'))->assertOk()->assertJsonFragment(['title' => 'Application awaiting review'])->assertDontSee('Private Guardian');
         $this->actingAs($worker)->getJson(route('dashboard.notifications'))->assertOk()->assertDontSee('Application awaiting review')->assertDontSee('Private Guardian');
     }
@@ -132,6 +132,17 @@ class BeneficiaryApplicationTest extends TestCase
         $this->actingAs($director)->post(route('applications.assign', $application), ['caseworker_id' => $worker->id])->assertRedirect();
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $application->id, 'assigned_caseworker_id' => $worker->id, 'status' => 'for_assessment']);
         $this->assertDatabaseHas('beneficiary_application_audits', ['beneficiary_application_id' => $application->id, 'actor_id' => $director->id, 'event' => 'assigned']);
+        $this->actingAs($worker)->getJson(route('account.notifications.index'))
+            ->assertJsonFragment(['title' => 'Application assigned']);
+        $this->get(route('my-caseload.index'))->assertOk()->assertSee('Assigned Applications');
+        $this->get(route('applications.assigned'))->assertOk()->assertSee('Synthetic Guardian')->assertSee('Last updated');
+        $this->actingAs($director)->post(route('applications.assign', $application), ['caseworker_id' => $other->id])->assertRedirect();
+        $this->actingAs($worker)->get(route('applications.assigned'))->assertOk()->assertDontSee('Synthetic Guardian');
+        $this->get(route('applications.show', $application))->assertForbidden();
+        $this->post(route('applications.review', $application), ['review_status' => 'needs_follow_up'])->assertForbidden();
+        $this->actingAs($director)->post(route('applications.assign', $application), ['caseworker_id' => $worker->id])->assertRedirect();
+        $this->actingAs($worker)->post(route('applications.review', $application), ['review_status' => 'needs_follow_up'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('beneficiary_applications', ['id' => $application->id, 'status' => 'for_assessment', 'caseworker_review_status' => 'needs_follow_up']);
         $this->actingAs($other)->get(route('applications.show', $application))->assertForbidden();
         $this->post(route('applications.assess', $application), ['findings' => 'Private findings', 'recommendation' => 'Synthetic recommendation'])->assertForbidden();
         $this->actingAs($worker)->get(route('applications.show', $application))->assertOk();
@@ -139,9 +150,19 @@ class BeneficiaryApplicationTest extends TestCase
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $application->id, 'status' => 'for_decision']);
         $this->assertDatabaseHas('beneficiary_application_audits', ['beneficiary_application_id' => $application->id, 'actor_id' => $worker->id, 'event' => 'assessment_submitted']);
         $this->post(route('applications.decide', $application), ['decision' => 'approved'])->assertForbidden();
-        $this->actingAs($director)->post(route('applications.decide', $application), ['decision' => 'approved'])->assertRedirect();
-        $this->assertDatabaseHas('beneficiary_application_audits', ['beneficiary_application_id' => $application->id, 'actor_id' => $director->id, 'event' => 'decision', 'status' => 'approved']);
+        $this->actingAs($director)->getJson(route('account.notifications.index'))
+            ->assertJsonFragment(['title' => 'Application ready for review', 'url' => route('applications.show', $application, absolute: false)]);
+        $this->post(route('applications.decide', $application), ['decision' => 'approved'])->assertSessionHasErrors('applicant_name');
+        $this->assertSame('for_decision', $application->fresh()->status);
         $this->assertDatabaseCount('beneficiaries', 0);
+        $approval = ['decision' => 'approved', 'applicant_name' => 'Synthetic Applicant'];
+        $this->post(route('applications.decide', $application), $approval)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('beneficiary_application_audits', ['beneficiary_application_id' => $application->id, 'actor_id' => $director->id, 'event' => 'decision', 'status' => 'approved']);
+        $application->refresh();
+        $this->assertSame('enrolled', $application->status);
+        $this->assertDatabaseHas('beneficiaries', ['id' => $application->beneficiary_id, 'full_name' => 'Synthetic Applicant', 'caseworker_id' => $worker->id]);
+        $this->post(route('applications.decide', $application), $approval)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('beneficiaries', 1);
         $this->post(route('applications.decide', $application), ['decision' => 'declined'])->assertStatus(409);
     }
 

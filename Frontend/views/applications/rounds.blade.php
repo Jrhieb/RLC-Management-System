@@ -24,6 +24,9 @@
                 @if ($members->isNotEmpty())<p>Initial average original PPI score {{ number_format($members->avg(fn ($case) => $case->ppiApplication->ppi_score), 2) }}</p>@endif
                 @if ($round->finalized_at)
                     <p>Final list &middot; {{ $final->count() }} selected &middot; Average verified PPI score {{ number_format($final->avg('verified_ppi_score'), 2) }}</p>
+                    @if ($final->contains('status', 'enrolled'))
+                        <flux:link :href="route('beneficiaries.index', ['intake_round' => $round->id])">View enrolled beneficiaries</flux:link>
+                    @endif
                 @endif
                 @forelse ($members as $member)
                     <article class="space-y-2 border-t pt-3">
@@ -48,7 +51,7 @@
                 @if (! $round->finalized_at && $members->isNotEmpty())
                     <form id="finalize-{{ $round->id }}" method="post" action="{{ route('intake-rounds.finalize', $round->id) }}">@csrf
                         <p>The final list must fit the allocation and have an average verified PPI score of 28 or lower.</p>
-                        <button class="rlc-button" type="submit">Finalize selected households</button>
+                        <button class="rlc-button" type="submit">Approve and enroll selected households</button>
                     </form>
                 @endif
             </section>

@@ -60,15 +60,17 @@ class PpiStaffWorkflowTest extends TestCase
         $this->post($verification, $evidence)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('ppi_guardian_verifications', ['ppi_household_application_id' => $ppi->id, 'verifier_id' => $worker->id, 'status' => 'verified']);
         $this->actingAs($director);
-        $this->post(route('intake-rounds.finalize', $round), ['selected' => [$case->id]])->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('beneficiaries', 0);
-        $this->post(route('applications.enrollment.store', $case), ['beneficiary_id' => 'PPI-005', 'full_name' => 'Fictional Child', 'registered_at' => now()->toDateString()])->assertSessionHasNoErrors();
-        $this->assertSame('enrolled', $case->fresh()->status);
+        $registry = route('beneficiaries.index', ['intake_round' => $round]);
+        $this->post(route('intake-rounds.finalize', $round), ['selected' => [$case->id]])->assertRedirect($registry)->assertSessionHasNoErrors();
+        $case->refresh();
+        $this->assertSame('enrolled', $case->status);
+        $this->assertDatabaseHas('beneficiaries', ['id' => $case->beneficiary_id, 'caseworker_id' => $worker->id]);
+        $this->get($registry)->assertOk()->assertSee(route('beneficiaries.show', $case->beneficiary_id));
         $this->assertDatabaseCount('beneficiaries', 1);
 
     }
 
-    public function test_final_list_requires_consent_allocation_and_verified_average_before_explicit_enrollment(): void
+    public function test_final_list_requires_consent_allocation_and_verified_average_before_enrollment(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
         $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'June intake', 'allocation' => 2])->assertRedirect();
@@ -98,13 +100,14 @@ class PpiStaffWorkflowTest extends TestCase
         $this->post($finalize, ['selected' => [$cases[0]->id, $cases[2]->id]])->assertSessionHasErrors('selected');
         $this->post($finalize, ['selected' => [$cases[0]->id, $cases[1]->id]])->assertSessionHasNoErrors();
         $this->get(route('intake-rounds.index'))->assertOk()->assertSee('28.00');
-        $this->assertSame('approved', $cases[0]->fresh()->status);
+        $this->assertSame('enrolled', $cases[0]->fresh()->status);
         $this->assertSame('closed', $cases[2]->fresh()->status);
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[0]->id, 'retention_classification' => 'approved', 'retention_due_at' => null]);
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[2]->id, 'retention_classification' => 'declined']);
         $this->assertNotNull($cases[2]->fresh()->retention_due_at);
-        $this->assertDatabaseCount('beneficiaries', 0);
+        $this->assertDatabaseCount('beneficiaries', 2);
         $this->post($finalize, ['selected' => [$cases[1]->id]])->assertConflict();
+        $this->assertDatabaseCount('beneficiaries', 2);
     }
 
     public function test_retention_requires_assigned_review_and_separate_director_authorization(): void
