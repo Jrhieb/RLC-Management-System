@@ -107,6 +107,7 @@
 
 .ppi-row-actions .ppi-row-menu {
     transform-origin: top right;
+    overflow: visible !important;
 }
 
 .ppi-row-actions [data-flux-menu]:popover-open {

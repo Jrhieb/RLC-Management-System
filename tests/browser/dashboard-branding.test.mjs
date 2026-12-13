@@ -22,6 +22,7 @@ test("PPI row options open above the table and respect reduced motion", { skip: 
             await ui.evaluate("document.querySelector('.ppi-row-menu:popover-open ui-submenu button').focus()");
             await ui.key("Enter");
             await ui.until("!!document.querySelector('.ppi-row-menu:popover-open ui-submenu ui-menu:popover-open')");
+            assert.equal(await ui.evaluate("getComputedStyle(document.querySelector('.ppi-row-menu:popover-open')).overflow"), "visible");
             assert.match(await ui.evaluate("document.querySelector('ui-submenu ui-menu:popover-open').textContent"), /Fixture Caseworker/);
             await ui.key("Escape");
             if (await ui.evaluate("!!document.querySelector('.ppi-row-menu:popover-open')")) await ui.key("Escape");
