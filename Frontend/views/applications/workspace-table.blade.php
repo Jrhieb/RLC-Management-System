@@ -63,8 +63,10 @@
                             $status = $case?->status ?? $application->status->value;
                             $submitted = $household?->submitted_at ?? $application->created_at;
                             $detailUrl = $isPpi ? route('ppi-applications.show', $application) : route('applications.show', $application);
+                            $canAssign = $isPpi && $caseworkers->isNotEmpty() && $application->canAssignCaseworker();
+                            $assignedName = $case?->assignedCaseworker?->name ?? 'Unassigned';
                         @endphp
-                        <tr class="border-t border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800">
+                        <tr class="border-t border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800" @if ($isPpi) x-data @endif>
                             @if ($assignedSheet)
                                 <td><flux:link :href="$detailUrl">{{ $household ? trim($household->child_first_name.' '.$household->child_last_name) : $application->guardian_name }}</flux:link></td>
                                 <td class="break-all">{{ $reference }}</td>
@@ -93,25 +95,54 @@
                                 @endif
                             </td>
                             <td class="tabular-nums">{{ $household?->ppi_score ?? 'Unavailable' }}</td>
-                            <td>@include('applications.workspace-status', ['status' => $status])</td>
+                            <td class="whitespace-nowrap">@include('applications.workspace-status', ['status' => $status])</td>
                             <td>
-                                @if ($isPpi && ($caseworkers ?? collect())->isNotEmpty() && $application->canAssignCaseworker())
-                                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" class="min-w-44" x-data x-on:change="if ($event.target.value) $el.requestSubmit()">
+                                @if ($isPpi)
+                                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" x-ref="assignment" x-on:change="if ($event.target.value) $el.requestSubmit()">
                                         @csrf
                                         <input type="hidden" name="from_list" value="1">
-                                        <flux:select name="caseworker_id" size="sm" :aria-label="'Assign caseworker for '.$reference" required>
-                                            <flux:select.option value="" disabled>{{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}</flux:select.option>
-                                            @foreach ($caseworkers as $caseworker)
-                                                <flux:select.option :value="$caseworker->id" :selected="$case?->assigned_caseworker_id === $caseworker->id">{{ $caseworker->name }}</flux:select.option>
-                                            @endforeach
-                                        </flux:select>
-                                        <noscript><flux:button type="submit" size="sm">Assign</flux:button></noscript>
+                                        <div class="ppi-caseworker-select">
+                                            <select name="caseworker_id" aria-label="Assign caseworker for {{ $reference }}" required @disabled(! $canAssign)>
+                                                <option value="" disabled @selected(! $canAssign || ! $caseworkers->contains('id', $case?->assigned_caseworker_id))>{{ $assignedName }}</option>
+                                                @if ($canAssign)
+                                                    @foreach ($caseworkers as $caseworker)
+                                                        <option value="{{ $caseworker->id }}" @selected($case?->assigned_caseworker_id === $caseworker->id)>{{ $caseworker->name }}</option>
+                                                    @endforeach
+                                                @endif
+                                            </select>
+                                            <flux:icon.chevron-down variant="mini" class="size-4" aria-hidden="true" />
+                                        </div>
+                                        @if ($canAssign)
+                                            <noscript><flux:button type="submit" size="sm">Assign</flux:button></noscript>
+                                        @endif
                                     </form>
                                 @else
-                                    {{ $case?->assignedCaseworker?->name ?? 'Unassigned' }}
+                                    {{ $assignedName }}
                                 @endif
                             </td>
-                            <td><flux:button size="sm" :href="$detailUrl" :aria-label="'View application '.$reference">View</flux:button></td>
+                            <td>
+                                @if ($isPpi)
+                                    <flux:dropdown align="end" class="ppi-row-actions">
+                                        <button type="button" class="ppi-row-trigger" aria-label="Options for {{ $reference }}">
+                                            <flux:icon.ellipsis-horizontal variant="mini" class="size-5" />
+                                        </button>
+                                        <flux:menu class="ppi-row-menu" :aria-label="'Options for '.$reference">
+                                            <flux:menu.item :href="$detailUrl">View application</flux:menu.item>
+                                            @if ($canAssign)
+                                                <flux:menu.submenu heading="Move to">
+                                                    @foreach ($caseworkers as $caseworker)
+                                                        <flux:menu.item type="button" :data-caseworker="$caseworker->id" x-on:click="$refs.assignment.elements.caseworker_id.value = $el.dataset.caseworker; $refs.assignment.requestSubmit()">
+                                                            {{ $caseworker->name }}
+                                                        </flux:menu.item>
+                                                    @endforeach
+                                                </flux:menu.submenu>
+                                            @endif
+                                        </flux:menu>
+                                    </flux:dropdown>
+                                @else
+                                    <flux:button size="sm" :href="$detailUrl" :aria-label="'View application '.$reference">View</flux:button>
+                                @endif
+                            </td>
                             @endif
                         </tr>
                     @endforeach

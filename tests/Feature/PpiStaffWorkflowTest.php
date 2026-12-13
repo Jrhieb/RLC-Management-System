@@ -32,7 +32,11 @@ class PpiStaffWorkflowTest extends TestCase
         $this->get($detail)->assertOk()->assertSee('Assign to caseworker')->assertSee($worker->name);
         $this->actingAs($worker)->post($assign, ['caseworker_id' => $worker->id])->assertForbidden();
         $filteredList = route('ppi-applications.index', ['queue' => 'shortlist', 'q' => $ppi->reference]);
-        $this->actingAs($director)->get($filteredList)->assertOk()->assertSee('Assign caseworker for '.$ppi->reference);
+        $this->actingAs($director)->get($filteredList)->assertOk()
+            ->assertSee('Assign caseworker for '.$ppi->reference)
+            ->assertSee('Options for '.$ppi->reference)
+            ->assertSee('View application')
+            ->assertSee('Move to');
         $this->from($filteredList)->post($assign, ['caseworker_id' => $worker->id, 'from_list' => '1'])
             ->assertRedirect($filteredList)->assertSessionHas('status', 'Caseworker assigned.');
         $this->get($filteredList)->assertOk()->assertSee($worker->name);
@@ -121,6 +125,13 @@ class PpiStaffWorkflowTest extends TestCase
         $this->get(route('intake-rounds.index'))->assertOk()->assertSee('28.00');
         $this->assertSame('enrolled', $cases[0]->fresh()->status);
         $this->assertSame('closed', $cases[2]->fresh()->status);
+        $closed = $cases[2]->ppiApplication;
+        $this->get(route('ppi-applications.index', ['q' => $closed->reference]))->assertOk()
+            ->assertSee('Assign caseworker for '.$closed->reference)
+            ->assertSee('Options for '.$closed->reference)
+            ->assertDontSee('Move to');
+        $this->post(route('ppi-applications.assign', $closed), ['caseworker_id' => User::factory()->create()->id])
+            ->assertConflict();
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[0]->id, 'retention_classification' => 'approved', 'retention_due_at' => null]);
         $this->assertDatabaseHas('beneficiary_applications', ['id' => $cases[2]->id, 'retention_classification' => 'declined']);
         $this->assertNotNull($cases[2]->fresh()->retention_due_at);
