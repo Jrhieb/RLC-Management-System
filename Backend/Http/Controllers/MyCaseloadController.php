@@ -37,6 +37,10 @@ class MyCaseloadController extends Controller
         $status = in_array($status, ['active', 'inactive'], true) ? $status : '';
         $gridView = $request->query('view') === 'grid' ? 'grid' : '';
         $registryFilters = array_filter(['view' => $gridView, 'search' => $search, 'status' => $status], fn ($value) => $value !== '');
+        $fromRegistry = $request->query('from') === 'registry';
+        if ($fromRegistry) {
+            $registryFilters['from'] = 'registry';
+        }
 
         // The owner always comes from authentication. Ignore caseworker, user,
         // caseworker_id, tab and archived parameters, including array values.
@@ -47,7 +51,9 @@ class MyCaseloadController extends Controller
 
         $view = view('beneficiaries.index', [
             'isMyCaseload' => true, 'beneficiaries' => $beneficiaries, 'search' => $search, 'status' => $status,
-            'registryFilters' => $registryFilters, 'caseworkerFilter' => '', 'caseloadName' => null,
+            'registryFilters' => $registryFilters, 'caseworkerFilter' => '', 'caseloadName' => $request->user()->name,
+            'caseloadBackUrl' => $fromRegistry ? route('beneficiaries.index', ['tab' => 'caseloads']) : route('my-caseload.folders'),
+            'caseloadBackLabel' => $fromRegistry ? 'Back to Caseloads' : 'Back to My Caseload',
             'caseworkers' => collect(), 'registryCaseworkers' => collect(), 'tab' => 'beneficiaries', 'unassignedCount' => 0,
         ]);
 

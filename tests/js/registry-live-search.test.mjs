@@ -152,26 +152,28 @@ test("URL building preserves leading zeros and caseworker/status, and resets pag
     });
 });
 
-test("My Caseload uses its own route and preserves zero-prefixed search/status with no caseworker selector", () => {
-    const values = { search: { value: "" }, status: { value: "" } };
+test("My Caseload keeps its folder origin and personal search filters", () => {
+    const values = { search: { value: "" }, status: { value: "" }, from: { value: "" } };
     const form = {
         action: "https://rlc.test/my-caseload",
         elements: { namedItem: (name) => values[name] },
     };
     registryRestoreFilters(
         form,
-        new URL("https://rlc.test/my-caseload?search=000007&status=inactive&page=2&caseworker=9"),
+        new URL("https://rlc.test/my-caseload?search=000007&status=inactive&page=2&caseworker=9&from=registry"),
     );
-    assert.deepEqual(values, { search: { value: "000007" }, status: { value: "inactive" } });
+    assert.deepEqual(values, { search: { value: "000007" }, status: { value: "inactive" }, from: { value: "registry" } });
     const url = new URL(registrySearchUrl(form));
     assert.equal(url.pathname, "/my-caseload");
     assert.deepEqual(Object.fromEntries(url.searchParams), {
         search: "000007",
         status: "inactive",
+        from: "registry",
     });
     registryRestoreFilters(form, new URL("https://rlc.test/my-caseload"));
     assert.equal(values.search.value, "");
     assert.equal(values.status.value, "");
+    assert.equal(values.from.value, "");
 });
 
 test("a new edit cancels a request before its replacement debounce and rejects late HTML", async () => {

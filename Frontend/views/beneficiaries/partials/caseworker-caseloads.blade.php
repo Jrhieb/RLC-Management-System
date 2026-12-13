@@ -9,8 +9,13 @@
     @endif
     <ul class="rlcr-caseload-grid" aria-label="Caseworker caseloads">
         @foreach ($registryCaseworkers as $account)
+            @php
+                $caseloadUrl = auth()->user()->can('viewMyCaseload', \App\Models\Beneficiary::class)
+                    ? route('my-caseload.index', ['from' => 'registry'])
+                    : route('beneficiaries.index', ['caseworker' => $account->id]);
+            @endphp
             <li class="rlcr-caseload-with-menu">
-                <a href="{{ route('beneficiaries.index', ['caseworker' => $account->id]) }}" class="rlcr-caseload-card" data-caseload="{{ $account->id }}"
+                <a href="{{ $caseloadUrl }}" class="rlcr-caseload-card" data-caseload="{{ $account->id }}"
                    @if ($caseworkerFilter === (string) $account->id) aria-current="page" @endif>
                     @include('beneficiaries.partials.folder-art', ['folderId' => $account->id])
                     <div class="rlcr-caseload-person">
@@ -22,7 +27,7 @@
                 </a>
                 <div class="rlcr-caseload-menu">
                     <x-registry-menu :label="'Actions for '.$account->name.' caseload'" :id="'rlcr-caseload-actions-'.$account->id" horizontal>
-                        <a href="{{ route('beneficiaries.index', ['caseworker' => $account->id]) }}"><x-rlcp-icon name="arrow" /> Open caseload</a>
+                        <a href="{{ $caseloadUrl }}"><x-rlcp-icon name="arrow" /> Open caseload</a>
                         @can('create', \App\Models\Beneficiary::class)
                             <a href="{{ route('beneficiaries.create', ['caseworker' => $account->id]) }}"><flux:icon.plus variant="micro" /> Add beneficiary</a>
                         @endcan

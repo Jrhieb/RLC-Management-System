@@ -63,7 +63,7 @@ export class RegistryLiveSearch {
 
 export function registrySearchUrl(form) {
     const url = new URL(form.action);
-    for (const name of ["search", "caseworker", "status", "view"]) {
+    for (const name of ["search", "caseworker", "status", "view", "from"]) {
         const value = form.elements.namedItem(name)?.value.trim();
         if (value) url.searchParams.set(name, value);
         else url.searchParams.delete(name);
@@ -73,7 +73,7 @@ export function registrySearchUrl(form) {
 }
 
 export function registryRestoreFilters(form, url) {
-    for (const name of ["search", "caseworker", "status", "view"]) {
+    for (const name of ["search", "caseworker", "status", "view", "from"]) {
         const filter = form.elements.namedItem(name);
         if (filter) filter.value = new URL(url).searchParams.get(name) || "";
     }

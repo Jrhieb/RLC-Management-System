@@ -104,6 +104,35 @@ class CaseworkerCaseloadTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'project_director']))->get($folders)->assertForbidden();
     }
 
+    public function test_registry_folders_open_the_role_appropriate_caseload(): void
+    {
+        $first = User::factory()->create(['name' => 'First Caseworker']);
+        $second = User::factory()->create(['name' => 'Second Caseworker']);
+        $this->record(['full_name' => 'First assigned record', 'caseworker_id' => $first->id]);
+        $this->record(['full_name' => 'Second assigned record', 'caseworker_id' => $second->id]);
+        $folders = route('beneficiaries.index', ['tab' => 'caseloads']);
+        $personalList = route('my-caseload.index', ['from' => 'registry']);
+
+        foreach ([[$first, $second, 'First', 'Second'], [$second, $first, 'Second', 'First']] as [$worker, $other, $ownLabel, $otherLabel]) {
+            $html = $this->actingAs($worker)->get($folders)->assertOk()->getContent();
+            $xpath = $this->xpath($html);
+            $card = $xpath->query('//a[@data-caseload="'.$worker->id.'"]')->item(0);
+            $this->assertSame($personalList, $card->getAttribute('href'));
+            $this->assertSame($personalList, $xpath->query('.//a[normalize-space(.)="Open caseload"]', $card->parentNode)->item(0)->getAttribute('href'));
+            $this->assertSame(0, $xpath->query('//a[@data-caseload="'.$other->id.'"]')->length);
+
+            $this->get(route('my-caseload.index', ['from' => 'registry', 'caseworker' => $other->id, 'view' => 'grid', 'search' => 'assigned']))
+                ->assertOk()->assertSee('Selected caseload')->assertViewHas('caseloadName', $worker->name)
+                ->assertSee($ownLabel.' assigned record')->assertDontSee($otherLabel.' assigned record')
+                ->assertSee('Back to Caseloads')->assertSee('name="from" type="hidden" value="registry"', false);
+        }
+
+        $director = User::factory()->create(['role' => 'project_director']);
+        $html = $this->actingAs($director)->get($folders)->assertOk()->getContent();
+        $card = $this->xpath($html)->query('//a[@data-caseload="'.$first->id.'"]')->item(0);
+        $this->assertSame(route('beneficiaries.index', ['caseworker' => $first->id]), $card->getAttribute('href'));
+    }
+
     public function test_dashboard_counts_all_assigned_statuses_and_previews_only_the_first_five_in_alphabetical_order(): void
     {
         $caseworker = User::factory()->create();
@@ -401,7 +430,8 @@ class CaseworkerCaseloadTest extends TestCase
         }
         $this->activity();
         $dashboard = $this->actingAs($caseworker)->get(route('dashboard'))->assertOk();
-        $list = $this->get(route('my-caseload.index'))->assertOk();
+        $list = $this->get(route('my-caseload.index', ['from' => 'registry']))->assertOk()
+            ->assertSee('Selected caseload')->assertSee('Back to Caseloads');
         $xpath = $this->xpath($dashboard->getContent());
         $this->assertCount(1, $xpath->query('//*[@data-caseload-count="active"]'));
         $this->assertCount(1, $xpath->query('//*[@data-caseload-dashboard]'));

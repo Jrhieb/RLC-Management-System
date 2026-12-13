@@ -4,7 +4,7 @@
     $registryRoute = $isMyCaseload ? 'my-caseload.index' : 'beneficiaries.index';
     $registryReturn = request()->getRequestUri();
     $gridView = ($registryFilters['view'] ?? '') === 'grid';
-    $clearFilters = array_intersect_key($registryFilters, array_flip(['caseworker', 'view']));
+    $clearFilters = array_intersect_key($registryFilters, array_flip(['caseworker', 'view', 'from']));
 @endphp
 <x-layouts::app :title="$isMyCaseload ? 'My Caseload' : 'Beneficiary Registry'">
     @php
@@ -131,7 +131,6 @@
                 <h1>{{ $isMyCaseload ? 'My Caseload' : 'Beneficiary Registry' }}</h1>
                 <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding archived profiles.' : 'Manage beneficiary profiles and records.' }}</p>
                 @if ($isMyCaseload)
-                    <flux:link :href="route('my-caseload.folders')" class="mt-4 block w-fit">Back to My Caseload</flux:link>
                     <a href="{{ route('applications.assigned') }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                         <flux:icon.folder class="size-5" aria-hidden="true" />
                         Assigned Applications
@@ -186,13 +185,16 @@
                             <p>Selected caseload</p>
                             <h3>{{ $caseloadName }}</h3>
                         </div>
-                        <a href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" class="rlcr-button rlcr-button-secondary">Back to Caseloads</a>
+                        <a href="{{ $caseloadBackUrl ?? route('beneficiaries.index', ['tab' => 'caseloads']) }}" class="rlcr-button rlcr-button-secondary">{{ $caseloadBackLabel ?? 'Back to Caseloads' }}</a>
                     </div>
                 @endif
                 </div>
                 @endfragment
                 <div class="rlcr-filter-row">
                     <form method="GET" action="{{ route($registryRoute) }}" class="rlcr-search-form">
+                        @if (isset($registryFilters['from']))
+                            <input name="from" type="hidden" value="{{ $registryFilters['from'] }}">
+                        @endif
                         @if (isset($registryFilters['intake_round']))
                             <input name="intake_round" type="hidden" value="{{ $registryFilters['intake_round'] }}">
                         @endif
@@ -412,7 +414,7 @@
                             <a data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}" class="rlcr-button rlcr-button-secondary">Clear filters</a>
                         @elseif ($isMyCaseload)
                             <p>A Director can assign beneficiaries to your caseload.</p>
-                        @elseif ($caseloadName !== null)
+                        @elseif (! $isMyCaseload && $caseloadName !== null)
                             <p>{{ $caseworkerFilter === 'unassigned' ? 'There are no unassigned beneficiaries.' : 'No non-archived beneficiaries are assigned to '.$caseloadName.'.' }}</p>
                             <a href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" class="rlcr-button rlcr-button-secondary">Back to Caseloads</a>
                         @else
