@@ -4,27 +4,46 @@
     $assignedSheet = request()->routeIs('applications.assigned');
     $filterUrl = route(request()->route()->getName());
     $queueParams = request()->only(['queue', 'screening']);
+    $groupByStage = ! request()->filled('queue') || request('queue') === 'all';
+    $stages = \App\Services\ApplicationWorkspace::STAGES;
 @endphp
 <form method="get" action="{{ $filterUrl }}" class="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 dark:border-zinc-700 dark:bg-zinc-900">
     @foreach ($queueParams as $key => $value)
         @if (is_string($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
     @endforeach
     <flux:input type="search" name="q" label="Search applications" placeholder="Reference or name" :value="$filters['q'] ?? ''" maxlength="120" />
-    <flux:select name="status" label="Status" :value="$filters['status'] ?? ''">
-        <flux:select.option value="">All statuses</flux:select.option>
-        @foreach (\App\Services\ApplicationWorkspace::STATUSES as $status)
-            <flux:select.option :value="$status">{{ \App\Services\ApplicationWorkspace::label($status) }}</flux:select.option>
+    <flux:select name="stage" label="Stage" :value="$filters['stage'] ?? ''">
+        <flux:select.option value="">All stages</flux:select.option>
+        @foreach ($stages as $stageIndex => $stageLabel)
+            <flux:select.option :value="$stageIndex" :selected="isset($filters['stage']) && (int) $filters['stage'] === $stageIndex">{{ $stageLabel }}</flux:select.option>
         @endforeach
     </flux:select>
-    <flux:input name="barangay" label="Barangay" :value="$filters['barangay'] ?? ''" maxlength="255" />
-    <flux:input type="date" name="from" label="Submitted from" :value="$filters['from'] ?? ''" />
-    <flux:input type="date" name="to" label="Submitted through" :value="$filters['to'] ?? ''" />
-    <flux:select name="score" label="PPI score" :value="$filters['score'] ?? ''">
-        <flux:select.option value="">All scores</flux:select.option>
-        <flux:select.option value="at-most-28">28 or lower</flux:select.option>
-        <flux:select.option value="over-28">Above 28</flux:select.option>
-        <flux:select.option value="unavailable">Unavailable</flux:select.option>
+    <flux:select name="round" label="Intake round" :value="$filters['round'] ?? ''">
+        <flux:select.option value="">All rounds</flux:select.option>
+        @foreach ($roundOptions as $roundId => $roundName)
+            <flux:select.option :value="$roundId" :selected="isset($filters['round']) && (int) $filters['round'] === (int) $roundId">{{ $roundName }}</flux:select.option>
+        @endforeach
     </flux:select>
+    <details class="space-y-3 sm:col-span-2 xl:col-span-3" @if (array_intersect_key(array_filter($filters), array_flip(['status', 'barangay', 'from', 'to', 'score']))) open @endif>
+        <summary class="cursor-pointer text-sm font-medium">More filters</summary>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <flux:select name="status" label="Status" :value="$filters['status'] ?? ''">
+                <flux:select.option value="">All statuses</flux:select.option>
+                @foreach (\App\Services\ApplicationWorkspace::STATUSES as $status)
+                    <flux:select.option :value="$status">{{ \App\Services\ApplicationWorkspace::label($status) }}</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:input name="barangay" label="Barangay" :value="$filters['barangay'] ?? ''" maxlength="255" />
+            <flux:input type="date" name="from" label="Submitted from" :value="$filters['from'] ?? ''" />
+            <flux:input type="date" name="to" label="Submitted through" :value="$filters['to'] ?? ''" />
+            <flux:select name="score" label="PPI score" :value="$filters['score'] ?? ''">
+                <flux:select.option value="">All scores</flux:select.option>
+                <flux:select.option value="at-most-28">28 or lower</flux:select.option>
+                <flux:select.option value="over-28">Above 28</flux:select.option>
+                <flux:select.option value="unavailable">Unavailable</flux:select.option>
+            </flux:select>
+        </div>
+    </details>
     @if ($errors->any())
         <p role="alert" class="text-sm text-red-700 sm:col-span-full dark:text-red-200">{{ $errors->first() }}</p>
     @endif
@@ -52,10 +71,17 @@
                         <th scope="col">Submitted</th><th scope="col">PPI score</th><th scope="col">Status</th>
                         <th scope="col">Caseworker</th><th scope="col">Actions</th>
                         @endif
+                        <th scope="col">Intake round</th><th scope="col">Next action</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach ($applications as $application)
+                @foreach ($groupByStage ? $applications->getCollection()->groupBy('workspace_stage') : [$applications->getCollection()] as $stageIndex => $tasks)
+                    <tbody>
+                    @if ($groupByStage)
+                        <tr class="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800">
+                            <th scope="rowgroup" colspan="{{ ($assignedSheet ? 6 : 10) + (int) $selectable }}" class="text-start font-semibold">{{ $stages[$stageIndex] }}</th>
+                        </tr>
+                    @endif
+                    @foreach ($tasks as $application)
                         @php
                             $household = $isPpi ? $application : $application->ppiApplication;
                             $case = $isPpi ? $application->beneficiaryApplication : $application;
@@ -65,6 +91,25 @@
                             $detailUrl = $isPpi ? route('ppi-applications.show', $application) : route('applications.show', $application);
                             $canAssign = $isPpi && $caseworkers->isNotEmpty() && $application->canAssignCaseworker();
                             $assignedName = $case?->assignedCaseworker?->name ?? 'Unassigned';
+                            $roundId = $case?->ppi_intake_round_id;
+                            $roundUrl = $roundId && ! $assignedSheet ? route('intake-rounds.index', ['round' => $roundId]).'#round-'.$roundId : null;
+                            $taskUrl = $case ? route('applications.show', $case) : $detailUrl;
+                            $nextAction = match (true) {
+                                (int) $application->workspace_stage === 4 => 'View outcome',
+                                (int) $application->workspace_stage === 0 => match (true) {
+                                    $assignedSheet => 'Awaiting shortlist',
+                                    $household !== null => 'Review for shortlist',
+                                    default => 'Review application',
+                                },
+                                $status === 'approved' => $assignedSheet ? 'Awaiting enrollment' : 'Enroll beneficiary',
+                                $status === 'orientation' => $assignedSheet ? 'Awaiting director decision' : ($case->orientation_consent === 'consented' ? 'Review final selection' : 'Record orientation consent'),
+                                $status === 'waitlisted' => 'View waitlist decision',
+                                $status === 'for_decision' => $assignedSheet ? 'Awaiting director review' : 'Review assessment',
+                                $case?->assigned_caseworker_id === null => 'Assign caseworker',
+                                $assignedSheet && $status === 'needs_information' => 'Follow up',
+                                $assignedSheet => 'Complete assessment',
+                                default => 'Awaiting assessment',
+                            };
                         @endphp
                         <tr class="border-t border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800" @if ($isPpi) x-data @endif>
                             @if ($assignedSheet)
@@ -144,9 +189,20 @@
                                 @endif
                             </td>
                             @endif
+                            <td class="whitespace-nowrap">
+                                @if ($roundUrl)
+                                    <flux:link :href="$roundUrl">{{ $roundOptions->get($roundId) ?? 'Intake round' }}</flux:link>
+                                @elseif ($roundId)
+                                    {{ $roundOptions->get($roundId) ?? 'Intake round' }}
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="whitespace-nowrap"><flux:link :href="$taskUrl.'#next-application-action'">{{ $nextAction }}</flux:link></td>
                         </tr>
                     @endforeach
-                </tbody>
+                    </tbody>
+                @endforeach
             </table>
         </div>
         <div class="border-t border-zinc-200 p-4 dark:border-zinc-700">{{ $applications->links() }}</div>

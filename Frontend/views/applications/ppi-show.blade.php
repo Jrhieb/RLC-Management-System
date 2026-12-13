@@ -11,11 +11,17 @@
             'recordScore' => $application->ppi_score,
             'recordCaseworker' => $application->beneficiaryApplication?->assignedCaseworker?->name,
         ])
+        @include('applications.next-application-action', [
+            'case' => $application->beneficiaryApplication,
+            'household' => $application,
+            'fromScreening' => true,
+            'canViewBeneficiary' => false,
+        ])
         @if (session('status'))
             <p role="status">{{ session('status') }}</p>
         @endif
         @if ($canAssign)
-            <section class="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="ppi-assignment-title">
+            <section id="ppi-assignment" class="scroll-mt-20 space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="ppi-assignment-title">
                 <h2 id="ppi-assignment-title" class="text-lg font-semibold">Assign to caseworker</h2>
                 @if ($caseworkers->isEmpty())
                     <p>No eligible caseworkers are available.</p>

@@ -1,5 +1,5 @@
 @if ($ppi->requiresGuardianVerification())
-    <section class="space-y-3 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
+    <section id="application-guardian-verification" class="scroll-mt-20 space-y-3 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
         <h2 class="text-lg font-semibold">Guardian verification</h2>
         <p>Consent {{ $ppi->guardian_consented_at ? 'recorded' : 'missing' }}</p>
         <p>Status: {{ ucfirst(str_replace('_', ' ', $ppi->guardianVerificationStatus())) }}</p>

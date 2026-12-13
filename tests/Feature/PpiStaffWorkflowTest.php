@@ -115,14 +115,23 @@ class PpiStaffWorkflowTest extends TestCase
             $this->post(route('applications.ppi-decision', $case), ['decision' => 'orientation'])->assertSessionHasNoErrors();
         }
         $finalize = route('intake-rounds.finalize', $round);
+        $roundUrl = route('intake-rounds.index', ['round' => $round]);
+        $this->get($roundUrl)->assertOk()
+            ->assertSee('id="round-'.$round.'"', false)
+            ->assertSee('Orientation consent pending.');
         $this->post($finalize, ['selected' => [$cases[1]->id]])->assertSessionHasErrors('selected');
         foreach ($cases->take(3) as $case) {
             $this->post(route('applications.orientation-consent', $case), ['consent' => 'consented'])->assertSessionHasNoErrors();
         }
+        $this->get($roundUrl)->assertOk()
+            ->assertSee('Include in final list')
+            ->assertSee('Will be enrolled')
+            ->assertSee('Will be closed');
         $this->post($finalize, ['selected' => $cases->take(3)->pluck('id')->all()])->assertSessionHasErrors('selected');
         $this->post($finalize, ['selected' => [$cases[0]->id, $cases[2]->id]])->assertSessionHasErrors('selected');
         $this->post($finalize, ['selected' => [$cases[0]->id, $cases[1]->id]])->assertSessionHasNoErrors();
-        $this->get(route('intake-rounds.index'))->assertOk()->assertSee('28.00');
+        $this->post(route('intake-rounds.store'), ['name' => 'July intake', 'allocation' => 1])->assertRedirect();
+        $this->get($roundUrl)->assertOk()->assertSee('28.00')->assertDontSee('July intake');
         $this->assertSame('enrolled', $cases[0]->fresh()->status);
         $this->assertSame('closed', $cases[2]->fresh()->status);
         $closed = $cases[2]->ppiApplication;

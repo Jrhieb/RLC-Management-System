@@ -7,6 +7,7 @@ use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 use App\Services\PpiScorecardResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Tests\Support\PpiTestScorecard;
@@ -18,6 +19,30 @@ class PpiApplicationAccessTest extends TestCase
     // Director review ang access boundary, habang ang tracked statuses ang basehan kung kailan puwedeng mag-handoff.
 
     use RefreshDatabase;
+
+    public function test_task_filters_preserve_application_scope_and_round_links(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create();
+        $other = User::factory()->create();
+        $first = PpiHouseholdApplication::factory()->create(['ppi_score' => 18]);
+        $second = PpiHouseholdApplication::factory()->create(['ppi_score' => 20]);
+        $this->actingAs($director)->post(route('intake-rounds.store'), ['name' => 'Task list intake', 'allocation' => 2])->assertSessionHasNoErrors();
+        $round = DB::table('ppi_intake_rounds')->value('id');
+        $this->post(route('intake-rounds.shortlist'), ['round_id' => $round, 'selected' => [$first->id, $second->id]])->assertSessionHasNoErrors();
+        $this->post(route('ppi-applications.assign', $first), ['caseworker_id' => $worker->id])->assertRedirect();
+        $this->post(route('ppi-applications.assign', $second), ['caseworker_id' => $other->id])->assertRedirect();
+
+        $this->get(route('ppi-applications.index', ['stage' => '1', 'round' => $round]))->assertOk()
+            ->assertSee('Assignment & assessment')->assertSee('Awaiting assessment')
+            ->assertSee($first->reference)->assertSee($second->reference)
+            ->assertSee(route('intake-rounds.index', ['round' => $round]).'#round-'.$round);
+        $this->get(route('ppi-applications.index', ['stage' => '0', 'round' => $round]))->assertOk()
+            ->assertDontSee($first->reference)->assertDontSee($second->reference);
+        $this->actingAs($worker)->get(route('applications.assigned', ['stage' => '1', 'round' => $round]))->assertOk()
+            ->assertSee($first->reference)->assertDontSee($second->reference)->assertSee('Complete assessment')
+            ->assertDontSee(route('intake-rounds.index', ['round' => $round]).'#round-'.$round);
+    }
 
     public function test_staging_hostname_fallback_keeps_ppi_intake_staff_only(): void
     {

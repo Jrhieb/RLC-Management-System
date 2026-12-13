@@ -8,7 +8,7 @@
             <a class="underline" href="{{ route('ppi-applications.index', ['screening' => 'not-passed']) }}" @if ($screenedOut) aria-current="page" @endif>Did not pass screening</a>
             <a class="underline" href="{{ route('applications.index') }}">Existing applications</a>
         </nav>
-        @unless ($screenedOut)<p>Applications are ordered from lowest to highest PPI score.</p>@endunless
+        @unless ($screenedOut)<p class="text-sm text-zinc-600 dark:text-zinc-300">Within each stage, applications start with the lowest PPI score.</p>@endunless
         @if (request('queue') === 'shortlist')
             @if ($errors->any())<div role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
             <form id="initial-shortlist" method="post" action="{{ route('intake-rounds.shortlist') }}" class="space-y-2 rounded-xl border p-4">@csrf

@@ -23,14 +23,17 @@ use Illuminate\Validation\ValidationException;
  */
 class PpiSelectionController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
-        $rounds = DB::table('ppi_intake_rounds')->latest('id')->paginate(10);
+        $roundId = $request->validate(['round' => ['sometimes', 'required', 'integer', 'min:1']])['round'] ?? null;
+        $rounds = DB::table('ppi_intake_rounds')
+            ->when($roundId !== null, fn ($query) => $query->where('id', $roundId))
+            ->latest('id')->paginate(10)->withQueryString();
         $cases = BeneficiaryApplication::query()->with('ppiApplication')->whereIn('ppi_intake_round_id', $rounds->pluck('id'))
             ->orderBy('verified_ppi_score')->orderBy('id')->get()->groupBy('ppi_intake_round_id');
 
-        return response()->view('applications.rounds', compact('rounds', 'cases'))->header('Cache-Control', 'private, no-store');
+        return response()->view('applications.rounds', compact('rounds', 'cases', 'roundId'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request): RedirectResponse

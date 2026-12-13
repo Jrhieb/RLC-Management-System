@@ -16,6 +16,11 @@
             'recordScore' => $application->ppiApplication?->ppi_score,
             'recordCaseworker' => $application->assignedCaseworker?->name,
         ])
+        @include('applications.next-application-action', [
+            'case' => $application,
+            'household' => $application->ppiApplication,
+            'fromScreening' => false,
+        ])
         @if ($isAssignedCaseworker)
             @include('applications.caseworker-detail')
         @else
@@ -51,7 +56,7 @@
         @elseif ($canViewBeneficiary)
             <flux:link :href="route('beneficiaries.show', $beneficiary)">View enrolled beneficiary</flux:link>
         @endif
-        <section aria-label="Application review controls" class="grid gap-4 sm:grid-cols-2 [&_form]:rounded-xl [&_form]:border [&_form]:border-zinc-200 [&_form]:p-4 dark:[&_form]:border-zinc-700">
+        <section id="application-review-controls" aria-label="Application review controls" class="grid scroll-mt-20 gap-4 sm:grid-cols-2 [&_form]:rounded-xl [&_form]:border [&_form]:border-zinc-200 [&_form]:p-4 dark:[&_form]:border-zinc-700">
         @php
             $isDirector = auth()->user()->isProjectDirector();
             $isAssignedCaseworker = auth()->user()->isEligibleCaseworker() && $application->assigned_caseworker_id === auth()->id();
@@ -151,15 +156,15 @@
             <h2>Information needed</h2><p>{{ $application->information_needed }}</p>
         @endif
         @if (auth()->user()->isProjectDirector() && $application->ppiApplication && $application->status === 'for_decision')
-            <form method="post" action="{{ route('applications.ppi-decision', $application) }}" class="space-y-3 rounded-xl border p-4">@csrf
+            <form id="application-decision" method="post" action="{{ route('applications.ppi-decision', $application) }}" class="scroll-mt-20 space-y-3 rounded-xl border p-4">@csrf
                 <h2 class="text-lg font-semibold">Review assessment</h2>
                 <label class="block">Decision<select name="decision" required><option value="">Choose a decision</option><option value="return">Return for clarification</option><option value="orientation">Select for orientation</option><option value="close">Close application</option></select></label>
-                <a class="underline" href="{{ route('intake-rounds.index') }}">Manage intake rounds</a>
+                <a class="underline" href="{{ $application->ppi_intake_round_id ? route('intake-rounds.index', ['round' => $application->ppi_intake_round_id]).'#round-'.$application->ppi_intake_round_id : route('intake-rounds.index') }}">Manage intake rounds</a>
                 <label class="block">Clarification or closure reason<textarea class="block w-full" name="note" maxlength="3000"></textarea></label>
                 <button type="submit">Save decision</button>
             </form>
         @elseif (auth()->user()->isProjectDirector() && $application->status === 'for_decision')
-            <form method="POST" action="{{ route('applications.decide', $application) }}">@csrf
+            <form id="application-decision" method="POST" action="{{ route('applications.decide', $application) }}" class="scroll-mt-20">@csrf
                 <label for="decision">Director decision</label><select id="decision" name="decision" required><option value="">Choose a decision</option><option value="approved">Approve</option><option value="waitlisted">Waitlist</option><option value="declined">Decline</option></select>
                 <flux:input name="applicant_name" label="Beneficiary full name (required for approval)" :value="old('applicant_name')" maxlength="255" />
                 @if ($application->preferred_contact === 'email')

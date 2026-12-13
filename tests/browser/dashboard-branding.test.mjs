@@ -6,6 +6,24 @@ import { delay, staffBrowser } from "./support/staff-browser.mjs";
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
 
+test("Applications task list exposes stage groups and keyboard-accessible next actions", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const firstAction = "document.querySelector('a[href$=\"#next-application-action\"]')";
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            assert.match(await ui.evaluate("document.querySelector('th[scope=rowgroup]').textContent"), /Screening & shortlist/);
+            assert.equal(await ui.evaluate("document.querySelector('select[name=stage]').options.length"), 6);
+            await ui.evaluate(`${firstAction}.focus()`);
+            assert.equal(await ui.evaluate(`document.activeElement === ${firstAction}`), true);
+            assert.equal(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 test("My Caseload folders fit desktop and mobile and are reachable by keyboard", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     try {
