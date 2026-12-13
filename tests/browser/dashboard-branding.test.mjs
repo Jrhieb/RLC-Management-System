@@ -6,6 +6,29 @@ import { delay, staffBrowser } from "./support/staff-browser.mjs";
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
 
+test("Schedule calendar previews and expands an activity in place", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const date = "document.querySelector('button[aria-controls=calendar-preview-2031-04-28]')";
+    const preview = "document.querySelector('#calendar-preview-2031-04-28')";
+
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate();
+            await ui.evaluate(`${date}.focus()`);
+            await ui.key("Enter");
+            await ui.until(`${date}.getAttribute('aria-pressed') === 'true' && ${preview}.checkVisibility()`);
+            await ui.evaluate(`${preview}.querySelector('summary').focus()`);
+            await ui.key("Enter");
+            await ui.until(`${preview}.querySelector('details').open`);
+            assert.equal(await ui.evaluate(`${preview}.querySelector('p').textContent`), "Calendar test location");
+            assert.equal(await ui.evaluate("location.pathname"), "/dashboard");
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 test("PPI row options open above the table and respect reduced motion", { skip: !binary || !fixtures }, async () => {
     const ui = await staffBrowser(binary, fixtures);
     const trigger = "document.querySelector('tr:has(ui-submenu) .ppi-row-trigger')";

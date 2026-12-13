@@ -60,6 +60,11 @@ class DashboardBrandingTest extends TestCase
             'id' => 9200, 'title' => 'Synthetic activity for layout review', 'activity_date' => '2031-04-23',
             'start_time' => '09:00', 'location' => 'Test location', 'development_area' => 'spiritual', 'attendances_count' => 3,
         ]);
+        $calendarActivity = new ProgramActivity;
+        $calendarActivity->setRawAttributes([
+            'id' => 9201, 'title' => 'Synthetic calendar preview', 'activity_date' => '2031-04-28',
+            'start_time' => '14:00', 'location' => 'Calendar test location', 'description' => 'Calendar test details',
+        ]);
         $data = [
             'activeBeneficiariesCount' => 7, 'activitiesCount' => 4, 'attendanceCount' => 11,
             'pendingApplicationsCount' => 2,
@@ -68,6 +73,8 @@ class DashboardBrandingTest extends TestCase
             'participation' => [['label' => 'Feb 2031', 'count' => 2], ['label' => 'Mar 2031', 'count' => 5], ['label' => 'Apr 2031', 'count' => 8]],
             'dashboardFilters' => ['tab' => 'recent', 'range' => 3, 'area' => null, 'week' => 0],
             'dashboardActivities' => collect([$activity]),
+            'calendarMonth' => $activity->activity_date->copy()->startOfMonth(),
+            'calendarActivities' => collect(['2031-04-23' => collect([$activity]), '2031-04-28' => collect([$calendarActivity])]),
             'areas' => ['spiritual' => 'Spiritual'],
             'assistanceReleasesCount' => 3, 'todaysActivities' => collect([$activity]),
             'isCaseworker' => $role === 'caseworker', 'today' => now('Asia/Manila'), 'weekOffset' => 0,

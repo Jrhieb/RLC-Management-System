@@ -4,7 +4,6 @@
         $queue = $isCaseworker ? route('applications.assigned') : route('ppi-applications.index', ['queue' => 'all']);
         $beneficiaries = route($isCaseworker ? 'my-caseload.index' : 'beneficiaries.index', ['status' => 'active']);
         $reportDates = ['date_from' => $today->copy()->subDays(6)->toDateString(), 'date_to' => $today->toDateString()];
-        $weekStart = $today->copy()->startOfWeek()->addWeeks($weekOffset);
         $monthDates = ['date_from' => $today->copy()->startOfMonth()->toDateString(), 'date_to' => $today->toDateString()];
         $releaseTotal = $assistanceDistribution->sum();
         $cards = [
@@ -231,22 +230,7 @@
         @endif
         </section>
         <aside class="rlc-wire-side" aria-label="Dashboard schedule">
-            <section class="rlc-panel" aria-labelledby="dashboard-calendar">
-                <div class="rlc-panel-heading rlc-wire-calendar-header">
-                    <h2 id="dashboard-calendar">Schedule Calendar</h2>
-                    <div class="rlc-wire-week-controls">
-                        @if ($weekOffset > -520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', array_replace($dashboardFilters, ['week' => $weekOffset - 1])) }}" aria-label="Previous week" wire:navigate><flux:icon.chevron-left class="size-5" /></a>@endif
-                        @if ($weekOffset < 520)<a class="rlc-button rlc-button-small" href="{{ route('dashboard', array_replace($dashboardFilters, ['week' => $weekOffset + 1])) }}" aria-label="Next week" wire:navigate><flux:icon.chevron-right class="size-5" /></a>@endif
-                        <span>{{ $weekStart->format('M Y') }}</span>
-                    </div>
-                </div>
-                <ol class="rlc-wire-week" aria-label="Days of the week">
-                    @foreach (range(0, 6) as $offset)
-                        @php($day = $weekStart->copy()->addDays($offset))
-                        <li><span aria-hidden="true">{{ $day->format('D') }}</span><time datetime="{{ $day->toDateString() }}" aria-label="{{ $day->format('l, F j, Y') }}" @if ($day->isSameDay($today)) aria-current="date" @endif>{{ $day->day }}</time></li>
-                    @endforeach
-                </ol>
-            </section>
+            @include('dashboard.partials.schedule-calendar')
             <section class="rlc-panel" aria-labelledby="dashboard-today">
                     <div class="rlc-heading-title"><div><h2 id="dashboard-today">Today’s Activities</h2><p>{{ $today->format('D, M j') }}</p></div></div>
                     <div class="rlc-list">

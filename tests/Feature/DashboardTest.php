@@ -75,8 +75,43 @@ class DashboardTest extends TestCase
         $this->assertSame(3, $chartQueries);
         $this->get(route('dashboard', ['week' => '1']))->assertOk()
             ->assertViewHas('weekOffset', 1)
+            ->assertSee('January 2027 schedule')
             ->assertSee('datetime="2027-01-04"', false)
-            ->assertDontSee('aria-current="date"', false);
+            ->assertSee('aria-current="date"', false);
+    }
+
+    public function test_schedule_calendar_shows_monthly_activities_and_inline_previews(): void
+    {
+        $this->withoutVite();
+        $this->travelTo(Carbon::parse('2026-12-13 09:00', 'Asia/Manila'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $activities = [
+            ['December follow-up', '2026-12-28', '09:00:00'],
+            ['December workshop', '2026-12-28', '14:00:00'],
+            ['January session', '2027-01-05', '10:00:00'],
+        ];
+        foreach ($activities as [$title, $date, $time]) {
+            ProgramActivity::forceCreate([
+                'title' => $title, 'activity_date' => $date, 'start_time' => $time,
+                'development_area' => 'physical', 'location' => 'Community hall',
+                'description' => 'Bring your program materials.', 'created_by' => $director->id,
+            ]);
+        }
+
+        $this->actingAs($director)->get(route('dashboard', ['tab' => 'pending']))
+            ->assertOk()
+            ->assertViewHas('calendarActivities', fn ($dates) => $dates->keys()->all() === ['2026-12-28'])
+            ->assertSee('datetime="2026-12-31"', false)
+            ->assertSee('Monday, December 28, 2026, 2 activities')
+            ->assertSeeInOrder(['December follow-up', 'December workshop'])
+            ->assertSee('Bring your program materials.')
+            ->assertDontSee('January session');
+
+        $this->get(route('dashboard', ['month' => '2027-01', 'tab' => 'pending']))
+            ->assertOk()
+            ->assertViewHas('calendarActivities', fn ($dates) => $dates->keys()->all() === ['2027-01-05'])
+            ->assertSee('January session')
+            ->assertDontSee('December workshop');
     }
 
     public function test_staff_dashboard_reuses_cached_totals_until_they_expire(): void
