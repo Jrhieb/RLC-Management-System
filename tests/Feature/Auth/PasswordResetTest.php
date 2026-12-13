@@ -28,7 +28,9 @@ class PasswordResetTest extends TestCase
     {
         $response = $this->get(route('password.request'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSee('data-auth-initial="forgot"', false)
+            ->assertSee('data-recovery-form', false);
     }
 
     public function test_reset_password_link_can_be_requested(): void

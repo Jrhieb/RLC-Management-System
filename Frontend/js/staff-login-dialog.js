@@ -3,6 +3,86 @@ export function initializeStaffLogin(doc = document) {
     const dialog = doc.querySelector('#staff-login-dialog');
     if (!dialog || typeof dialog.showModal !== 'function' || dialog.dataset.initialized) return;
     dialog.dataset.initialized = 'true';
+    const panels = new Map([...dialog.querySelectorAll('[data-auth-panel]')]
+        .map((panel) => [panel.dataset.authPanel, panel]));
+    const loginEmail = dialog.querySelector('#staff-login-email');
+    const recoveryForm = dialog.querySelector('[data-recovery-form]');
+    let panelAnimation;
+    let recoveryRequest;
+    let activePanel;
+
+    function showPanel(name, { animate = true, focus = true } = {}) {
+        const next = panels.get(name);
+        if (!next) return;
+        const previous = activePanel;
+        activePanel = name;
+        panelAnimation?.cancel();
+        for (const panel of panels.values()) panel.hidden = panel !== next;
+        const heading = next.querySelector('[data-auth-heading]');
+        dialog.setAttribute('aria-labelledby', heading.id);
+        if (focus) (name === 'login' ? loginEmail : heading).focus();
+        if (animate && previous !== name && next.animate && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            panelAnimation = next.animate(
+                [{ opacity: .5, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 180, easing: 'ease-out' },
+            );
+        }
+    }
+
+    dialog.querySelectorAll('[data-auth-switch]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            const panel = link.dataset.authSwitch;
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0 || !panels.has(panel)) return;
+            event.preventDefault();
+            const previousEmail = panels.get(activePanel)?.querySelector('[name=email]');
+            if (panel === 'forgot') recoveryForm.elements.email.value ||= previousEmail?.value || '';
+            if (panel === 'login') loginEmail.value ||= previousEmail?.value || '';
+            showPanel(panel);
+        });
+    });
+
+    recoveryForm?.addEventListener('submit', async (event) => {
+        if (typeof doc.defaultView.fetch !== 'function') return;
+        event.preventDefault();
+        if (recoveryRequest) return;
+        const request = new AbortController();
+        recoveryRequest = request;
+        const submit = recoveryForm.querySelector('button[type=submit]');
+        const status = dialog.querySelector('[data-recovery-status]');
+        const error = dialog.querySelector('[data-recovery-error]');
+        const email = recoveryForm.elements.email;
+        const label = submit.textContent;
+        submit.disabled = true;
+        submit.textContent = 'Sending\u2026';
+        status.hidden = error.hidden = true;
+        email.removeAttribute('aria-invalid');
+        try {
+            const result = await doc.defaultView.fetch(recoveryForm.action, {
+                method: 'POST', body: new FormData(recoveryForm), signal: request.signal,
+                headers: { Accept: 'application/json' }, credentials: 'same-origin',
+            });
+            if (result.status === 422) {
+                const body = await result.json();
+                email.setAttribute('aria-invalid', 'true');
+                email.focus();
+                throw new Error(body.errors?.email?.[0] || 'Enter a valid email address.');
+            }
+            if (!result.ok || result.redirected) throw new Error('Unable to send the reset link. Please try again.');
+            const body = await result.json();
+            status.textContent = body.message;
+            status.hidden = false;
+        } catch (failure) {
+            if (request.signal.aborted) return;
+            error.textContent = email.getAttribute('aria-invalid') === 'true'
+                ? failure.message : 'Unable to send the reset link. Please try again.';
+            error.hidden = false;
+        } finally {
+            recoveryRequest = undefined;
+            submit.disabled = false;
+            submit.textContent = label;
+        }
+    });
+
     let opener;
     doc.querySelectorAll('[data-staff-login-open]').forEach((link) => {
         link.setAttribute('aria-haspopup', 'dialog');
@@ -14,7 +94,7 @@ export function initializeStaffLogin(doc = document) {
             opener = registration ? doc.querySelector('.public-nav-login') : link;
             const open = () => {
                 if (!dialog.open) dialog.showModal();
-                dialog.querySelector('[name=email]').focus();
+                showPanel('login', { animate: false });
             };
             if (registration?.open) {
                 registration.addEventListener('close', open, { once: true });
@@ -26,7 +106,9 @@ export function initializeStaffLogin(doc = document) {
     });
     dialog.querySelector('.staff-login-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
-        const password = dialog.querySelector('[name=password]');
+        recoveryRequest?.abort();
+        for (const field of dialog.querySelectorAll('[autocomplete=new-password], [autocomplete=one-time-code]')) field.value = '';
+        const password = dialog.querySelector('#staff-login-password');
         password.value = '';
         password.type = 'password';
         toggle.setAttribute('aria-label', 'Show password');
@@ -46,8 +128,9 @@ export function initializeStaffLogin(doc = document) {
     });
     if (dialog.dataset.openOnLoad !== undefined || doc.defaultView.location.hash === '#staff-login') {
         opener = doc.querySelector('.public-nav-login');
+        if (dialog.open && !dialog.matches(':modal')) dialog.removeAttribute('open');
         if (!dialog.open) dialog.showModal();
-        dialog.querySelector('[name=email]').focus();
+        showPanel(dialog.dataset.authInitial || 'login', { animate: false });
     }
 }
 

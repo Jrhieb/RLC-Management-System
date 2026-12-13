@@ -168,6 +168,6 @@
 
     <x-public.footer :landing="true" />
     <x-registration.dialog />
-    <x-staff-login-dialog />
+    <x-staff-login-dialog :panel="$staffAuthPanel ?? 'login'" />
 </body>
 </html>

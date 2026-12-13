@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Services\StaffEmailChallenge;
 use Illuminate\Contracts\Support\Responsable;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
@@ -20,6 +21,11 @@ class ApprovalAwareResponse implements LoginResponse, PasskeyLoginResponse, TwoF
 
     public function toResponse($request)
     {
+        if (config('fortify.staff_email_challenge')
+            && $this->defaultResponse instanceof DefaultPasskeyLoginResponse && $request->user()?->canAccessStaff()) {
+            $request->session()->put(StaffEmailChallenge::VERIFIED_KEY, $request->user()->getKey());
+        }
+
         if (! $request->user()?->requiresAccountReview()) {
             return $this->defaultResponse->toResponse($request);
         }

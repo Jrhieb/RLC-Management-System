@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\RedirectToStaffEmailChallenge;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\ApprovalAwareResponse;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -13,6 +14,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\PasswordResetResponse;
+use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
@@ -31,6 +33,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(RedirectsIfTwoFactorAuthenticatable::class, RedirectToStaffEmailChallenge::class);
+
         $genericResetResponse = fn () => new \Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse(
             'If the email address is registered, a password reset link will be sent.'
         );
@@ -88,8 +92,10 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::verifyEmailView(fn () => view('livewire.auth.verify-email'));
         Fortify::twoFactorChallengeView(fn () => view('livewire.auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('livewire.auth.confirm-password'));
-        Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('livewire.auth.forgot-password'));
+        Fortify::resetPasswordView(fn () => response()->view('welcome', ['staffAuthPanel' => 'reset'])
+            ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer'));
+        Fortify::requestPasswordResetLinkView(fn () => response()->view('welcome', ['staffAuthPanel' => 'forgot'])
+            ->header('Cache-Control', 'private, no-store'));
     }
 
     /**

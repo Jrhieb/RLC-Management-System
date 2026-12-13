@@ -13,6 +13,7 @@ use App\Http\Controllers\ApplicationContactController;
 use App\Http\Controllers\ApplicationEmailController;
 use App\Http\Controllers\AssistanceTransactionController;
 use App\Http\Controllers\AttendanceSheetController;
+use App\Http\Controllers\Auth\StaffEmailChallengeController;
 use App\Http\Controllers\BeneficiaryApplicationController;
 use App\Http\Controllers\BeneficiaryBulkArchiveController;
 use App\Http\Controllers\BeneficiaryBulkRestoreController;
@@ -65,6 +66,11 @@ Route::post('/ppi-applications', [PpiApplicationController::class, 'store'])
 
 // Guest-only ang registration flow dahil para ito sa taong wala pang signed-in session.
 Route::middleware('guest')->group(function () {
+    Route::get('staff/sign-in-code', [StaffEmailChallengeController::class, 'show'])->name('staff-email.challenge');
+    Route::post('staff/sign-in-code', [StaffEmailChallengeController::class, 'verify'])
+        ->middleware('throttle:15,1')->block(30, 5)->name('staff-email.verify');
+    Route::post('staff/sign-in-code/resend', [StaffEmailChallengeController::class, 'resend'])
+        ->middleware('throttle:10,1')->block(30, 5)->name('staff-email.resend');
     Route::get('register', [RegistrationController::class, 'show'])->name('register');
     Route::get('register/code', [RegistrationController::class, 'showCode'])->name('registration.code');
     Route::post('register/code', [RegistrationController::class, 'verifyCode'])

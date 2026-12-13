@@ -20,6 +20,32 @@ test("registration-login-fallback opens the staff overlay", { skip: !binary || !
     } finally { await ui.close(); }
 });
 
+test("staff recovery stays in the floating card at mobile width", { skip: !binary || !fixtures, timeout: 30000 }, async () => {
+    const ui = await registrationBrowser(binary, fixtures);
+    try {
+        await ui.viewport(390);
+        await ui.navigate();
+        await ui.evaluate(`document.querySelector('[data-staff-login-open]').click();
+            document.getElementById('staff-login-email').value = 'staff@example.test';
+            document.querySelector('[data-auth-switch="forgot"]').click();`);
+        await ui.until("!document.querySelector('[data-auth-panel=forgot]').hidden");
+        assert.equal(await ui.evaluate("location.pathname"), "/");
+        assert.equal(await ui.evaluate("document.querySelector('#staff-login-dialog').matches(':modal')"), true);
+        assert.equal(await ui.evaluate("document.activeElement.id"), "staff-auth-forgot-title");
+        assert.equal(await ui.evaluate("document.getElementById('staff-recovery-email').value"), "staff@example.test");
+        await ui.evaluate(`window.fetch = async (url, options) => {
+            window.resetRequest = [new URL(url).pathname, options.body.get("email")];
+            return new Response(JSON.stringify({ message: "If the email address is registered, a password reset link will be sent." }), { status: 200 });
+        };
+        document.querySelector('[data-recovery-form]').requestSubmit();`);
+        await ui.until("!document.querySelector('[data-recovery-status]').hidden");
+        assert.deepEqual(await ui.evaluate("window.resetRequest"), ["/forgot-password", "staff@example.test"]);
+        await ui.evaluate("document.querySelector('[data-auth-panel=forgot] [data-auth-switch=login]').click()");
+        assert.equal(await ui.evaluate("document.activeElement.id"), "staff-login-email");
+        assert.equal(await ui.evaluate("location.pathname"), "/");
+    } finally { await ui.close(); }
+});
+
 test("Caseworker registration presentation, using only intercepted requests", { skip: !binary || !fixtures, timeout: 120000 }, async (t) => {
     const ui = await registrationBrowser(binary, fixtures);
     const { evaluate, until, command, key } = ui;

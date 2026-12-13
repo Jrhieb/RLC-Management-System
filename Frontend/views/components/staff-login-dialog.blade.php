@@ -1,7 +1,11 @@
 {{-- Binubuksan ulit ang login dialog kapag may auth feedback na dapat makita ng user. --}}
-@php($openLoginDialog = $errors->has('email') || $errors->has('password') || session('status'))
-<dialog id="staff-login-dialog" class="staff-login-dialog" aria-labelledby="staff-login-title" @if ($openLoginDialog) data-open-on-load @endif>
-    <button type="button" class="staff-login-close" aria-label="Close staff login">×</button>
+@props(['panel' => 'login'])
+@php
+    $openLoginDialog = $panel !== 'login' || $errors->has('email') || $errors->has('password') || session('status');
+    $headingId = 'staff-auth-'.$panel.'-title';
+@endphp
+<dialog id="staff-login-dialog" class="staff-login-dialog" aria-labelledby="{{ $headingId }}" data-auth-initial="{{ $panel }}" @if ($panel !== 'login') open @endif @if ($openLoginDialog) data-open-on-load @endif>
+    <button type="button" class="staff-login-close" aria-label="Close staff sign-in">×</button>
     <div class="staff-login-grid">
         <section class="staff-login-welcome" aria-label="Welcome to RLCP">
             <img class="staff-login-logo" src="{{ asset('images/branding/rlc-logo.png') }}" alt="Risen Lord Church Phils., Inc.">
@@ -16,8 +20,8 @@
                 @endforeach
             </div>
         </section>
-        <section class="staff-login-content">
-            <h2 id="staff-login-title">Staff Login</h2>
+        <section class="staff-login-content" data-auth-panel="login" @if ($panel !== 'login') hidden @endif>
+            <h2 id="staff-auth-login-title" data-auth-heading tabindex="-1">Staff Login</h2>
             <p class="staff-login-subtitle">Sign in to your RLCP workspace.</p>
             @if (session('status'))
                 <p class="staff-login-status" role="status">{{ session('status') }}</p>
@@ -38,13 +42,18 @@
                     <p id="staff-login-password-error" class="staff-login-error" role="alert">{{ $message }}</p>
                 @enderror
                 <div class="staff-login-options">
-                    <label><input type="checkbox" name="remember" @checked(old('remember'))> Remember me</label>
-                    <a href="{{ route('password.request') }}">Forgot password?</a>
+                    @unless (config('fortify.staff_email_challenge'))
+                        <label><input type="checkbox" name="remember" @checked(old('remember'))> Remember me</label>
+                    @endunless
+                    @if (Route::has('password.request'))
+                        <a href="{{ route('password.request') }}" data-auth-switch="forgot">Forgot password?</a>
+                    @endif
                 </div>
                 <button class="staff-login-submit" type="submit">Log In <span aria-hidden="true">→</span></button>
             </form>
             <div class="staff-login-apply"><p>Want to join our team?</p><a href="{{ route('register') }}" data-registration-open>Apply as Caseworker</a></div>
             <p class="staff-login-security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Authorized staff access only.</p>
         </section>
+        @include('components.staff-auth-panels')
     </div>
 </dialog>

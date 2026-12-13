@@ -8,6 +8,8 @@ use Laravel\Fortify\Features;
 
 return [
 
+    'staff_email_challenge' => env('STAFF_EMAIL_CHALLENGE', false),
+
     'require_staff_two_factor' => env('REQUIRE_STAFF_TWO_FACTOR', false),
 
     /*

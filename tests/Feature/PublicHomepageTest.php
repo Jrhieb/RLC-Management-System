@@ -218,10 +218,11 @@ class PublicHomepageTest extends TestCase
             }
         }
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(3, $document->getElementsByTagName('form'));
+        $this->assertCount(4, $document->getElementsByTagName('form'));
         $this->assertSame(route('registration.request'), $document->getElementsByTagName('form')->item(0)->getAttribute('action'));
         $this->assertSame(route('registration.code.verify'), $document->getElementsByTagName('form')->item(1)->getAttribute('action'));
         $this->assertSame(route('login.store'), $document->getElementsByTagName('form')->item(2)->getAttribute('action'));
+        $this->assertSame(route('password.email'), $document->getElementsByTagName('form')->item(3)->getAttribute('action'));
     }
 
     public function test_public_application_is_an_explicit_draft_without_an_intake_endpoint(): void
@@ -432,7 +433,7 @@ class PublicHomepageTest extends TestCase
         $this->getJson('/activities/1')->assertUnauthorized();
     }
 
-    public function test_homepage_assets_are_separate_from_existing_authentication_assets(): void
+    public function test_floating_recovery_uses_public_assets_without_loading_the_staff_bundle(): void
     {
         $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
         $publicCss = $manifest['Frontend/css/public-home.css']['file'];
@@ -445,9 +446,9 @@ class PublicHomepageTest extends TestCase
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false);
 
         $this->get(route('password.request'))->assertOk()
-            ->assertSee($staffCss, false)->assertSee($staffJs, false)
-            ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false)
-            ->assertDontSee('data-public-home', false);
+            ->assertSee($publicCss, false)->assertSee($publicJs, false)
+            ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false)
+            ->assertSee('data-auth-initial="forgot"', false);
         $this->get(route('register'))->assertOk()
             ->assertSee($manifest['Frontend/css/registration.css']['file'], false)
             ->assertSee($manifest['Frontend/js/registration-ui.js']['file'], false)
