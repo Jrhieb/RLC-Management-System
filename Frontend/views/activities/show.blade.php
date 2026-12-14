@@ -41,11 +41,9 @@
                             Export CSV
                         </a>
                     @endif
-                    @if ($canRecord)
-                        <a href="#attendance-manual-heading" class="rlc-button rlc-button-primary">
-                            <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
-                            Record Attendance
-                        </a>
+                    @if ($activity)
+                        <button type="button" class="rlc-button rlc-button-primary" data-open-scanner-panel
+                            aria-controls="attendance-scanner-panel" aria-expanded="false">Scan panel</button>
                     @endif
                 </div>
             </div>
@@ -178,15 +176,18 @@
             @endif
         </section>
 
-        <div class="rlca-sheet-layout" @if ($activity) data-has-activity @endif>
+        <div class="rlca-sheet-layout">
             <div data-attendance-matrix>
                 @include('activities.partials.attendance-matrix')
             </div>
-        <div class="rlca-checkin-grid" @if (! $activity) hidden @endif>
+        <dialog id="attendance-scanner-panel" data-scanner-panel class="rlca-scanner-panel" aria-labelledby="attendance-uid-heading">
+        <div class="rlca-checkin-grid">
             <section class="rlc-panel" aria-labelledby="attendance-uid-heading">
                 <div class="rlca-section-heading">
                     <h2 id="attendance-uid-heading">Scan attendance</h2>
-                    <span class="rlca-tag">NFC</span>
+                    <button type="button" class="rlc-button min-h-11 min-w-11" data-close-scanner-panel aria-label="Close scan panel">
+                        <flux:icon.x-mark class="size-5" />
+                    </button>
                 </div>
                 @if ($activity)
                     <p class="rlca-muted">{{ $activity->title }} · {{ $activity->activity_date->format('M j, Y') }}</p>
@@ -205,8 +206,8 @@
                     @endunless
                 @endif
                 <div class="rlca-scan-controls">
-                    <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Scan attendance</button>
-                    <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled>Stop Scanning</button>
+                    <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start scanning</button>
+                    <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled hidden>Stop scanning</button>
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
                 <p class="rlca-scanner-status" data-scanner-status role="status" aria-live="off">
@@ -223,17 +224,8 @@
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
                 @if ($canRecord)
-                    <dialog data-phone-dialog aria-labelledby="phone-scan-title" class="rlca-scan-dialog m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:bg-zinc-900 dark:text-white">
-                        <header class="flex items-start justify-between gap-4 border-b border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-800">
-                            <div>
-                                <h2 id="phone-scan-title" class="text-xl font-semibold">Scan for attendance</h2>
-                                <p class="mt-1 text-sm">{{ $activity->title }}</p>
-                            </div>
-                            <button type="button" class="rlc-button min-h-11 min-w-11" data-phone-stop aria-label="Close attendance scanner">
-                                <flux:icon.x-mark class="size-5" />
-                            </button>
-                        </header>
-                        <div class="space-y-4 p-5">
+                    <dialog data-phone-dialog aria-labelledby="attendance-uid-heading" class="rlca-scan-dialog">
+                        <div class="space-y-4">
                             <div class="text-center" data-scan-visual="waiting">
                                 <svg data-scan-card class="mx-auto mb-3 size-20 text-(--rlc-violet)" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
                                     <rect x="10" y="22" width="52" height="38" rx="7" />
@@ -293,10 +285,10 @@
                     <p class="rlca-help">Stopping pauses new UID inputs. Already queued submissions will finish in order.</p>
                 @endif
             </section>
-            <section class="rlc-panel" aria-labelledby="attendance-manual-heading">
-                <h2 id="attendance-manual-heading" tabindex="-1">Manual check-in</h2>
+            @if ($canRecord)
+            <details class="rlc-panel rlca-quick-checkin">
+                <summary>Check in by beneficiary ID</summary>
                 <p class="rlca-muted">Record attendance using the beneficiary ID.</p>
-                @if ($canRecord)
                     <form method="POST" action="{{ route('activities.attendance.store', $activity) }}" class="rlca-form" data-manual-form>
                         @csrf
                         <div>
@@ -307,12 +299,10 @@
                     </form>
                     @error('beneficiary_id') <p class="rlca-error">{{ $message }}</p> @enderror
                     <p class="rlca-help">Find an ID in the <a href="{{ route('beneficiaries.index') }}">Beneficiary Directory</a>.</p>
-                @else
-                    <p class="rlca-empty">{{ $activity?->attendance_check_in_paused && ! $activity->attendance_closed_at ? 'Manual check-in resumes when scanning opens.' : 'Manual check-in is unavailable for this activity.' }}</p>
-                @endif
-            </section>
+            </details>
+            @endif
         </div>
-
+        </dialog>
         </div>
 
         <section class="rlc-panel rlca-records" aria-labelledby="attendance-records-heading">

@@ -53,16 +53,45 @@
 .rlca-matrix-pagination { margin-top: 12px; }
 .rlca-scan-dialog [data-scan-visual] { border-radius: 10px; background: var(--rlc-tint); padding: 16px; }
 .rlca-scan-dialog [data-phone-result] { overflow-wrap: anywhere; }
+.rlca-scanner-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(100%, 25rem);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--rlc-border);
+    background: var(--rlc-surface);
+    color: var(--rlc-ink);
+}
+.rlca-scanner-panel::backdrop { background: rgb(0 0 0 / .42); }
+.rlca-scanner-panel .rlca-scan-dialog[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 12px 0 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+}
+.rlca-quick-checkin summary { cursor: pointer; font-weight: 600; }
 @media (min-width: 1100px) {
-    .rlca-sheet-layout[data-has-activity] { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
-    .rlca-sheet-layout .rlca-scan-dialog[open]:not(:modal) {
-        position: static;
+    .rlca-sheet-layout:has(.rlca-scanner-panel[open]:not(:modal)) {
+        grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+        align-items: start;
+    }
+    .rlca-scanner-panel[open]:not(:modal) {
+        position: sticky;
+        inset: 16px auto auto;
         width: 100%;
-        max-width: none;
-        max-height: none;
-        margin: 12px 0 0;
+        height: auto;
+        max-height: calc(100dvh - 32px);
         border: 1px solid var(--rlc-border);
-        box-shadow: none;
+        border-radius: 12px;
     }
 }
 .rlc-attendance-workspace { isolation: auto; }

@@ -197,11 +197,13 @@ export function createWorkspace(root) {
         || find('[name="_token"]')?.value;
     let scanning = false;
     let phoneScan;
+    const scannerPanel = find('[data-scanner-panel]');
+    const panelTrigger = find('[data-open-scanner-panel]');
     const phoneDialog = find('[data-phone-dialog]');
     const matrix = find('[data-attendance-matrix]');
     const dockedScanner = globalThis.matchMedia?.('(min-width: 1100px)');
     const openScanner = () => {
-        if (matrix && dockedScanner?.matches) {
+        if (scannerPanel) {
             phoneDialog.show();
         } else {
             phoneDialog.showModal();
@@ -213,6 +215,7 @@ export function createWorkspace(root) {
     const scanVisual = find('[data-scan-visual]');
     const nfcRetry = find('[data-phone-nfc-retry]');
     const startButton = find('[data-start-scanning]');
+    const stopButton = find('[data-stop-scanning]');
     const beneficiarySearch = find('[data-scan-beneficiary-search]');
     const beneficiaryQuery = beneficiarySearch?.querySelector('input');
     const beneficiaryCheckin = find('[data-scan-beneficiary-checkin]');
@@ -252,8 +255,13 @@ export function createWorkspace(root) {
         }
         selector.disabled = pending > 0;
         find('[data-activity-confirm]').disabled = pending > 0;
-        startButton.disabled = !config.canRecord || !selected() || scanning || Boolean(phoneScan) || queue.paused;
-        find('[data-stop-scanning]').disabled = !scanning;
+        const readerActive = scanning || Boolean(phoneScan);
+        startButton.disabled = !config.canRecord || !selected() || readerActive || queue.paused;
+        stopButton.disabled = !readerActive;
+        if (scannerPanel) {
+            startButton.hidden = readerActive;
+            stopButton.hidden = !readerActive;
+        }
         if (find('[data-uid-fields]')) {
             find('[data-uid-fields]').disabled = !config.canRecord || !selected();
             uidInput.readOnly = !scanning || queue.paused;
@@ -679,7 +687,7 @@ export function createWorkspace(root) {
         scanning = false;
         stopPhoneScan();
         controls(queue);
-        startButton.focus();
+        if (!scannerPanel || scannerPanel.open) startButton.focus();
     });
     listen(phoneRetry, 'click', () => queue.resume());
     listen(find('[data-phone-photo]'), 'error', (event) => { event.currentTarget.hidden = true; });
@@ -707,7 +715,7 @@ export function createWorkspace(root) {
         if (!sound.muted && scanning) sound.initialize();
         if (scanning || queue.paused) uidInput?.focus({ preventScroll: true });
     });
-    listen(find('[data-stop-scanning]'), 'click', () => {
+    listen(stopButton, 'click', () => {
         stopPhoneScan();
         scanning = false;
         controls(queue);
@@ -720,6 +728,35 @@ export function createWorkspace(root) {
     listen(find('[data-activity-form]'), 'submit', (event) => {
         if (queue.items.length) event.preventDefault();
     });
+    if (scannerPanel && config.activity) {
+        const showPanel = () => {
+            if (scannerPanel.open) {
+                find('[data-close-scanner-panel]').focus();
+                return;
+            }
+            if (dockedScanner?.matches) {
+                scannerPanel.show();
+            } else {
+                scannerPanel.showModal();
+            }
+            panelTrigger.setAttribute('aria-expanded', 'true');
+        };
+        listen(panelTrigger, 'click', showPanel);
+        listen(find('[data-close-scanner-panel]'), 'click', () => scannerPanel.close());
+        listen(scannerPanel, 'keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            scannerPanel.close();
+        }, { capture: true });
+        listen(scannerPanel, 'close', () => {
+            stopPhoneScan();
+            scanning = false;
+            controls(queue);
+            panelTrigger.setAttribute('aria-expanded', 'false');
+            panelTrigger.focus();
+        });
+        showPanel();
+    }
     listen(find('[data-scanning-control]'), 'submit', (event) => {
         if (queue.items.length) {
             event.preventDefault();
