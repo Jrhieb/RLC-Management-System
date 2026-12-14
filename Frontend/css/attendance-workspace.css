@@ -1,4 +1,70 @@
 /* Magkakaugnay ang styles ng scanner, feedback card, at records para madaling sundan ang check-in workflow. */
+.rlca-sheet-layout {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    margin-top: 18px;
+}
+.rlca-sheet-layout > * { min-width: 0; }
+.rlc-attendance-workspace .rlca-sheet-layout .rlca-checkin-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    align-content: start;
+}
+.rlca-matrix-toolbar, .rlca-matrix-toolbar nav, .rlca-matrix-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.rlca-matrix-toolbar { justify-content: space-between; }
+.rlca-matrix-search { margin: 12px 0; }
+.rlca-matrix-scroll {
+    overflow: auto;
+    max-height: 62vh;
+    isolation: isolate;
+    border: 1px solid var(--rlc-border);
+    border-radius: 8px;
+}
+.rlca-matrix table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8125rem; }
+.rlca-matrix th, .rlca-matrix td {
+    padding: 8px 10px;
+    border-inline-end: 1px solid var(--rlc-border);
+    border-block-end: 1px solid var(--rlc-border);
+    text-align: start;
+}
+.rlca-matrix td, .rlca-matrix thead th:not(.rlca-matrix-name) { min-width: 9rem; }
+.rlca-matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--rlc-soft); }
+.rlca-matrix th.rlca-matrix-name {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: 12rem;
+    min-width: 9rem;
+    background: var(--rlc-soft);
+    overflow-wrap: anywhere;
+}
+.rlca-matrix thead th.rlca-matrix-name { z-index: 3; }
+.rlca-matrix th a { display: grid; gap: 2px; min-height: 36px; }
+.rlca-matrix th a:hover { text-decoration: underline; }
+.rlca-matrix th small, .rlca-matrix th time { display: block; color: var(--rlc-muted); font-weight: 500; }
+.rlca-matrix .rlca-matrix-selected { background: color-mix(in srgb, var(--rlc-tint) 75%, var(--rlc-soft)); }
+.rlca-matrix td form { display: flex; gap: 5px; }
+.rlca-matrix td:has(form) { min-width: 13rem; }
+.rlca-matrix-pagination { margin-top: 12px; }
+.rlca-scan-dialog [data-scan-visual] { border-radius: 10px; background: var(--rlc-tint); padding: 16px; }
+.rlca-scan-dialog [data-phone-result] { overflow-wrap: anywhere; }
+@media (min-width: 1100px) {
+    .rlca-sheet-layout[data-has-activity] { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
+    .rlca-sheet-layout .rlca-scan-dialog[open]:not(:modal) {
+        position: static;
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 12px 0 0;
+        border: 1px solid var(--rlc-border);
+        box-shadow: none;
+    }
+}
 .rlc-attendance-workspace { isolation: auto; }
 .rlc-attendance-workspace [hidden] { display: none !important; }
 .rlc-attendance-workspace h1 { margin: 5px 0 6px; font-size: 36px; font-weight: 750; line-height: 1.15; letter-spacing: -.025em; }

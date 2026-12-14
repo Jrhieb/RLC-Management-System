@@ -197,6 +197,15 @@ export function createWorkspace(root) {
     let scanning = false;
     let phoneScan;
     const phoneDialog = find('[data-phone-dialog]');
+    const matrix = find('[data-attendance-matrix]');
+    const dockedScanner = globalThis.matchMedia?.('(min-width: 1100px)');
+    const openScanner = () => {
+        if (matrix && dockedScanner?.matches) {
+            phoneDialog.show();
+        } else {
+            phoneDialog.showModal();
+        }
+    };
     const phoneStatus = find('[data-phone-status]');
     const phoneResult = find('[data-phone-result]');
     const phoneRetry = find('[data-phone-retry]');
@@ -368,6 +377,10 @@ export function createWorkspace(root) {
 
     function recordsUrl() {
         const url = new URL(config.recordsUrl, location.href);
+        const current = new URL(location.href);
+        for (const key of ['month', 'roster_page']) {
+            if (current.searchParams.has(key)) url.searchParams.set(key, current.searchParams.get(key));
+        }
         url.searchParams.set('activity_id', config.activity.id);
         if (search) url.searchParams.set('search', search);
         if (page > 1) url.searchParams.set('page', page);
@@ -403,6 +416,13 @@ export function createWorkspace(root) {
                 throw new Error('Unexpected activity records.');
             }
             find('[data-attendance-records]').innerHTML = data.records_html;
+            if (matrix && typeof data.matrix_html === 'string' && !matrix.contains(document.activeElement)) {
+                const scrollRegion = matrix.querySelector('.rlca-matrix-scroll');
+                const scrollLeft = scrollRegion?.scrollLeft ?? 0;
+                const scrollTop = scrollRegion?.scrollTop ?? 0;
+                matrix.innerHTML = data.matrix_html;
+                matrix.querySelector('.rlca-matrix-scroll')?.scrollTo(scrollLeft, scrollTop);
+            }
             for (const [key, value] of Object.entries(data.counts)) {
                 const count = find('[data-attendance-count="' + key + '"]');
                 if (count) count.textContent = Number(value).toLocaleString();
@@ -596,7 +616,7 @@ export function createWorkspace(root) {
         resetBeneficiarySearch();
         scannerHelp = '';
         nfcRetry.hidden = true;
-        phoneDialog.showModal();
+        openScanner();
         if (globalThis.isSecureContext && typeof globalThis.NDEFReader === 'function') {
             void startPhoneScan();
         } else {
@@ -672,7 +692,7 @@ export function createWorkspace(root) {
                 phoneResult.textContent = '';
                 find('[data-phone-person]').hidden = true;
                 find('[data-phone-profile]').hidden = true;
-                phoneDialog.showModal();
+                openScanner();
             }
             phoneDialog.append(uidForm);
         }
@@ -686,6 +706,7 @@ export function createWorkspace(root) {
         if (scanning || queue.paused) uidInput?.focus({ preventScroll: true });
     });
     listen(find('[data-stop-scanning]'), 'click', () => {
+        stopPhoneScan();
         scanning = false;
         controls(queue);
     });
@@ -695,6 +716,12 @@ export function createWorkspace(root) {
         controls(queue);
     });
     listen(find('[data-activity-form]'), 'submit', (event) => {
+        if (queue.items.length) event.preventDefault();
+    });
+    listen(matrix, 'click', (event) => {
+        if (queue.items.length && event.target.closest('a')) event.preventDefault();
+    });
+    listen(matrix, 'submit', (event) => {
         if (queue.items.length) event.preventDefault();
     });
     listen(find('[data-uid-form]'), 'submit', (event) => {

@@ -28,7 +28,7 @@
                     <span aria-current="page">Attendance</span>
                 </nav>
                 <h1>Attendance</h1>
-                <p class="rlca-muted">Track beneficiary check-ins for your selected activity.</p>
+                <p class="rlca-muted">Review the monthly roster and record activity check-ins.</p>
             </div>
             <div class="rlca-header-actions">
                 <a href="{{ route('activities.index') }}" class="rlca-management-link">Manage Activities</a>
@@ -56,8 +56,8 @@
         <p class="rlca-notice" data-workspace-notice role="status" hidden></p>
 
         @unless ($activity)
-            <section aria-labelledby="attendance-folders-title" class="rlca-folder-section">
-                <h2 id="attendance-folders-title">Activity folders</h2>
+            <details class="rlca-folder-section">
+                <summary>Activity folders</summary>
                 <ul class="rlca-folder-grid">
                     @forelse ($activities as $option)
                         <li>
@@ -75,10 +75,10 @@
                         <li class="rlca-muted">No activities yet.</li>
                     @endforelse
                 </ul>
-            </section>
+            </details>
         @endunless
 
-        <div class="rlca-counts" aria-label="Selected activity check-in totals">
+        <div class="rlca-counts" aria-label="Selected activity check-in totals" @if (! $activity) hidden @endif>
             @foreach (['total' => 'Total check-ins', 'manual' => 'Manual', 'test_uid' => 'Test UID', 'nfc' => 'NFC'] as $key => $label)
                 <section class="rlc-panel rlca-count-card" data-count-card="{{ $key }}">
                     <div class="rlca-stat-main">
@@ -141,11 +141,6 @@
                         <button type="submit" class="rlc-button">Search</button>
                         <a href="{{ route('attendance.index', ['activity_id' => $activity->id]) }}" class="rlc-button" data-clear-search>Clear</a>
                     </form>
-                @else
-                    <div class="rlca-filter-placeholder">
-                        <label for="attendance-search">Search Beneficiary</label>
-                        <input id="attendance-search" type="search" placeholder="Select an activity first" disabled />
-                    </div>
                 @endif
             </div>
             @error('activity_id') <p class="rlca-error">{{ $message }}</p> @enderror
@@ -178,19 +173,25 @@
                     </div>
                 </div>
             @else
-                <p class="rlca-empty">Choose an activity to see its records and enable check-ins.</p>
+                <p class="rlca-empty">Choose an activity from the sheet or picker to enable check-ins.</p>
             @endif
         </section>
 
-        <div class="rlca-checkin-grid">
+        <div class="rlca-sheet-layout" @if ($activity) data-has-activity @endif>
+            <div data-attendance-matrix>
+                @include('activities.partials.attendance-matrix')
+            </div>
+        <div class="rlca-checkin-grid" @if (! $activity) hidden @endif>
             <section class="rlc-panel" aria-labelledby="attendance-uid-heading">
                 <div class="rlca-section-heading">
-                    <h2 id="attendance-uid-heading">UID check-in</h2>
+                    <h2 id="attendance-uid-heading">Scan attendance</h2>
                     <span class="rlca-tag">NFC</span>
                 </div>
-                <p class="rlca-muted">Start scanning to use built-in phone NFC or a connected card reader. You can also search for a beneficiary.</p>
+                @if ($activity)
+                    <p class="rlca-muted">{{ $activity->title }} · {{ $activity->activity_date->format('M j, Y') }}</p>
+                @endif
                 <div class="rlca-scan-controls">
-                    <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start Scanning</button>
+                    <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Scan attendance</button>
                     <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled>Stop Scanning</button>
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
@@ -288,6 +289,8 @@
                     <p class="rlca-empty">{{ $activity ? 'Attendance is read only for your account.' : 'Select an activity to enable manual check-in.' }}</p>
                 @endif
             </section>
+        </div>
+
         </div>
 
         <section class="rlc-panel rlca-records" aria-labelledby="attendance-records-heading">

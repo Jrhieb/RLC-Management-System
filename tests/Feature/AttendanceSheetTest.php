@@ -88,6 +88,36 @@ class AttendanceSheetTest extends TestCase
         $this->get($sheet)->assertOk()->assertSee('1 present')->assertSee('0 absent');
     }
 
+    public function test_monthly_grid_shows_separate_same_day_activities_and_respects_roster_visibility(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $open = $this->activity($director);
+        $closed = $this->activity($director);
+        $closed->update(['title' => 'Afternoon activity']);
+        $nextMonth = $this->activity($director);
+        $nextMonth->update(['title' => 'Next month activity', 'activity_date' => '2026-11-01']);
+        $assigned = $this->person('Visible grid beneficiary', 'GRID-01', $worker);
+        $outside = $this->person('Outside grid beneficiary', 'GRID-02', $director);
+        $this->actingAs($director)->post(route('attendance.close', $closed))->assertRedirect();
+        $this->postJson(route('activities.attendance.store', $open), [
+            'beneficiary_id' => $assigned->beneficiary_id,
+        ])->assertCreated();
+
+        $response = $this->actingAs($worker)->getJson(route('attendance.index', [
+            'month' => '2026-10',
+            'activity_id' => $open->id,
+        ]))->assertOk();
+        $matrix = $response->json('matrix_html');
+        $this->assertStringContainsString('Afternoon activity', $matrix);
+        $this->assertStringContainsString($open->title, $matrix);
+        $this->assertStringContainsString($assigned->full_name, $matrix);
+        $this->assertStringContainsString('data-status="present"', $matrix);
+        $this->assertStringContainsString('data-status="absent"', $matrix);
+        $this->assertStringNotContainsString($outside->full_name, $matrix);
+        $this->assertStringNotContainsString($nextMonth->title, $matrix);
+    }
+
     private function activity(User $creator): ProgramActivity
     {
         $activity = new ProgramActivity([

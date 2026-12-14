@@ -98,7 +98,10 @@ class AttendanceWorkspaceTest extends TestCase
         $response = $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => ' Matching ']));
         $response->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 10 && $rows->total() === 12)
             ->assertSee('Archived')->assertSee('Test Recorder')->assertSee('Oct 05, 2026 - 8:30 AM')
-            ->assertSee('Test UID')->assertDontSee('Excluded person')->assertDontSee('Matching other activity');
+            ->assertSee('Test UID')->assertDontSee('Excluded person');
+        $this->assertFalse($response->viewData('attendances')->contains(
+            fn ($row) => $row->beneficiary?->full_name === 'Matching other activity'
+        ));
         $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => 'Matching', 'page' => 2]))
             ->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 2 && $rows->total() === 12);
 
