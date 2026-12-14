@@ -99,6 +99,26 @@ class PublicHomepageTest extends TestCase
         ], $links);
     }
 
+    public function test_homepage_exposes_responsive_images_and_a_social_preview(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('property="og:image"', false)
+            ->assertSee('rlcp-social-preview.jpg')
+            ->assertSee('hero-768.webp')
+            ->assertSee('hero-1920.webp')
+            ->assertSee('learning-480.webp')
+            ->assertDontSee('Herobanner.png')
+            ->assertDontSee(route('launch-review.privacy'))
+            ->assertDontSee(route('launch-review.terms'));
+    }
+
+    public function test_unknown_route_has_the_branded_404_and_a_home_link(): void
+    {
+        $this->get('/missing-launch-review-example')->assertNotFound()
+            ->assertSee('Page not found')
+            ->assertSee('Back to homepage');
+    }
+
     public function test_crawler_files_list_only_indexable_public_pages(): void
     {
         $robots = $this->get('/robots.txt')->assertOk()

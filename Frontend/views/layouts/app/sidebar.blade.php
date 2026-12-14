@@ -114,12 +114,20 @@
             <flux:sidebar.nav class="rlc-sidebar-footer" aria-label="{{ __('System') }}">
                 <flux:dropdown position="top" align="start" class="block w-full">
                     <flux:sidebar.item icon="cog" icon:trailing="chevron-up" type="button"
-                        :current="request()->routeIs('retention.*', 'profile.*', 'security.*', 'appearance.*')"
+                        :current="request()->routeIs('retention.*', 'profile.*', 'security.*', 'appearance.*', 'launch-review.*')"
                         :aria-label="__('System menu')" class="in-data-flux-sidebar-collapsed-desktop:mx-auto" data-system-menu-trigger>
                         {{ __('System') }}
                     </flux:sidebar.item>
 
                     <flux:menu class="min-w-56" data-system-menu>
+                        @can('reviewAccountRequests', \App\Models\User::class)
+                            @if ($hasStaffAccess)
+                                <flux:menu.item icon="document-text" :href="route('launch-review.privacy')"
+                                    :aria-current="request()->routeIs('launch-review.*') ? 'page' : null" wire:navigate>
+                                    {{ __('Policy drafts') }}
+                                </flux:menu.item>
+                            @endif
+                        @endcan
                         @if ($hasStaffAccess && ($staff->isProjectDirector() || $staff->isEligibleCaseworker()))
                             <flux:menu.item icon="archive-box" :href="route('retention.index')"
                                 :aria-current="request()->routeIs('retention.*') ? 'page' : null" wire:navigate>

@@ -103,6 +103,14 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
 
 // Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
 Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(function () {
+    Route::get('launch-review/privacy', fn () => response()
+        ->view('public.launch-policy-review', ['policy' => 'privacy'])
+        ->header('Cache-Control', 'private, no-store'))
+        ->can('reviewAccountRequests', User::class)->name('launch-review.privacy');
+    Route::get('launch-review/terms', fn () => response()
+        ->view('public.launch-policy-review', ['policy' => 'terms'])
+        ->header('Cache-Control', 'private, no-store'))
+        ->can('reviewAccountRequests', User::class)->name('launch-review.terms');
     Route::get('retention-reviews', [RetentionReviewController::class, 'index'])->name('retention.index');
     Route::post('retention-reviews/{review}', [RetentionReviewController::class, 'update'])->whereNumber('review')->name('retention.update');
     Route::post('retention-reviews/{review}/execute', [RetentionReviewController::class, 'execute'])->whereNumber('review')->name('retention.execute');

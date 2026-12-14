@@ -36,6 +36,23 @@ class AccountApprovalAccessTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_only_the_director_can_review_the_unpublished_launch_policies(): void
+    {
+        $privacy = route('launch-review.privacy');
+        $terms = route('launch-review.terms');
+
+        $this->get($privacy)->assertRedirect(route('login'));
+        $this->get($terms)->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create(['role' => 'caseworker']));
+        $this->get($privacy)->assertForbidden();
+        $this->get($terms)->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $this->get($privacy)->assertOk()->assertSee('Draft for RLCP review')->assertSee('Privacy Notice draft');
+        $this->get($terms)->assertOk()->assertSee('Program applications');
+    }
+
     #[DataProvider('restrictedAccounts')]
     public function test_pending_and_rejected_caseworkers_authenticate_and_go_directly_to_their_status_screen(string $status, bool $verified): void
     {
