@@ -7,6 +7,7 @@
 }
 .rlca-sheet-layout > * { min-width: 0; }
 .rlc-attendance-workspace { --rlca-scanner-width: 23rem; }
+.rlca-card-id-input { -webkit-text-security: disc; }
 .rlca-matrix-toolbar, .rlca-matrix-toolbar nav, .rlca-matrix-search {
     display: flex;
     align-items: center;

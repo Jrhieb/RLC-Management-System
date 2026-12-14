@@ -273,7 +273,7 @@
                         <fieldset class="sr-only" data-uid-fields disabled>
                             <div>
                                 <label for="attendance-test-uid">Test UID</label>
-                                <input id="attendance-test-uid" name="nfc_uid" inputmode="none" tabindex="-1" type="password" value="{{ old('nfc_uid') }}" maxlength="64" required autocomplete="new-password" spellcheck="false" placeholder="Card identifier is hidden" />
+                                <input id="attendance-test-uid" class="rlca-card-id-input" name="nfc_uid" inputmode="none" tabindex="-1" type="text" maxlength="64" required autocomplete="off" spellcheck="false" />
                             </div>
                             <button type="submit" tabindex="-1" data-uid-submit>Submit card UID</button>
                         </fieldset>
