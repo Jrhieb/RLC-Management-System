@@ -28,6 +28,7 @@ class ProgramActivity extends Model
         return [
             'activity_date' => 'date',
             'attendance_closed_at' => 'datetime',
+            'attendance_check_in_paused' => 'boolean',
         ];
     }
 
@@ -38,6 +39,12 @@ class ProgramActivity extends Model
         if ($activity->attendance_closed_at !== null) {
             throw ValidationException::withMessages([
                 $field => 'Attendance is closed. Update the beneficiary status in the attendance sheet.',
+            ]);
+        }
+
+        if ($activity->attendance_check_in_paused) {
+            throw ValidationException::withMessages([
+                $field => 'Check-in is paused. Ask the director to open scanning for this activity.',
             ]);
         }
     }

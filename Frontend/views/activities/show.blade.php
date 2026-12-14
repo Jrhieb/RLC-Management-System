@@ -1,7 +1,7 @@
 {{-- Dito nagtatrabaho ang staff sa check-ins at attendance records ng napiling activity. --}}
 <x-layouts::app :title="'Attendance'">
     @php
-        $canRecord = $activity && ! $activity->attendance_closed_at && Gate::allows('recordAttendance', $activity);
+        $canRecord = $activity && ! $activity->attendance_closed_at && ! $activity->attendance_check_in_paused && Gate::allows('recordAttendance', $activity);
         $workspaceConfig = [
             'activity' => $activity ? [
                 'id' => $activity->id, 'title' => $activity->title,
@@ -10,6 +10,7 @@
             ] : null,
             'canRecord' => (bool) $canRecord,
             'attendanceClosed' => (bool) $activity?->attendance_closed_at,
+            'checkInPaused' => (bool) $activity?->attendance_check_in_paused,
             'uidUrl' => $activity ? route('activities.attendance.nfc', $activity) : null,
             'manualUrl' => $activity ? route('activities.attendance.store', $activity) : null,
             'beneficiarySearchUrl' => route('beneficiaries.suggestions', absolute: false),
@@ -189,6 +190,19 @@
                 </div>
                 @if ($activity)
                     <p class="rlca-muted">{{ $activity->title }} · {{ $activity->activity_date->format('M j, Y') }}</p>
+                    @unless ($activity->attendance_closed_at)
+                        <p class="rlca-tag">{{ $activity->attendance_check_in_paused ? 'Check-in paused' : 'Check-in open' }}</p>
+                        @can('closeAttendance', $activity)
+                            <form method="POST" action="{{ route('attendance.scanning.update', $activity) }}" data-scanning-control>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="open" value="{{ $activity->attendance_check_in_paused ? '1' : '0' }}">
+                                <flux:button type="submit" size="sm">
+                                    {{ $activity->attendance_check_in_paused ? 'Open scanning' : 'Close scanning' }}
+                                </flux:button>
+                            </form>
+                        @endcan
+                    @endunless
                 @endif
                 <div class="rlca-scan-controls">
                     <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Scan attendance</button>
@@ -196,7 +210,15 @@
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
                 <p class="rlca-scanner-status" data-scanner-status role="status" aria-live="off">
-                    {{ $canRecord ? 'Scanning stopped.' : ($activity?->attendance_closed_at ? 'Attendance is closed. Use the attendance sheet to correct a status.' : ($activity ? 'You do not have permission to record attendance.' : 'Select and confirm an activity to enable scanning.')) }}
+                    @if ($canRecord)
+                        Ready to start scanning.
+                    @elseif ($activity?->attendance_closed_at)
+                        Attendance is closed. Use the attendance sheet to correct a status.
+                    @elseif ($activity?->attendance_check_in_paused)
+                        Check-in will resume when the director opens scanning.
+                    @else
+                        Select an activity with open check-in to start scanning.
+                    @endif
                 </p>
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
@@ -286,7 +308,7 @@
                     @error('beneficiary_id') <p class="rlca-error">{{ $message }}</p> @enderror
                     <p class="rlca-help">Find an ID in the <a href="{{ route('beneficiaries.index') }}">Beneficiary Directory</a>.</p>
                 @else
-                    <p class="rlca-empty">{{ $activity ? 'Attendance is read only for your account.' : 'Select an activity to enable manual check-in.' }}</p>
+                    <p class="rlca-empty">{{ $activity?->attendance_check_in_paused && ! $activity->attendance_closed_at ? 'Manual check-in resumes when scanning opens.' : 'Manual check-in is unavailable for this activity.' }}</p>
                 @endif
             </section>
         </div>

@@ -204,6 +204,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
         ->name('attendance.index');
     Route::get('attendance/{activity}/sheet', [AttendanceSheetController::class, 'show'])->name('attendance.sheet');
     Route::post('attendance/{activity}/close', [AttendanceSheetController::class, 'close'])->name('attendance.close');
+    Route::patch('attendance/{activity}/scanning', [AttendanceSheetController::class, 'updateScanning'])->name('attendance.scanning.update');
     Route::patch('attendance/{activity}/sheet/{beneficiaryId}', [AttendanceSheetController::class, 'update'])
         ->whereNumber('beneficiaryId')->name('attendance.sheet.update');
 

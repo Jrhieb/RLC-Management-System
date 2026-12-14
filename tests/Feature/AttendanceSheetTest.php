@@ -118,6 +118,36 @@ class AttendanceSheetTest extends TestCase
         $this->assertStringNotContainsString($nextMonth->title, $matrix);
     }
 
+    public function test_only_a_director_can_pause_and_resume_check_in_before_finalizing(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $activity = $this->activity($director);
+        $person = $this->person('Scan session beneficiary', 'ATT-01', $worker);
+        $person->forceFill(['nfc_uid' => '0012345678'])->save();
+        $toggle = route('attendance.scanning.update', $activity);
+        $workspace = route('attendance.index', ['activity_id' => $activity->id]);
+        $manual = route('activities.attendance.store', $activity);
+        $nfc = route('activities.attendance.nfc', $activity);
+
+        $this->actingAs($worker)->get($workspace)->assertOk()->assertDontSee('Close scanning');
+        $this->patch($toggle, ['open' => false])->assertForbidden();
+        $this->actingAs($director)->get($workspace)->assertOk()->assertSee('Close scanning');
+        $this->from($workspace)->patch($toggle, ['open' => false])->assertRedirect($workspace);
+        $this->get($workspace)->assertOk()->assertSee('Open scanning')->assertSee('Pending');
+
+        $this->actingAs($worker)->postJson($manual, ['beneficiary_id' => $person->beneficiary_id])
+            ->assertUnprocessable()->assertJsonValidationErrors('beneficiary_id');
+        $this->postJson($nfc, ['nfc_uid' => '0012345678'])
+            ->assertUnprocessable()->assertJsonValidationErrors('nfc_uid');
+        $this->assertDatabaseCount('activity_attendance_sheet_entries', 0);
+
+        $this->actingAs($director)->from($workspace)->patch($toggle, ['open' => true])->assertRedirect($workspace);
+        $this->actingAs($worker)->postJson($manual, ['beneficiary_id' => $person->beneficiary_id])->assertCreated();
+        $this->actingAs($director)->post(route('attendance.close', $activity))->assertRedirect();
+        $this->patch($toggle, ['open' => true])->assertConflict();
+    }
+
     private function activity(User $creator): ProgramActivity
     {
         $activity = new ProgramActivity([

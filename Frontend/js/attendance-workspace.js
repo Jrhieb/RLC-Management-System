@@ -165,6 +165,7 @@ function validationMessage(data) {
         'This beneficiary is inactive or archived and cannot be checked in.',
         'No active beneficiary found with that ID.',
         'Attendance is closed. Update the beneficiary status in the attendance sheet.',
+        'Check-in is paused. Ask the director to open scanning for this activity.',
         'Enter a 10-digit card identifier or a hexadecimal UID with 8, 14, or 20 characters.',
         'The nfc uid field is required.',
         'The nfc uid field must be a string.',
@@ -263,6 +264,7 @@ export function createWorkspace(root) {
         if (find('[data-retry-panel]')) find('[data-retry-panel]').hidden = !queue.paused;
         const status = find('[data-scanner-status]');
         if (!config.activity) status.textContent = 'Select and confirm an activity to enable scanning.';
+        else if (config.checkInPaused && !config.attendanceClosed) status.textContent = 'Check-in will resume when the director opens scanning.';
         else if (!config.canRecord) status.textContent = config.attendanceClosed
             ? 'Attendance is closed. Use the attendance sheet to correct a status.'
             : 'You do not have permission to record attendance.';
@@ -717,6 +719,12 @@ export function createWorkspace(root) {
     });
     listen(find('[data-activity-form]'), 'submit', (event) => {
         if (queue.items.length) event.preventDefault();
+    });
+    listen(find('[data-scanning-control]'), 'submit', (event) => {
+        if (queue.items.length) {
+            event.preventDefault();
+            showNotice('Finish the queued check-ins before changing scan availability.');
+        }
     });
     listen(matrix, 'click', (event) => {
         if (queue.items.length && event.target.closest('a')) event.preventDefault();

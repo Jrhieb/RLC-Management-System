@@ -52,6 +52,21 @@ class AttendanceSheetController extends Controller
         return view('activities.attendance-sheet', compact('activity', 'closed', 'search', 'totals', 'rows'));
     }
 
+    public function updateScanning(Request $request, ProgramActivity $activity): RedirectResponse
+    {
+        Gate::authorize('closeAttendance', $activity);
+        $open = $request->validate(['open' => ['required', 'boolean']])['open'];
+
+        DB::transaction(function () use ($activity, $open): void {
+            $activity = ProgramActivity::query()->lockForUpdate()->findOrFail($activity->id);
+            abort_if($activity->attendance_closed_at !== null, 409, 'Attendance has already been finalized.');
+            $activity->attendance_check_in_paused = ! $open;
+            $activity->save();
+        });
+
+        return back()->with('success', $open ? 'Attendance scanning opened.' : 'Attendance scanning closed.');
+    }
+
     public function close(ProgramActivity $activity): RedirectResponse
     {
         Gate::authorize('closeAttendance', $activity);
