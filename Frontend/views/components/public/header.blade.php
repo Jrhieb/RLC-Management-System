@@ -1,6 +1,6 @@
 {{-- Iisang header ang ginagamit sa public pages habang inaangkop ang links sa page context. --}}
 @props(['landing' => false, 'pagesOnly' => false])
-@php($publicPages = ['about' => 'about', 'programs' => 'programs', 'activities' => 'public.activities.index'])
+@php($publicPages = ['about' => 'about', 'programs' => 'programs', 'activities' => 'public.activities.index', 'contact' => 'public.contact'])
 @unless ($landing)
     <div class="public-header-space" aria-hidden="true"></div>
 @endunless
@@ -11,7 +11,6 @@
     </button>
     <nav class="public-navigation" id="public-navigation" aria-label="Main navigation" data-public-navigation>
         @foreach (['home' => 'Home', 'about' => 'About', 'programs' => 'Programs', 'activities' => 'Activities', 'contact' => 'Contact'] as $section => $label)
-            @continue($pagesOnly && $section === 'contact')
             <a href="{{ isset($publicPages[$section]) ? route($publicPages[$section]) : ($section === 'home' && $pagesOnly ? route('home') : ($landing ? '' : route('home')).'#'.$section) }}" @if (isset($publicPages[$section]) && request()->routeIs($publicPages[$section])) aria-current="page" @elseif ($landing && $section === 'home') aria-current="location" @endif>{{ $label }}</a>
         @endforeach
         <button class="public-theme-toggle" type="button" aria-pressed="false" hidden data-public-theme-toggle>

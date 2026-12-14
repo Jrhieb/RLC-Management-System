@@ -55,6 +55,7 @@ Route::get('/robots.txt', fn () => response()->view('public.robots', [], 200, [
     'Content-Type' => 'text/plain; charset=UTF-8',
 ]))->name('robots');
 Route::view('/about', 'public.about')->name('about');
+Route::view('/contact', 'public.contact')->name('public.contact');
 Route::view('/programs', 'public.programs')->name('programs');
 Route::view('/community/activities', 'public.activities')->name('public.activities.index');
 Route::get('/application', [PpiApplicationController::class, 'application'])->block(30, 30)->name('program-application');

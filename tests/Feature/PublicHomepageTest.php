@@ -95,7 +95,7 @@ class PublicHomepageTest extends TestCase
             route('programs'),
             route('public.activities.index'),
             route('program-application'),
-            route('home').'#contact',
+            route('public.contact'),
         ], $links);
     }
 
@@ -224,7 +224,7 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('sitemap')]);
+                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap')]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
@@ -373,6 +373,44 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_contact_page_shows_public_channels_and_only_configured_office_details(): void
+    {
+        config()->set([
+            'public-contact.address' => null,
+            'public-contact.email' => null,
+            'public-contact.phone' => null,
+            'public-contact.hours' => null,
+        ]);
+
+        $response = $this->get(route('public.contact'))->assertOk()
+            ->assertSeeTextInOrder(['Contact RLCP', 'Daraga, Albay, Philippines', 'Application help'])
+            ->assertSee('https://www.facebook.com/risenlordchurchofficial/', false)
+            ->assertSeeText('application reference number')
+            ->assertDontSee('mailto:', false)
+            ->assertDontSee('tel:', false)
+            ->assertDontSeeText('Get directions');
+
+        $directory = getenv('HOMEPAGE_UI_FIXTURES');
+        if (is_string($directory) && $directory !== '') {
+            TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
+            file_put_contents($directory.'/contact.html', $response->getContent());
+        }
+
+        config()->set([
+            'public-contact.address' => '123 Sample Street, Daraga, Albay',
+            'public-contact.email' => 'office@example.test',
+            'public-contact.phone' => '+63 (912) 345-6789',
+            'public-contact.hours' => 'Monday to Friday, 9 AM to 5 PM',
+        ]);
+
+        $this->get(route('public.contact'))->assertOk()
+            ->assertSeeText('123 Sample Street, Daraga, Albay')
+            ->assertSeeText('Get directions')
+            ->assertSee('mailto:office@example.test', false)
+            ->assertSee('tel:+639123456789', false)
+            ->assertSeeText('Monday to Friday, 9 AM to 5 PM');
+    }
+
     public function test_public_activities_shows_stories_and_shared_contact_navigation(): void
     {
         $response = $this->get(route('public.activities.index'))->assertOk()->assertViewIs('public.activities')
@@ -398,7 +436,7 @@ class PublicHomepageTest extends TestCase
         }
         $contact = $xpath->query('//nav[@aria-label="Main navigation"]/a[normalize-space()="Contact"]');
         $this->assertCount(1, $contact);
-        $this->assertSame(route('home').'#contact', $contact->item(0)->getAttribute('href'));
+        $this->assertSame(route('public.contact'), $contact->item(0)->getAttribute('href'));
 
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
         if (is_string($directory) && $directory !== '') {

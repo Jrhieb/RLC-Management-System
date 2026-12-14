@@ -162,9 +162,9 @@
                 <p>Together, we can make a difference in the lives of children and families in Daraga, Albay.</p>
                 <div class="public-contact__information">
                     <h3>Getting in touch</h3>
-                    <p>Public contact details will be shared here once available. Please check back for ways to get in touch with RLCP.</p>
+                    <p>Visit our Contact page for ways to reach RLCP and help with your application.</p>
                 </div>
-                <a class="public-button public-button--gold" href="#activities">Community Updates <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
+                <a class="public-button public-button--gold" href="{{ route('public.contact') }}">Contact RLCP <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
             </div>
         </section>
 

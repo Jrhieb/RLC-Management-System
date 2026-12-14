@@ -102,6 +102,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));
             type = "text/javascript";
         }
+        else if (pathname === "/contact") body = await readFile(path.join(fixtures, "contact.html"));
         else if (pathname === "/about") body = await readFile(path.join(fixtures, "about.html"));
         else if (pathname === "/programs") body = await readFile(path.join(fixtures, "programs.html"));
         else if (pathname === "/community/activities") body = await readFile(path.join(fixtures, "activities.html"));
@@ -203,8 +204,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
             await navigate("#contact");
             await until("document.body.dataset.publicInitialized === 'true'");
-            await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href=\"#contact\"]').click()");
-            assert.equal(await evaluate("document.activeElement.id"), "contact");
+            await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href$=\"/contact\"]').click()");
+            await until("location.pathname === '/contact'");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('h1').click()");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
@@ -241,7 +242,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("CTAs resolve and program details work with the keyboard", async () => {
-            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
+            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
             assert.deepEqual(invalid, []);
             await evaluate("document.querySelector('summary').focus()");
             await key("Enter");
@@ -382,7 +383,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].filter(link => !link.closest('.about-post')).map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/about") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -438,7 +439,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/programs") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -512,8 +513,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 await screenshot(width === 1440 ? "activities-desktop" : "activities-mobile");
                 if (width < 960) await evaluate("document.querySelector('[data-menu-toggle]').click()");
                 await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Contact').click()");
-                await until("location.pathname === '/' && location.hash === '#contact'");
-                await until("document.querySelector('#contact-title')?.getBoundingClientRect().top >= document.querySelector('[data-public-header]')?.getBoundingClientRect().bottom && document.querySelector('#contact-title')?.getBoundingClientRect().top < innerHeight");
+                await until("location.pathname === '/contact' && !!document.querySelector('#contact-heading')");
             }
             await viewport(1440);
             await navigate();

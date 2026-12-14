@@ -23,7 +23,7 @@
                 <li><a href="{{ route('programs') }}">Programs</a></li>
                 <li><a href="{{ route('public.activities.index') }}">Community Activities</a></li>
                 <li><a href="{{ route('program-application') }}">Start an Application</a></li>
-                <li><a href="{{ route('home') }}#contact">Contact</a></li>
+                <li><a href="{{ route('public.contact') }}">Contact</a></li>
             </ul>
         </nav>
     </main>

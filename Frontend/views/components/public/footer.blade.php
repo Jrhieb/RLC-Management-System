@@ -11,9 +11,7 @@
                 <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>About RLCP</a>
                 <a href="{{ route('programs') }}" @if (request()->routeIs('programs')) aria-current="page" @endif>Programs</a>
                 <a href="{{ route('public.activities.index') }}" @if (request()->routeIs('public.activities.index')) aria-current="page" @endif>Activities</a>
-                @unless ($pagesOnly)
-                    <a href="{{ $homepageBase }}#contact">Contact</a>
-                @endunless
+                <a href="{{ route('public.contact') }}" @if (request()->routeIs('public.contact')) aria-current="page" @endif>Contact</a>
                 <a href="{{ route('program-application') }}">Start an Application</a>
                 <a href="{{ route('sitemap') }}" @if (request()->routeIs('sitemap')) aria-current="page" @endif>Site Map</a>
             </nav>
