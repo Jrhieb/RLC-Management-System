@@ -268,8 +268,7 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['About RLCP', 'Serving Our Community.', 'Community photo',
-                'Stories & Activities', '32 Years of Faithfulness', 'For Staff'])
+            ->assertSeeTextInOrder(['About RLCP', 'Serving Our Community.', 'Community photo', 'For Staff'])
             ->assertDontSee('pending RLCP approval')
             ->assertDontSee('<iframe', false)->assertDontSee('<video', false)
             ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false)
@@ -281,15 +280,7 @@ class PublicHomepageTest extends TestCase
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
         $xpath = new DOMXPath($document);
-        $posts = $xpath->query('//article[@class="about-post"]/a');
-        $this->assertCount(31, $posts);
-        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts->item(0)->getAttribute('href'));
-        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts->item(1)->getAttribute('href'));
-        $postImages = $xpath->query('//article[@class="about-post"]//img');
-        $this->assertCount(31, $postImages);
-        foreach ($postImages as $image) {
-            $this->assertFileExists(public_path(ltrim(parse_url($image->getAttribute('src'), PHP_URL_PATH), '/')));
-        }
+        $this->assertCount(0, $xpath->query('//article[@class="about-post"]'));
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
         foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
@@ -382,17 +373,12 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    #[DataProvider('publicActivityFilters')]
-    public function test_public_activities_filters_render_safe_empty_states_without_querying_records(string $query, string $filter, string $message): void
+    public function test_public_activities_shows_stories_and_shared_contact_navigation(): void
     {
-        Queue::fake();
-        $response = $this->get('/community/activities'.$query)->assertOk()->assertViewIs('public.activities')
-            ->assertSee('Community in Action')
-            ->assertSee('No public activities to share yet.')
-            ->assertSee($message)
-            ->assertDontSee('Attendance records')->assertDontSee('View Details')
-            ->assertDontSee('data-flux-sidebar', false)->assertDontSee('data-profile-name', false)
-            ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false);
+        $response = $this->get(route('public.activities.index'))->assertOk()->assertViewIs('public.activities')
+            ->assertSeeTextInOrder(['Community in Action', 'Stories & Activities', '32 Years of Faithfulness'])
+            ->assertDontSee('No public activities to share yet.')
+            ->assertDontSee('Attendance records');
 
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
@@ -400,53 +386,31 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($document);
-        $this->assertCount(0, $xpath->query('//main//form'));
-        $filters = $xpath->query('//nav[@aria-label="Activity filters"]/a');
-        $this->assertCount(3, $filters);
-        $current = [];
-        foreach ($filters as $link) {
-            parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $parameters);
-            $this->assertContains($parameters['filter'], ['upcoming', 'past', 'all']);
-            $this->assertSame(route('public.activities.index', ['filter' => $parameters['filter']]).'#activity-list', $link->getAttribute('href'));
-            if ($link->getAttribute('aria-current') === 'page') {
-                $current[] = $parameters['filter'];
-            }
+
+        $posts = $xpath->query('//article[@class="about-post"]/a');
+        $this->assertCount(31, $posts);
+        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts->item(0)->getAttribute('href'));
+        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts->item(1)->getAttribute('href'));
+        $postImages = $xpath->query('//article[@class="about-post"]//img');
+        $this->assertCount(31, $postImages);
+        foreach ($postImages as $image) {
+            $this->assertFileExists(public_path(ltrim(parse_url($image->getAttribute('src'), PHP_URL_PATH), '/')));
         }
-        $this->assertSame([$filter], $current);
-        $this->assertCount(0, $xpath->query('//nav[@aria-label="Pagination"] | //*[@aria-roledescription="carousel"]'));
-        foreach ($xpath->query('//img[not(ancestor::dialog)]') as $image) {
-            $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
-        }
-        foreach ($document->getElementsByTagName('a') as $link) {
-            $this->assertNotSame('Contact', trim($link->textContent));
-            $this->assertFalse(str_starts_with((string) parse_url($link->getAttribute('href'), PHP_URL_PATH), '/activities'));
-        }
+        $contact = $xpath->query('//nav[@aria-label="Main navigation"]/a[normalize-space()="Contact"]');
+        $this->assertCount(1, $contact);
+        $this->assertSame(route('home').'#contact', $contact->item(0)->getAttribute('href'));
 
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
-        if (is_string($directory) && $directory !== '' && $query === '?filter='.$filter) {
+        if (is_string($directory) && $directory !== '') {
             TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
-            file_put_contents($directory.'/activities-'.$filter.'.html', $response->getContent());
+            file_put_contents($directory.'/activities.html', $response->getContent());
         }
-        Mail::assertNothingOutgoing();
-        Queue::assertNothingPushed();
-    }
-
-    public static function publicActivityFilters(): array
-    {
-        return [
-            'default' => ['', 'upcoming', 'No upcoming public activities.'],
-            'upcoming' => ['?filter=upcoming', 'upcoming', 'No upcoming public activities.'],
-            'past' => ['?filter=past', 'past', 'No past public activities.'],
-            'all' => ['?filter=all', 'all', 'No public activities yet.'],
-            'unknown filter' => ['?filter=unapproved', 'upcoming', 'No upcoming public activities.'],
-            'array filter' => ['?filter%5B%5D=all', 'upcoming', 'No upcoming public activities.'],
-        ];
     }
 
     public function test_public_activities_cannot_select_or_open_an_operational_activity(): void
     {
         $this->get('/community/activities?filter=all&activity_id=1&is_public=1&page=2')->assertOk()
-            ->assertSee('No public activities yet.')
+            ->assertSeeText('Stories & Activities')
             ->assertDontSee('View Details')->assertDontSee('Attendance records');
         $this->get('/community/activities/1')->assertNotFound();
         $this->get('/activities/1')->assertRedirect(route('login'));

@@ -18,27 +18,14 @@
 .rlcp-public.public-about-page .about-story h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); }
 .rlcp-public.public-about-page .about-community-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid #bdb9b4; border-radius: 22px; background: linear-gradient(135deg, #dedbd6, #c4c0bb); color: #44403b; }
 
-.rlcp-public.public-about-page .about-posts { border-top: 1px solid var(--public-border); background: var(--public-surface); }
-.rlcp-public.public-about-page .about-posts h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); }
-.rlcp-public.public-about-page .about-posts__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; align-items: start; }
-.rlcp-public.public-about-page .about-post a { display: block; color: var(--public-ink); text-decoration: none; border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-soft); }
-.rlcp-public.public-about-page .about-post a:hover { border-color: var(--public-accent-text); }
-.rlcp-public.public-about-page .about-post a:focus-visible { outline: 2px solid var(--public-accent-text); outline-offset: 3px; }
-.rlcp-public.public-about-page .about-post img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 17px 17px 0 0; background: var(--public-border); }
-.rlcp-public.public-about-page .about-post__content { padding: 20px; }
-.rlcp-public.public-about-page .about-post h3 { font-size: 1.15rem; line-height: 1.35; }
-.rlcp-public.public-about-page .about-post p { margin-top: 8px; color: var(--public-muted); font-size: .95rem; }
-.rlcp-public.public-about-page .about-post__source { display: inline-block; margin-top: 14px; color: var(--public-accent-text); font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 960px) {
     .rlcp-public.public-about-page .public-navigation > a[aria-current="page"] { color: var(--public-warm-link); }
     .rlcp-public.public-about-page:not(.has-public-menu) .public-navigation > a[aria-current="page"] { color: #ffc107; }
     .rlcp-public.public-about-page .about-story__grid { grid-template-columns: 1fr; gap: 24px; }
-    .rlcp-public.public-about-page .about-posts__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
     .rlcp-public.public-about-page .about-hero { padding-block: 20px; }
     .rlcp-public.public-about-page .about-hero__frame { min-height: 260px; padding-inline: 16px; }
-    .rlcp-public.public-about-page .about-posts__grid { grid-template-columns: 1fr; gap: 16px; }
 }

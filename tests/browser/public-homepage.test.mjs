@@ -104,11 +104,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         }
         else if (pathname === "/about") body = await readFile(path.join(fixtures, "about.html"));
         else if (pathname === "/programs") body = await readFile(path.join(fixtures, "programs.html"));
-        else if (pathname === "/community/activities") {
-            const filter = url.searchParams.get("filter") || "upcoming";
-            assert.ok(["upcoming", "past", "all"].includes(filter));
-            body = await readFile(path.join(fixtures, `activities-${filter}.html`));
-        }
+        else if (pathname === "/community/activities") body = await readFile(path.join(fixtures, "activities.html"));
         else if (pathname === "/application") body = await readFile(path.join(fixtures, "application.html"));
         else if (pathname === "/favicon.ico") body = Buffer.alloc(0);
         else if (pathname === "/scope-probe") {
@@ -245,7 +241,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("CTAs resolve and program details work with the keyboard", async () => {
-            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
+            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
             assert.deepEqual(invalid, []);
             await evaluate("document.querySelector('summary').focus()");
             await key("Enter");
@@ -371,7 +367,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("About opens from Home, displays its posters and links directly to Facebook", async () => {
+        await t.test("About opens from Home and keeps its community photo", async () => {
             await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'About').focus()");
             await key("Enter");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
@@ -381,15 +377,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "About");
             assert.equal(await evaluate("document.querySelectorAll('[data-public-navigation] [aria-current]').length"), 1);
             assert.equal(await evaluate("document.querySelectorAll('main button, video, iframe, main form').length"), 0);
-            const postLinks = await evaluate("[...document.querySelectorAll('.about-post a')].map(link => link.href)");
-            assert.equal(postLinks.length, 31);
-            assert.equal(postLinks[0], "https://www.facebook.com/share/p/1CTZSKNbUH/");
-            assert.ok(postLinks.every(href => new URL(href).origin === "https://www.facebook.com"));
+            assert.equal(await evaluate("document.querySelectorAll('.about-post').length"), 0);
             assert.equal(await evaluate("[...document.querySelectorAll('[role=img]')].every(image => image.getAttribute('aria-label'))"), true);
             for (const href of await evaluate("[...document.querySelectorAll('a')].filter(link => !link.closest('.about-post')).map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/about") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -445,7 +438,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/programs") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -506,95 +499,22 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("public Activities filters, navigation and empty states work with and without JavaScript", async () => {
-            await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Activities').focus()");
-            await key("Enter");
-            await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
-            assert.equal(await evaluate("document.querySelector('h1').textContent"), "Community in Action");
-            assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Activities");
-            assert.equal(await evaluate("document.querySelectorAll('main article, main button, main form, [aria-roledescription=carousel], nav[aria-label=Pagination]').length"), 0);
-            assert.equal(await evaluate("[...document.images].filter(image => !image.closest('dialog')).every(image => image.getAttribute('alt') !== null && image.src.endsWith('/images/branding/rlc-logo.png'))"), true);
-            for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
-                const url = new URL(href);
-                assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
-                if (url.hash) assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
-            }
-            for (const [width, name] of [[1440, "desktop"], [1024, null], [768, "tablet"], [390, "mobile"], [320, null]]) {
-                await viewport(width, width < 640 ? 844 : 950);
-                assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false, `Activities overflow at ${width}px`);
-                assert.equal(await evaluate("[...document.querySelectorAll('.activities-filters a')].every(link => link.getBoundingClientRect().height >= 44)"), true);
-                if (name) {
-                    await evaluate("document.activeElement.blur()");
-                    await screenshot(`activities-${name}`);
-                }
-            }
-            await evaluate("document.querySelector('[data-menu-toggle]').focus()");
-            await key("Enter");
-            assert.equal(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')"), "true");
-            await key("Tab");
-            assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
-            await key("Escape");
-            assert.equal(await evaluate("document.activeElement.matches('[data-menu-toggle]')"), true);
-
-            for (const [filter, message] of [["past", "No past public activities."], ["all", "No public activities yet."], ["upcoming", "No upcoming public activities."]]) {
-                await evaluate(`document.querySelector('.activities-filters a[href*="filter=${filter}"]').focus()`);
-                // Exercise real keyboard focus after each full-page filter navigation.
-                await key("Tab");
-                await key("Tab", { modifiers: 8 });
-                assert.equal(await evaluate("document.activeElement.closest('.activities-filters') !== null"), true);
-                assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
-                await key("Enter");
-                await until(`document.readyState === 'complete' && document.getElementById('activity-list-title')?.textContent === ${JSON.stringify(message)}`);
-                assert.equal(await evaluate("new URL(location.href).searchParams.get('filter')"), filter);
-                assert.equal(await evaluate("document.querySelector('.activities-filters [aria-current]').href"), `${origin}/community/activities?filter=${filter}#activity-list`);
-            }
-            await evaluate("history.back()");
-            await until("document.getElementById('activity-list-title')?.textContent === 'No public activities yet.'");
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && document.getElementById('activity-list-title')?.textContent === 'No public activities yet.'");
-
-            await viewport(1440);
-            for (const theme of ["light", "dark"]) {
-                if (theme === "dark") {
-                    await evaluate("document.querySelector('[data-public-theme-toggle]').focus()");
-                    await key(" ");
-                    assert.equal(await evaluate("document.body.dataset.publicTheme"), "dark");
-                    await screenshot("activities-dark");
-                }
-                const contrast = await evaluate(`(() => {
-                    const luminance = color => {
-                        const channels = color.match(/[\\d.]+/g).slice(0, 3).map(Number).map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
-                        return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
-                    };
-                    return ['.activities-filters [aria-current]', '.activities-publication-note', '.activities-feature-empty'].map(selector => {
-                        const style = getComputedStyle(document.querySelector(selector));
-                        const foreground = luminance(style.color), background = luminance(style.backgroundColor);
-                        return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
-                    });
-                })()`);
-                assert.ok(contrast.every(ratio => ratio >= 4.5), `${theme} Activities text contrast: ${contrast}`);
-            }
-            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
-            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-            assert.equal(await evaluate("[...document.querySelectorAll('main *, .activities-hero')].every(element => getComputedStyle(element).animationName === 'none')"), true);
-            await command("Emulation.setEmulatedMedia", { features: [] });
-
-            await command("Emulation.setScriptExecutionDisabled", { value: true });
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
-            await viewport(320, 844);
-            assert.equal(await evaluate("document.querySelector('[data-public-navigation]').hidden"), false);
-            for (const filter of ["upcoming", "past", "all"]) {
-                await evaluate(`document.querySelector('.activities-filters a[href*="filter=${filter}"]').focus()`);
-                await key("Enter");
-                await until(`document.readyState === 'complete' && document.querySelector('.activities-filters [aria-current]')?.href.includes('filter=${filter}')`);
-                assert.equal(await evaluate("new URL(location.href).searchParams.get('filter')"), filter);
+        await t.test("Activities shows the stories and links to Contact on desktop and mobile", async () => {
+            for (const width of [1440, 390]) {
+                await viewport(width, 844);
+                await navigate("", "/community/activities");
+                await until("document.body.dataset.publicInitialized === 'true'");
+                assert.equal(await evaluate("document.querySelector('h1').textContent"), "Community in Action");
+                assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Activities");
+                assert.equal(await evaluate("document.querySelectorAll('.about-post').length"), 31);
+                assert.equal(await evaluate("getComputedStyle(document.querySelector('.about-post img')).objectFit"), "contain");
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false);
+                await screenshot(width === 1440 ? "activities-desktop" : "activities-mobile");
+                if (width < 960) await evaluate("document.querySelector('[data-menu-toggle]').click()");
+                await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Contact').click()");
+                await until("location.pathname === '/' && location.hash === '#contact'");
+                await until("document.querySelector('#contact-title')?.getBoundingClientRect().top >= document.querySelector('[data-public-header]')?.getBoundingClientRect().bottom && document.querySelector('#contact-title')?.getBoundingClientRect().top < innerHeight");
             }
-            await command("Emulation.setScriptExecutionDisabled", { value: false });
             await viewport(1440);
             await navigate();
         });

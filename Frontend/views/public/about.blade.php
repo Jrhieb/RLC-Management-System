@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Explore church stories and community activities from the RLCP Facebook posts.">
+    <meta name="description" content="Learn about Risen Lord Church Phils., Inc. and its community.">
     <meta name="theme-color" content="#B91C1C">
     <meta name="robots" content="noindex, nofollow">
     <title>About RLCP | Risen Lord Church Phils., Inc.</title>
@@ -35,27 +35,6 @@
             </div>
         </section>
 
-        <section class="public-section about-posts" aria-labelledby="about-posts-title">
-            <div class="public-container">
-                <h2 id="about-posts-title">Stories &amp; Activities</h2>
-                <div class="about-posts__grid">
-                    @foreach (config('about-posts') as $post)
-                        <article class="about-post">
-                            <a href="{{ $post['url'] }}">
-                                <img src="{{ asset('images/about-posts/'.$post['image']) }}" alt="" width="{{ $post['width'] }}" height="{{ $post['height'] }}" loading="lazy" decoding="async">
-                                <div class="about-post__content">
-                                    <h3>{{ $post['title'] }}</h3>
-                                    @isset($post['summary'])
-                                        <p>{{ $post['summary'] }}</p>
-                                    @endisset
-                                    <span class="about-post__source">View on Facebook</span>
-                                </div>
-                            </a>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-        </section>
     </main>
     <x-public.footer />
     <x-registration.dialog />
