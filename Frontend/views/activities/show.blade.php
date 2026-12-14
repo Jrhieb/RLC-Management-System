@@ -181,9 +181,8 @@
                 @include('activities.partials.attendance-matrix')
             </div>
         <dialog id="attendance-scanner-panel" data-scanner-panel class="rlca-scanner-panel" aria-labelledby="attendance-uid-heading">
-        <div class="rlca-checkin-grid">
-            <section class="rlc-panel" aria-labelledby="attendance-uid-heading">
-                <div class="rlca-section-heading">
+            <header class="rlca-sidebar-heading">
+                <div class="rlca-sidebar-title">
                     <h2 id="attendance-uid-heading">Scan attendance</h2>
                     <button type="button" class="rlc-button min-h-11 min-w-11" data-close-scanner-panel aria-label="Close scan panel">
                         <flux:icon.x-mark class="size-5" />
@@ -191,8 +190,11 @@
                 </div>
                 @if ($activity)
                     <p class="rlca-muted">{{ $activity->title }} · {{ $activity->activity_date->format('M j, Y') }}</p>
-                    @unless ($activity->attendance_closed_at)
-                        <p class="rlca-tag">{{ $activity->attendance_check_in_paused ? 'Check-in paused' : 'Check-in open' }}</p>
+                    <p class="rlca-tag">{{ $activity->attendance_closed_at ? 'Attendance finalized' : ($activity->attendance_check_in_paused ? 'Check-in paused' : 'Check-in open') }}</p>
+                @endif
+            </header>
+            <div class="rlca-sidebar-body">
+                @if ($activity && ! $activity->attendance_closed_at)
                         @can('closeAttendance', $activity)
                             <form method="POST" action="{{ route('attendance.scanning.update', $activity) }}" data-scanning-control>
                                 @csrf
@@ -203,14 +205,13 @@
                                 </flux:button>
                             </form>
                         @endcan
-                    @endunless
                 @endif
                 <div class="rlca-scan-controls">
                     <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start scanning</button>
                     <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled hidden>Stop scanning</button>
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
-                <p class="rlca-scanner-status" data-scanner-status role="status" aria-live="off">
+                <p @class(['rlca-scanner-status', 'sr-only' => $canRecord]) data-scanner-status role="status" aria-live="off">
                     @if ($canRecord)
                         Ready to start scanning.
                     @elseif ($activity?->attendance_closed_at)
@@ -284,24 +285,7 @@
                     </div>
                     <p class="rlca-help">Stopping pauses new UID inputs. Already queued submissions will finish in order.</p>
                 @endif
-            </section>
-            @if ($canRecord)
-            <details class="rlc-panel rlca-quick-checkin">
-                <summary>Check in by beneficiary ID</summary>
-                <p class="rlca-muted">Record attendance using the beneficiary ID.</p>
-                    <form method="POST" action="{{ route('activities.attendance.store', $activity) }}" class="rlca-form" data-manual-form>
-                        @csrf
-                        <div>
-                            <label for="attendance-beneficiary-id">Beneficiary ID</label>
-                            <input id="attendance-beneficiary-id" name="beneficiary_id" value="{{ old('beneficiary_id') }}" maxlength="50" required autocomplete="off" placeholder="Beneficiary ID" />
-                        </div>
-                        <button type="submit" class="rlc-button rlc-button-primary" data-manual-submit>Check In</button>
-                    </form>
-                    @error('beneficiary_id') <p class="rlca-error">{{ $message }}</p> @enderror
-                    <p class="rlca-help">Find an ID in the <a href="{{ route('beneficiaries.index') }}">Beneficiary Directory</a>.</p>
-            </details>
-            @endif
-        </div>
+            </div>
         </dialog>
         </div>
 

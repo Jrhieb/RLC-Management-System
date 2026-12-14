@@ -6,11 +6,7 @@
     margin-top: 18px;
 }
 .rlca-sheet-layout > * { min-width: 0; }
-.rlc-attendance-workspace .rlca-sheet-layout .rlca-checkin-grid {
-    grid-template-columns: minmax(0, 1fr);
-    margin: 0;
-    align-content: start;
-}
+.rlc-attendance-workspace { --rlca-scanner-width: 23rem; }
 .rlca-matrix-toolbar, .rlca-matrix-toolbar nav, .rlca-matrix-search {
     display: flex;
     align-items: center;
@@ -57,17 +53,36 @@
     position: fixed;
     inset: 0 0 0 auto;
     margin: 0;
-    width: min(100%, 25rem);
+    width: min(100%, var(--rlca-scanner-width));
     max-width: none;
     height: 100%;
     max-height: none;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border-inline-start: 1px solid var(--rlc-border);
     background: var(--rlc-surface);
     color: var(--rlc-ink);
 }
 .rlca-scanner-panel::backdrop { background: rgb(0 0 0 / .42); }
+.rlca-scanner-panel .rlca-sidebar-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--rlc-border);
+    background: var(--rlc-surface);
+}
+.rlca-scanner-panel .rlca-sidebar-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.rlca-scanner-panel .rlca-sidebar-body { padding: 16px 20px; }
+.rlca-scanner-panel [data-scanning-control] { margin: 12px 0; }
+.rlca-scanner-panel .rlca-scan-controls { margin-top: 12px; }
+.rlca-scanner-panel [data-close-scanner-panel] { padding: 0; }
 .rlca-scanner-panel .rlca-scan-dialog[open] {
     position: static;
     width: 100%;
@@ -78,20 +93,12 @@
     background: transparent;
     color: inherit;
 }
-.rlca-quick-checkin summary { cursor: pointer; font-weight: 600; }
 @media (min-width: 1100px) {
-    .rlca-sheet-layout:has(.rlca-scanner-panel[open]:not(:modal)) {
-        grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
-        align-items: start;
+    .rlc-attendance-workspace:has(.rlca-scanner-panel[open]:not(:modal)) {
+        margin-inline-end: var(--rlca-scanner-width);
     }
     .rlca-scanner-panel[open]:not(:modal) {
-        position: sticky;
-        inset: 16px auto auto;
-        width: 100%;
-        height: auto;
-        max-height: calc(100dvh - 32px);
-        border: 1px solid var(--rlc-border);
-        border-radius: 12px;
+        z-index: 15;
     }
 }
 .rlc-attendance-workspace { isolation: auto; }

@@ -250,7 +250,8 @@ export function createWorkspace(root) {
             phoneStatus.textContent = queue.paused ? 'Check-in paused. Retry to continue.'
                 : pending ? 'Check-in in progress\u2026'
                 : scannerHelp || (scanning ? 'Waiting for card\u2026 Tap the connected reader.' : phoneReady ? 'Waiting for card\u2026 Tap the card against your phone.'
-                    : 'Turn on NFC and allow access if prompted.');
+                    : scannerPanel && !phoneScan ? 'Start scanning to use NFC, or search by name or beneficiary ID.'
+                        : 'Turn on NFC and allow access if prompted.');
             beneficiaryCheckin.querySelector('button').disabled = queue.paused || pending > 0 || !selected();
         }
         selector.disabled = pending > 0;
@@ -613,7 +614,7 @@ export function createWorkspace(root) {
     });
 
     listen(startButton, 'click', () => {
-        if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused || phoneDialog?.open) return;
+        if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused || (!scannerPanel && phoneDialog?.open)) return;
         if (!phoneDialog) {
             startExternalScanner();
             return;
@@ -626,7 +627,7 @@ export function createWorkspace(root) {
         resetBeneficiarySearch();
         scannerHelp = '';
         nfcRetry.hidden = true;
-        openScanner();
+        if (!phoneDialog.open) openScanner();
         if (globalThis.isSecureContext && typeof globalThis.NDEFReader === 'function') {
             void startPhoneScan();
         } else {
@@ -718,7 +719,14 @@ export function createWorkspace(root) {
     listen(stopButton, 'click', () => {
         stopPhoneScan();
         scanning = false;
+        scannerHelp = '';
+        if (scannerPanel?.open) {
+            nfcRetry.hidden = true;
+            scanVisual.dataset.scanVisual = 'waiting';
+            openScanner();
+        }
         controls(queue);
+        if (scannerPanel?.open) startButton.focus();
     });
     listen(selector, 'change', () => {
         stopPhoneScan();
@@ -739,7 +747,9 @@ export function createWorkspace(root) {
             } else {
                 scannerPanel.showModal();
             }
+            if (phoneDialog && !phoneDialog.open) openScanner();
             panelTrigger.setAttribute('aria-expanded', 'true');
+            controls(queue);
         };
         listen(panelTrigger, 'click', showPanel);
         listen(find('[data-close-scanner-panel]'), 'click', () => scannerPanel.close());
@@ -749,11 +759,20 @@ export function createWorkspace(root) {
             scannerPanel.close();
         }, { capture: true });
         listen(scannerPanel, 'close', () => {
+            if (scannerPanel.open) return;
             stopPhoneScan();
             scanning = false;
+            scannerHelp = '';
             controls(queue);
             panelTrigger.setAttribute('aria-expanded', 'false');
             panelTrigger.focus();
+        });
+        listen(dockedScanner, 'change', () => {
+            if (!scannerPanel.open) return;
+            const focused = document.activeElement;
+            scannerPanel.close();
+            showPanel();
+            if (scannerPanel.contains(focused)) focused.focus({ preventScroll: true });
         });
         showPanel();
     }
