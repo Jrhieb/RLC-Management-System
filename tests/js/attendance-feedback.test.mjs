@@ -609,3 +609,19 @@ test('denied NFC access keeps the modal open and lets staff retry the permission
     assert.match(w.find('[data-phone-status]').textContent, /Waiting for card/);
     assert.equal(w.posts().length, 0);
 });
+
+test('an NFC scan in the attendance panel keeps the floating card hidden', async (t) => {
+    const w = workspace(t, [result()], { matches: [] });
+    w.start();
+    const card = w.find('[data-profile-card]');
+    w.find('[name="nfc_uid"]').value = '0027947780';
+    w.find('[data-uid-form]').emit('submit');
+
+    assert.equal(w.find('[data-scan-visual]').dataset.scanVisual, 'pending');
+    assert.equal(card.hidden, true);
+    await flush();
+
+    assert.equal(w.find('[data-scan-visual]').dataset.scanVisual, 'created');
+    assert.equal(w.find('[data-phone-person]').hidden, false);
+    assert.equal(card.hidden, true);
+});

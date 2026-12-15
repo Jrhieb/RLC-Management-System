@@ -331,6 +331,10 @@ export function createWorkspace(root) {
     }
 
     function renderCard(job, result, message, payload = null) {
+        if (job.modal && job.kind === 'uid') {
+            card.hidden = true;
+            return;
+        }
         const photo = find('[data-profile-photo]');
         photo.hidden = true;
         photo.removeAttribute('src');
