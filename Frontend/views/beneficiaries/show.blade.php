@@ -326,18 +326,31 @@
                     Write profile link to card
                 </button>
                 <p data-nfc-write-status role="status" class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"></p>
-                <form method="POST" data-nfc-unlink @if (! $beneficiary->nfc_uid) hidden @endif
-                      action="{{ route('beneficiaries.nfc.destroy', $beneficiary) }}"
-                      class="mt-4"
-                      onsubmit="return confirm('Unlink this card from the beneficiary?');">
-                    @csrf
-                    @method('DELETE')
-
-                    <button type="submit"
+                <div data-nfc-unlink class="mt-4" @if (! $beneficiary->nfc_uid) hidden @endif>
+                    <button type="button" aria-haspopup="dialog" aria-controls="nfc-unlink-dialog"
+                            onclick="document.getElementById('nfc-unlink-dialog').showModal()"
                             class="rounded-xl border border-red-300 px-5 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950">
                         Unlink Card
                     </button>
-                </form>
+                    <dialog id="nfc-unlink-dialog" class="rlcr-archive-dialog rlcr-profile-archive"
+                            aria-labelledby="nfc-unlink-title" aria-describedby="nfc-unlink-description" x-data="{ saving: false }">
+                        <h2 id="nfc-unlink-title" class="text-lg font-semibold">Are you sure you want to unlink this card?</h2>
+                        <p id="nfc-unlink-description" class="my-3">This card will no longer work for this beneficiary’s attendance check-in. Previous attendance records will stay in place.</p>
+                        <form method="POST" action="{{ route('beneficiaries.nfc.destroy', $beneficiary) }}"
+                              class="flex flex-wrap justify-end gap-2"
+                              x-on:submit="if (saving) $event.preventDefault(); else saving = true">
+                            @csrf
+                            @method('DELETE')
+
+                            <button type="button" class="rounded-xl border border-zinc-300 px-5 py-3 text-sm"
+                                    onclick="this.closest('dialog').close()" autofocus>Cancel</button>
+                            <button type="submit" :disabled="saving"
+                                    class="rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+                                Unlink card
+                            </button>
+                        </form>
+                    </dialog>
+                </div>
                 @include('beneficiaries.partials.nfc-registration-dialog', [
                     'nfcUrl' => route('beneficiaries.nfc.update', $beneficiary),
                     'nfcName' => $beneficiary->full_name,
