@@ -58,6 +58,19 @@ class NfcCardLinkTest extends TestCase
             ->assertDontSee('card-attendance-title', false);
     }
 
+    public function test_unlinked_profile_does_not_open_the_card_attendance_panel(): void
+    {
+        $caseworker = $this->authorize();
+        $beneficiary = $this->beneficiary(self::UID, $caseworker);
+        $beneficiary->forceFill(['nfc_uid' => null])->save();
+        $this->activity('Today community session', now()->toDateString());
+
+        $this->get(route('beneficiaries.show', $beneficiary))
+            ->assertOk()
+            ->assertDontSee('card-attendance-title', false)
+            ->assertDontSeeText('Today community session');
+    }
+
     public function test_invalid_unknown_and_inactive_cards_are_rejected(): void
     {
         $caseworker = $this->authorize();
