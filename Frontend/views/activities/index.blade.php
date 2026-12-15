@@ -9,10 +9,22 @@
                 </p>
             </div>
 
-            <a href="{{ route('activities.create') }}"
-               class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
-                + Add Activity
-            </a>
+            @can('create', \App\Models\ProgramActivity::class)
+                <flux:modal.trigger name="activities-add">
+                    <button type="button" class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
+                        + Add Activity
+                    </button>
+                </flux:modal.trigger>
+                <flux:modal name="activities-add" scroll="body" class="w-full max-w-2xl" :dismissible="false" aria-labelledby="activities-add-title">
+                    <div class="space-y-3">
+                        <flux:heading id="activities-add-title" size="lg">Add Activity</flux:heading>
+                        @include('activities.create-form', ['inModal' => true, 'compact' => true])
+                    </div>
+                </flux:modal>
+                @if (old('_activity_modal'))
+                    <div data-reopen-list-activity="true" x-data x-init="$nextTick(() => $flux.modal('activities-add').show())"></div>
+                @endif
+            @endcan
         </div>
 
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

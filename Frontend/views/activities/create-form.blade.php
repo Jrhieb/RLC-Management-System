@@ -1,3 +1,4 @@
+@php($compact ??= false)
 @if ($errors->any())
     <div role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
         <p class="font-semibold">Please check the following:</p>
@@ -10,20 +11,20 @@
 @endif
 
 <form method="POST" action="{{ route('activities.store') }}"
-      class="{{ $inModal ? 'space-y-4' : 'space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900' }}">
+      class="{{ $compact ? 'grid grid-cols-2 gap-3' : ($inModal ? 'space-y-4' : 'space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900') }}">
     @csrf
     @if ($inModal)
         <input type="hidden" name="_activity_modal" value="1">
     @endif
 
-    <div>
+    <div @class(['col-span-2' => $compact])>
         <label for="title" class="mb-2 block text-sm font-medium">Activity title *</label>
         <input id="title" name="title" type="text" required maxlength="255"
                value="{{ old('title') }}"
                class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-600 dark:bg-zinc-800">
     </div>
 
-    <div class="grid gap-5 md:grid-cols-2">
+    <div class="{{ $compact ? 'contents' : 'grid gap-5 md:grid-cols-2' }}">
         <div>
             <label for="activity_date" class="mb-2 block text-sm font-medium">Date *</label>
             <input id="activity_date" name="activity_date" type="date" required
@@ -60,13 +61,13 @@
                class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-600 dark:bg-zinc-800">
     </div>
 
-    <div>
+    <div @class(['col-span-2' => $compact])>
         <label for="description" class="mb-2 block text-sm font-medium">Description</label>
-        <textarea id="description" name="description" rows="5" maxlength="5000"
+        <textarea id="description" name="description" rows="{{ $compact ? 2 : 5 }}" maxlength="5000"
                   class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-600 dark:bg-zinc-800">{{ old('description') }}</textarea>
     </div>
 
-    <div class="flex flex-wrap gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-700">
+    <div @class(['flex flex-wrap gap-3 border-t border-zinc-200 dark:border-zinc-700', 'col-span-2 justify-end pt-3' => $compact, 'pt-5' => ! $compact])>
         <button type="submit"
                 class="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white hover:bg-violet-700">
             Save Activity

@@ -254,6 +254,25 @@ class DashboardTest extends TestCase
             ->assertSee('value="Activity in progress"', false);
     }
 
+    public function test_activities_list_opens_the_add_activity_modal_after_validation_errors(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user)->get(route('activities.index'))->assertOk()
+            ->assertSee('id="activities-add-title"', false)
+            ->assertSee('data-flux-modal-overflow', false)
+            ->assertDontSee('data-reopen-list-activity', false);
+
+        $this->from(route('activities.index'))->post(route('activities.store'), [
+            '_activity_modal' => '1',
+            'title' => 'Activity in progress',
+        ])->assertRedirect(route('activities.index'))->assertSessionHasErrors(['activity_date', 'development_area']);
+
+        $this->get(route('activities.index'))->assertOk()
+            ->assertSee('data-reopen-list-activity="true"', false)
+            ->assertSee('value="Activity in progress"', false);
+    }
+
     private function application(string $status, array $attributes = []): BeneficiaryApplication
     {
         return BeneficiaryApplication::create($attributes + [
