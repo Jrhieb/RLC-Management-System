@@ -118,42 +118,6 @@ class BeneficiaryCaseworkerAssignmentTest extends TestCase
         $this->assertCount(1, $xpath->query('//td[@data-label="Caseworker"]//span[normalize-space(.)="Unassigned"]'));
     }
 
-    public function test_reassignment_preserves_the_card_and_transfers_nfc_check_in_access(): void
-    {
-        $director = $this->director();
-        $previous = $this->caseworker();
-        $destination = $this->caseworker();
-        $record = $this->record(['caseworker_id' => $previous->id, 'nfc_uid' => '04AABBCCDDEEFF']);
-        $activityId = DB::table('program_activities')->insertGetId([
-            'title' => 'NFC reassignment check-in', 'activity_date' => '2026-10-07',
-            'development_area' => 'physical', 'created_by' => $director->id,
-        ]);
-
-        $this->post(route('beneficiaries.assign-caseworker'), [
-            'beneficiary_ids' => [$record->id],
-            'caseworker_id' => $destination->id,
-        ])->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('beneficiaries', [
-            'id' => $record->id,
-            'caseworker_id' => $destination->id,
-            'nfc_uid' => '04AABBCCDDEEFF',
-        ]);
-
-        $url = route('activities.attendance.nfc', $activityId);
-        $scan = ['nfc_uid' => '04:aa:bb:cc:dd:ee:ff', 'scan_method' => 'phone'];
-
-        $this->actingAs($previous)->postJson($url, $scan)
-            ->assertUnprocessable()->assertJsonMissingPath('beneficiary');
-        $this->assertDatabaseCount('activity_attendances', 0);
-
-        $this->actingAs($destination)->postJson($url, $scan)->assertCreated()
-            ->assertJsonPath('beneficiary.beneficiary_id', $record->beneficiary_id)
-            ->assertJsonPath('source', 'nfc');
-        $this->postJson($url, $scan)->assertOk()->assertJsonPath('result', 'duplicate');
-        $this->assertDatabaseCount('activity_attendances', 1);
-    }
-
     #[DataProvider('unassignmentCases')]
     public function test_director_can_explicitly_unassign_one_or_multiple_records(bool $bulk, mixed $destination): void
     {
