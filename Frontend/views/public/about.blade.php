@@ -25,7 +25,7 @@
 </head>
 <body class="rlcp-public public-about-page" id="page-top" data-public-home>
     <a class="public-skip" href="#main-content">Skip to content</a>
-    <div class="about-header"><x-public.header /></div>
+    <x-public.header :landing="true" />
     <main id="main-content" tabindex="-1">
         @include('welcome')
     </main>
