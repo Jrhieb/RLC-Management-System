@@ -40,5 +40,5 @@
         <p class="registration-login"><a href="{{ route('registration.code') }}">Enter verification code</a></p>
     @endif
     <p class="registration-review-note">Creating an account does not grant staff access. Every Caseworker account requires Director approval.</p>
-    <p class="registration-login">Already have an account? <a href="{{ $embedded ? route('login') : route('home').'#staff-login' }}" @if ($embedded) data-staff-login-open @endif>Log In</a></p>
+    <p class="registration-login">Already have an account? <a href="{{ $embedded ? route('login') : route('about').'#staff-login' }}" @if ($embedded) data-staff-login-open @endif>Log In</a></p>
 </div>

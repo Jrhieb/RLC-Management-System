@@ -87,14 +87,14 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(function (Request $request) {
             $request->session()->reflash();
 
-            return redirect()->to(route('home').'#staff-login');
+            return redirect()->to(route('about').'#staff-login');
         });
         Fortify::verifyEmailView(fn () => view('livewire.auth.verify-email'));
         Fortify::twoFactorChallengeView(fn () => view('livewire.auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('livewire.auth.confirm-password'));
-        Fortify::resetPasswordView(fn () => response()->view('welcome', ['staffAuthPanel' => 'reset'])
+        Fortify::resetPasswordView(fn () => response()->view('public.about', ['staffAuthPanel' => 'reset'])
             ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer'));
-        Fortify::requestPasswordResetLinkView(fn () => response()->view('welcome', ['staffAuthPanel' => 'forgot'])
+        Fortify::requestPasswordResetLinkView(fn () => response()->view('public.about', ['staffAuthPanel' => 'forgot'])
             ->header('Cache-Control', 'private, no-store'));
     }
 

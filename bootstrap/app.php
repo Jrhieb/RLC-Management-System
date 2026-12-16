@@ -52,7 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $exception, Request $request): ?Response {
             if ($exception instanceof ValidationException && $request->routeIs('login.store')) {
-                $exception->redirectTo(route('home').'#staff-login');
+                $exception->redirectTo(route('about').'#staff-login');
             }
 
             if (! $request->is('register', 'register/*')) {

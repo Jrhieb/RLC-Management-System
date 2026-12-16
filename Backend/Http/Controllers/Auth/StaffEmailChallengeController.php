@@ -19,7 +19,7 @@ class StaffEmailChallengeController extends Controller
             return redirect()->route('login');
         }
 
-        return response()->view('welcome', ['staffAuthPanel' => 'email-code'])
+        return response()->view('public.about', ['staffAuthPanel' => 'email-code'])
             ->header('Cache-Control', 'private, no-store');
     }
 

@@ -1,40 +1,10 @@
-<!DOCTYPE html>
-{{-- Ito ang public entry point para sa RLCP information, application links, at staff access. --}}
-<html lang="en" class="rlcp-public-document">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Risen Lord Church Phils., Inc. — growing in faith and supporting children and families through learning and community care in Daraga, Albay.">
-    <meta name="theme-color" content="#B91C1C">
-    <title>RLCP | Growing in Faith. Building Brighter Futures.</title>
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ route('home') }}">
-    <meta property="og:title" content="RLCP | Growing in Faith. Building Brighter Futures.">
-    <meta property="og:description" content="Supporting children and families through faith, learning, and community care in Daraga, Albay.">
-    <meta property="og:image" content="{{ asset('images/branding/rlcp-social-preview.jpg') }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Risen Lord Church Phils., Inc. emblem beside Growing in Faith. Building Brighter Futures.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ asset('images/branding/rlcp-social-preview.jpg') }}">
-    <meta name="twitter:image:alt" content="Risen Lord Church Phils., Inc. emblem beside Growing in Faith. Building Brighter Futures.">
-    <link rel="icon" href="{{ asset('images/branding/rlc-logo.png') }}" type="image/png">
-    @fonts
-    @vite(['Frontend/css/public-home.css', 'Frontend/js/public-home.js'])
-</head>
-<body class="rlcp-public" data-public-home>
-    {{-- Public presentation only. Draft copy and replacement images: docs/public-homepage.md.
-         Never use operational activities, beneficiary records, or private files here. --}}
-    <a class="public-skip" href="#main-content">Skip to content</a>
-    <x-public.header :landing="true" />
-    <main id="main-content" tabindex="-1">
         <section class="public-hero" id="home" aria-labelledby="hero-title">
             <img class="public-hero__image" src="{{ asset('images/homepage/placeholders/hero-1440.webp') }}"
                  srcset="{{ asset('images/homepage/placeholders/hero-768.webp') }} 768w, {{ asset('images/homepage/placeholders/hero-1440.webp') }} 1440w, {{ asset('images/homepage/placeholders/hero-1920.webp') }} 1920w"
-                 sizes="100vw" alt="" width="1440" height="960" fetchpriority="high">
+                 sizes="100vw" alt="" width="1440" height="960" loading="lazy" decoding="async">
             <div class="public-hero__content public-container">
                 <p class="public-eyebrow public-eyebrow--hero">Faith <span>•</span> Care <span>•</span> Community</p>
-                <h1 id="hero-title">Growing in Faith.<br><span>Building Brighter Futures.</span></h1>
+                <h2 id="hero-title">Growing in Faith.<br><span>Building Brighter Futures.</span></h2>
                 <p class="public-hero__intro">Supporting children and families through faith, learning, and community care.</p>
                 <div class="public-actions">
                     <a class="public-button public-button--gold" href="{{ route('programs') }}">Explore Our Programs <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
@@ -179,10 +149,3 @@
                 </x-public.activity-popup>
             </div>
         </section>
-    </main>
-
-    <x-public.footer :landing="true" />
-    <x-registration.dialog />
-    <x-staff-login-dialog :panel="$staffAuthPanel ?? 'login'" />
-</body>
-</html>

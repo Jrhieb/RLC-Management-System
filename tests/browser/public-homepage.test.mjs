@@ -61,7 +61,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await command("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: keyName, code: keyName === " " ? "Space" : keyName, windowsVirtualKeyCode: codes[keyName], text, unmodifiedText: text, ...options });
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: keyName, code: keyName === " " ? "Space" : keyName, windowsVirtualKeyCode: codes[keyName], ...options });
     }
-    async function navigate(hash = "", pathname = "/") {
+    async function navigate(hash = "", pathname = "/about") {
         await command("Page.navigate", { url: origin + pathname + hash });
         await until("document.readyState === 'complete' && !!document.querySelector('[data-public-home]')");
     }
@@ -97,7 +97,10 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         if ((url.origin !== origin && !bootstrapAsset) || params.request.method !== "GET") {
             throw new Error("A page attempted a request outside the isolated public fixture.");
         }
-        if (pathname === "/") body = html;
+        if (pathname === "/") {
+            await command("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 302, responseHeaders: [{ name: "Location", value: "/about" }] });
+            return;
+        }
         else if (/^\/livewire-[a-f0-9]+\/livewire\.min\.js$/.test(pathname)) {
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));
             type = "text/javascript";
@@ -190,7 +193,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Enter");
             assert.equal(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')"), "true");
             await key("Tab");
-            assert.equal(await evaluate("document.activeElement.getAttribute('href')"), "#home");
+            assert.equal(await evaluate("new URL(document.activeElement.href).pathname"), "/about");
             assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
             await key("Escape");
             assert.equal(await evaluate("document.activeElement.matches('[data-menu-toggle]')"), true);
@@ -199,13 +202,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Tab");
             await key("Tab");
             await key("Tab");
-            await key("Tab");
             await key("Enter");
             await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
             await navigate("#contact");
             await until("document.body.dataset.publicInitialized === 'true'");
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href$=\"/contact\"]').click()");
-            await until("location.pathname === '/contact'");
+            await until("location.pathname === '/contact' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('h1').click()");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
@@ -218,6 +220,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("tabs support arrows, Home, End, Space, click and direct fragments", async () => {
+            await navigate();
+            await until("document.body.dataset.publicInitialized === 'true'");
             await evaluate("document.getElementById('tab-story').focus()");
             await key("ArrowRight");
             assert.equal(await evaluate("document.activeElement.id"), "tab-mission");
@@ -286,7 +290,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("every public page opens its login popup from header and footer on desktop and mobile", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
-                for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
+                for (const pathname of ["/about", "/programs", "/community/activities", "/application"]) {
                     await navigate("", pathname);
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('#staff-login-dialog').length"), 1, `${pathname} includes one login popup`);
@@ -322,7 +326,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("Caseworker links open registration overlays on every public page and switch from login", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
-                for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
+                for (const pathname of ["/about", "/programs", "/community/activities", "/application"]) {
                     await navigate("", pathname);
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('[data-registration-dialog]').length"), 1, `${pathname} includes one registration popup`);
@@ -368,11 +372,11 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("About opens from Home and keeps its community photo", async () => {
-            await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'About').focus()");
-            await key("Enter");
+        await t.test("Home redirects to About and preserves section anchors", async () => {
+            await navigate("#care", "/");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('h1').textContent"), "About RLCP");
+            assert.equal(await evaluate("location.hash"), "#care");
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "About");

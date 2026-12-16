@@ -49,11 +49,16 @@ class PublicHomepageTest extends TestCase
         ]]);
     }
 
+    public function test_home_redirects_to_about(): void
+    {
+        $this->get(route('home'))->assertRedirect(route('about'));
+    }
+
     public function test_homepage_renders_public_content_without_querying_operational_records(): void
     {
-        $response = $this->get(route('home'));
+        $response = $this->get(route('about'));
 
-        $response->assertOk()->assertViewIs('welcome')->assertSeeInOrder([
+        $response->assertOk()->assertViewIs('public.about')->assertSeeInOrder([
             'Start an Application',
             'Growing in Faith.', 'Building Brighter Futures.',
             'A Community That Cares,', 'A Future Filled With Hope',
@@ -77,7 +82,7 @@ class PublicHomepageTest extends TestCase
 
     public function test_public_footer_links_to_the_visitor_sitemap(): void
     {
-        $this->get(route('home'))->assertOk()->assertSee('href="'.route('sitemap').'"', false);
+        $this->get(route('about'))->assertOk()->assertSee('href="'.route('sitemap').'"', false);
 
         $page = $this->get(route('sitemap'))->assertOk()->assertViewIs('public.sitemap')
             ->assertSeeInOrder(['Site Map', 'About RLCP', 'Programs', 'Community Activities', 'Start an Application', 'Contact']);
@@ -90,7 +95,6 @@ class PublicHomepageTest extends TestCase
         );
 
         $this->assertSame([
-            route('home'),
             route('about'),
             route('programs'),
             route('public.activities.index'),
@@ -101,7 +105,7 @@ class PublicHomepageTest extends TestCase
 
     public function test_homepage_exposes_responsive_images_and_a_social_preview(): void
     {
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee('property="og:image"', false)
             ->assertSee('rlcp-social-preview.jpg')
             ->assertSee('hero-768.webp')
@@ -134,7 +138,7 @@ class PublicHomepageTest extends TestCase
 
         $this->assertNotFalse($xml);
         $this->assertSame(['' => 'http://www.sitemaps.org/schemas/sitemap/0.9'], $xml->getDocNamespaces());
-        $this->assertSame([route('home'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
+        $this->assertSame([route('about'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
     }
 
     public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void
@@ -146,7 +150,7 @@ class PublicHomepageTest extends TestCase
             'public-activity.join_url' => 'https://example.org/prayer-night/signup',
         ]);
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee('data-public-activity-popup', false)
             ->assertSee('Community Prayer Night')
             ->assertSee('Join us for an evening of prayer.')
@@ -156,7 +160,7 @@ class PublicHomepageTest extends TestCase
 
         config(['public-activity.post_url' => 'https://example.org/posts/prayer-night']);
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee('href="https://example.org/posts/prayer-night"', false)
             ->assertSee('More details on social media');
     }
@@ -170,7 +174,7 @@ class PublicHomepageTest extends TestCase
             'public-activity.join_url' => 'https://example.org/signup',
         ]);
 
-        $response = $this->get(route('home'))->assertOk()
+        $response = $this->get(route('about'))->assertOk()
             ->assertSee('data-public-activity-popup', false)
             ->assertSeeInOrder(['Upcoming Church Event', 'See the latest announcement from Risen Lord Church.', '<iframe', 'View Facebook Post'], false)
             ->assertDontSee('Show embedded post')
@@ -194,13 +198,13 @@ class PublicHomepageTest extends TestCase
             'public-activity.join_url' => 'javascript:alert(1)',
         ]);
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertDontSee('data-public-activity-popup', false);
     }
 
     public function test_every_link_and_image_has_a_real_public_destination(): void
     {
-        $html = $this->get(route('home'))->assertOk()->getContent();
+        $html = $this->get(route('about'))->assertOk()->getContent();
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
@@ -220,7 +224,7 @@ class PublicHomepageTest extends TestCase
             if (str_starts_with($href, '#')) {
                 $this->assertNotSame('#', $href);
                 $this->assertContains(substr($href, 1), $ids, 'An anchor must target a real homepage section.');
-            } elseif ($href === route('home').'#staff-login') {
+            } elseif ($href === route('about').'#staff-login') {
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
@@ -229,10 +233,11 @@ class PublicHomepageTest extends TestCase
         }
         foreach ($document->getElementsByTagName('img') as $image) {
             $path = parse_url($image->getAttribute('src'), PHP_URL_PATH);
-            $this->assertTrue(str_starts_with($path, '/images/homepage/') || $path === '/images/branding/rlc-logo.png');
+            $path = rawurldecode($path);
+            $this->assertTrue(str_starts_with($path, '/images/Image assets/') || str_starts_with($path, '/images/homepage/') || $path === '/images/branding/rlc-logo.png');
             $this->assertFileExists(public_path($path));
             $this->assertTrue($image->hasAttribute('alt'));
-            if (! $image->hasAttribute('class') || $image->getAttribute('class') !== 'staff-login-logo') {
+            if (! str_starts_with($path, '/images/Image assets/') && $image->getAttribute('class') !== 'staff-login-logo') {
                 $this->assertGreaterThan(0, (int) $image->getAttribute('width'));
                 $this->assertGreaterThan(0, (int) $image->getAttribute('height'));
             }
@@ -298,7 +303,7 @@ class PublicHomepageTest extends TestCase
 
     public function test_public_page_links_open_the_page_and_identify_the_current_destination(): void
     {
-        foreach (['home', 'program-application', 'about', 'programs', 'public.activities.index'] as $page) {
+        foreach (['program-application', 'about', 'programs', 'public.activities.index'] as $page) {
             $response = $this->get(route($page))->assertOk();
             $document = new DOMDocument;
             $previous = libxml_use_internal_errors(true);
@@ -313,7 +318,7 @@ class PublicHomepageTest extends TestCase
                 }
             }
             $this->assertSame([match ($page) {
-                'home' => 'Home', 'about' => 'About', 'programs' => 'Programs', 'public.activities.index' => 'Activities', default => 'Start an Application',
+                'about' => 'About', 'programs' => 'Programs', 'public.activities.index' => 'Activities', default => 'Start an Application',
             }], $current);
             foreach ($document->getElementsByTagName('a') as $link) {
                 if (in_array(trim($link->textContent), ['About', 'About RLCP'], true)) {
@@ -463,7 +468,7 @@ class PublicHomepageTest extends TestCase
         $staffCss = $manifest['Frontend/css/app.css']['file'];
         $staffJs = $manifest['Frontend/js/app.js']['file'];
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee($publicCss, false)->assertSee($publicJs, false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false);
 

@@ -34,7 +34,7 @@
 .rlcp-public [hidden] { display: none !important; }
 .rlcp-public :where(h1, h2, h3, p, figure) { margin: 0; }
 .rlcp-public :where(h1, h2, h3) { font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.rlcp-public h1 { font-size: clamp(2.8rem, 4.6vw, 4.25rem); letter-spacing: -.045em; }
+.rlcp-public h1, .rlcp-public #hero-title { font-size: clamp(2.8rem, 4.6vw, 4.25rem); letter-spacing: -.045em; }
 .rlcp-public h2 { font-size: clamp(2rem, 3vw, 2.8rem); letter-spacing: -.035em; }
 .rlcp-public h3 { font-size: 1.25rem; letter-spacing: -.015em; }
 .rlcp-public a { color: inherit; text-decoration: none; }
@@ -132,8 +132,8 @@
     background: linear-gradient(90deg, rgb(45 9 7 / 94%) 0%, rgb(45 9 7 / 78%) 43%, rgb(24 24 24 / 48%) 100%);
 }
 .rlcp-public .public-hero__content { position: relative; padding-block: 205px 100px; min-height: 670px; }
-.rlcp-public .public-hero h1 { max-width: 860px; margin-bottom: 24px; }
-.rlcp-public .public-hero h1 span { color: var(--public-gold); }
+.rlcp-public .public-hero #hero-title { max-width: 860px; margin-bottom: 24px; }
+.rlcp-public .public-hero #hero-title span { color: var(--public-gold); }
 .rlcp-public .public-hero__intro { max-width: 510px; font-size: 1.18rem; line-height: 1.6; color: #f4e9e0; }
 .rlcp-public .public-eyebrow {
     display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: var(--public-accent-text);
@@ -322,7 +322,7 @@
     .rlcp-public { font-size: 16px; }
     .rlcp-public .public-container { width: calc(100% - 40px); }
     .rlcp-public .public-section { padding-block: 56px; }
-    .rlcp-public h1 { font-size: clamp(2.25rem, 8.8vw, 3.7rem); }
+    .rlcp-public h1, .rlcp-public #hero-title { font-size: clamp(2.25rem, 8.8vw, 3.7rem); }
     .rlcp-public .public-welcome { padding: 8px 16px; font-size: .7rem; }
     .rlcp-public .public-header { gap: 18px; padding-block: 22px; }
     .rlcp-public .public-brand { gap: 10px; }

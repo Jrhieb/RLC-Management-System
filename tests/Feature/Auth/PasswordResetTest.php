@@ -112,8 +112,8 @@ class PasswordResetTest extends TestCase
                 ->assertRedirect(route('login', absolute: false));
 
             $this->assertGuest();
-            $this->get(route('login'))->assertRedirect(route('home').'#staff-login');
-            $this->get(route('home'))->assertOk()
+            $this->get(route('login'))->assertRedirect(route('about').'#staff-login');
+            $this->get(route('about'))->assertOk()
                 ->assertSee('Your password has been reset successfully. You can now log in using your new password.')
                 ->assertSee('data-open-on-load', false)
                 ->assertSee('name="password"', false);

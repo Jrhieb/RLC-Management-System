@@ -25,15 +25,15 @@ class LoginSessionIntegrityTest extends TestCase
         $this->useIsolatedDatabaseSessionsWithCsrf();
         $password = Str::random(24);
         $user = User::factory()->create(['role' => $role, 'password' => Hash::make($password)]);
-        $form = $this->get(route('home'))->assertOk()->assertSee('id="staff-login-dialog"', false);
+        $form = $this->get(route('about'))->assertOk()->assertSee('id="staff-login-dialog"', false);
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $invalid = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password.'x'])
-            ->assertRedirect(route('home').'#staff-login');
+            ->assertRedirect(route('about').'#staff-login');
         $this->assertGuest();
         $this->nextRequest($invalid);
 
-        $form = $this->get(route('home'))->assertOk();
+        $form = $this->get(route('about'))->assertOk();
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $login = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password])
@@ -47,7 +47,7 @@ class LoginSessionIntegrityTest extends TestCase
         $this->assertGuest();
         $this->nextRequest($logout);
 
-        $form = $this->get(route('home'))->assertOk();
+        $form = $this->get(route('about'))->assertOk();
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => $password])
@@ -63,7 +63,7 @@ class LoginSessionIntegrityTest extends TestCase
         $this->useIsolatedDatabaseSessionsWithCsrf();
         $password = Str::random(24);
         $user = User::factory()->create(['password' => Hash::make($password)]);
-        $form = $this->get(route('home'))->assertOk();
+        $form = $this->get(route('about'))->assertOk();
         $cookieName = config('session.cookie');
         $originalCookie = $form->getCookie($cookieName)->getValue();
         $token = $this->formToken($form);
@@ -86,7 +86,7 @@ class LoginSessionIntegrityTest extends TestCase
     {
         $this->useIsolatedDatabaseSessionsWithCsrf();
         $user = User::factory()->create();
-        $form = $this->get(route('home'))->assertOk();
+        $form = $this->get(route('about'))->assertOk();
         $token = $this->formToken($form);
         $this->nextRequest($form);
         $login = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => 'password']);

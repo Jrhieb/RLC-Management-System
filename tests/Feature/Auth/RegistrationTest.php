@@ -183,7 +183,7 @@ class RegistrationTest extends TestCase
         foreach ($registerRoutes as $route) {
             $this->assertStringStartsWith(RegistrationController::class.'@', $route->getActionName());
         }
-        $this->get(route('home'))->assertOk()->assertSee(route('register'));
+        $this->get(route('about'))->assertOk()->assertSee(route('register'));
     }
 
     public function test_request_queues_delivery_stores_only_hashes_and_never_creates_a_user(): void

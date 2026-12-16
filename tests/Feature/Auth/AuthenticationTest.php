@@ -16,9 +16,9 @@ class AuthenticationTest extends TestCase
 
     public function test_login_redirects_to_the_staff_login_dialog(): void
     {
-        $this->get(route('login'))->assertRedirect(route('home').'#staff-login');
+        $this->get(route('login'))->assertRedirect(route('about').'#staff-login');
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee('id="staff-login-dialog"', false)
             ->assertSee('action="'.route('login.store').'"', false);
     }
@@ -44,18 +44,18 @@ class AuthenticationTest extends TestCase
     {
         $email = $knownEmail ? User::factory()->create()->email : 'unknown@example.test';
 
-        $response = $this->from(route('home'))->post(route('login.store'), [
+        $response = $this->from(route('about'))->post(route('login.store'), [
             'email' => $email,
             'password' => 'wrong-password',
         ]);
 
-        $response->assertRedirect(route('home').'#staff-login')
+        $response->assertRedirect(route('about').'#staff-login')
             ->assertSessionHasErrors(['email' => __('auth.failed')])
             ->assertSessionHasInput('email', $email)
             ->assertSessionMissing('_old_input.password');
 
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('home'))->assertOk()
+            ->get(route('about'))->assertOk()
             ->assertSee('The login information you entered is incorrect.')
             ->assertSee('data-login-rejected', false)
             ->assertSee('aria-describedby="staff-login-password-error"', false)
@@ -73,17 +73,17 @@ class AuthenticationTest extends TestCase
 
     public function test_login_validation_marks_the_field_that_requires_correction(): void
     {
-        $this->from(route('home'))->post(route('login.store'), ['email' => '', 'password' => 'password'])
+        $this->from(route('about'))->post(route('login.store'), ['email' => '', 'password' => 'password'])
             ->assertSessionHasErrors('email');
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('home'))->assertOk()
+            ->get(route('about'))->assertOk()
             ->assertSee('aria-describedby="staff-login-email-error"', false)
             ->assertDontSee('data-login-rejected', false);
 
-        $this->from(route('home'))->post(route('login.store'), ['email' => 'staff@example.test'])
+        $this->from(route('about'))->post(route('login.store'), ['email' => 'staff@example.test'])
             ->assertSessionHasErrors('password');
         $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('home'))->assertOk()
+            ->get(route('about'))->assertOk()
             ->assertSee('aria-describedby="staff-login-password-error"', false)
             ->assertDontSee('data-login-rejected', false);
     }
@@ -94,11 +94,11 @@ class AuthenticationTest extends TestCase
         $credentials = ['email' => $user->email, 'password' => 'wrong-password'];
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->from(route('home'))->post(route('login.store'), $credentials)
+            $this->from(route('about'))->post(route('login.store'), $credentials)
                 ->assertSessionHasErrors('email');
         }
 
-        $this->from(route('home'))->post(route('login.store'), $credentials)
+        $this->from(route('about'))->post(route('login.store'), $credentials)
             ->assertTooManyRequests();
 
         $this->assertGuest();

@@ -46,10 +46,10 @@ use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Support\Facades\Route;
 
 // Puwedeng buksan ng guest ang public site. May hiwalay na throttle at readiness check sa application submission.
-Route::view('/', 'welcome')->name('home');
+Route::redirect('/', '/about')->name('home');
 Route::view('/sitemap', 'public.sitemap')->name('sitemap');
 Route::get('/sitemap.xml', fn () => response()->view('public.sitemap-xml', [
-    'urls' => [route('home'), route('sitemap')],
+    'urls' => [route('about'), route('sitemap')],
 ], 200, ['Content-Type' => 'application/xml; charset=UTF-8']))->name('sitemap.xml');
 Route::get('/robots.txt', fn () => response()->view('public.robots', [], 200, [
     'Content-Type' => 'text/plain; charset=UTF-8',

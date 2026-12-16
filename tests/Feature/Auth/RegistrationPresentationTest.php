@@ -65,7 +65,7 @@ class RegistrationPresentationTest extends TestCase
 
     public function test_home_and_direct_register_share_the_email_form_and_do_not_dispatch_on_get(): void
     {
-        foreach (['home' => 'homepage', 'register' => 'register'] as $route => $fixture) {
+        foreach (['about' => 'homepage', 'register' => 'register'] as $route => $fixture) {
             $response = $this->get(route($route))->assertOk()
                 ->assertSee('Join the')->assertSee('RLCP Team')
                 ->assertSee('data-registration-email', false)
@@ -78,7 +78,7 @@ class RegistrationPresentationTest extends TestCase
             $this->assertSame(1, substr_count($response->getContent(), 'data-registration-form'));
             $this->exportFixture($fixture, $response->getContent());
         }
-        $this->get(route('home'))->assertSee('href="'.route('register').'" data-registration-open', false);
+        $this->get(route('about'))->assertSee('href="'.route('register').'" data-registration-open', false);
         $this->get(route('register'))->assertHeader('Referrer-Policy', 'no-referrer');
         Queue::assertNothingPushed();
         Mail::assertNothingOutgoing();
@@ -88,11 +88,11 @@ class RegistrationPresentationTest extends TestCase
 
     public function test_login_rejection_renders_password_feedback_fixture(): void
     {
-        $this->from(route('home'))->post(route('login.store'), [
+        $this->from(route('about'))->post(route('login.store'), [
             'email' => 'staff@example.test', 'password' => 'synthetic-invalid-password',
-        ])->assertRedirect(route('home').'#staff-login');
+        ])->assertRedirect(route('about').'#staff-login');
         $response = $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('home'))->assertOk()->assertSee('data-login-rejected', false);
+            ->get(route('about'))->assertOk()->assertSee('data-login-rejected', false);
         $this->exportFixture('login-rejected', $response->getContent());
     }
 
