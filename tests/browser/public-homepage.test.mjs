@@ -375,7 +375,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("Home redirects to About and preserves section anchors", async () => {
             await navigate("#care", "/");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
-            assert.equal(await evaluate("document.querySelector('h1').textContent"), "About RLCP");
+            assert.equal(await evaluate("document.querySelector('main > section:first-child h1').id"), "hero-title");
             assert.equal(await evaluate("location.hash"), "#care");
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
@@ -395,10 +395,6 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 await viewport(width, width < 640 ? 844 : 950);
                 const overflow = await evaluate("[...document.body.querySelectorAll('*')].filter(element => { const rect = element.getBoundingClientRect(); return rect.width && (rect.right > document.documentElement.clientWidth + 1 || rect.left < -1); }).map(element => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width, left: element.getBoundingClientRect().left })).slice(0, 12)");
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false, `About overflow at ${width}px: ${JSON.stringify(overflow)}`);
-                if (width === 1440) {
-                    assert.ok(await evaluate("Math.abs(document.querySelector('.about-hero__frame').offsetWidth / document.querySelector('.about-hero__frame').offsetHeight - 3) < .02"));
-                }
-                assert.ok(await evaluate("Math.abs(document.querySelector('.about-community-photo').offsetWidth / document.querySelector('.about-community-photo').offsetHeight - 1.5) < .02"));
                 if (name) await screenshot(`about-${name}`);
             }
             await evaluate("document.querySelector('[data-menu-toggle]').focus()");

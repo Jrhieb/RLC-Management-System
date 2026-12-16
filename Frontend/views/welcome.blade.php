@@ -1,10 +1,10 @@
         <section class="public-hero" id="home" aria-labelledby="hero-title">
             <img class="public-hero__image" src="{{ asset('images/homepage/placeholders/hero-1440.webp') }}"
                  srcset="{{ asset('images/homepage/placeholders/hero-768.webp') }} 768w, {{ asset('images/homepage/placeholders/hero-1440.webp') }} 1440w, {{ asset('images/homepage/placeholders/hero-1920.webp') }} 1920w"
-                 sizes="100vw" alt="" width="1440" height="960" loading="lazy" decoding="async">
+                 sizes="100vw" alt="" width="1440" height="960" fetchpriority="high">
             <div class="public-hero__content public-container">
                 <p class="public-eyebrow public-eyebrow--hero">Faith <span>•</span> Care <span>•</span> Community</p>
-                <h2 id="hero-title">Growing in Faith.<br><span>Building Brighter Futures.</span></h2>
+                <h1 id="hero-title">Growing in Faith.<br><span>Building Brighter Futures.</span></h1>
                 <p class="public-hero__intro">Supporting children and families through faith, learning, and community care.</p>
                 <div class="public-actions">
                     <a class="public-button public-button--gold" href="{{ route('programs') }}">Explore Our Programs <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>

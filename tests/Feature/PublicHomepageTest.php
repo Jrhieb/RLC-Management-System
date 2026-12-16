@@ -269,11 +269,13 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_about_shows_church_photos_without_record_access(): void
+    public function test_about_starts_with_the_public_hero_without_record_access(): void
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['About RLCP', 'Serving Our Community.', 'Community photo', 'For Staff'])
+            ->assertSeeTextInOrder(['Growing in Faith.', 'Building Brighter Futures.', 'For Staff'])
+            ->assertDontSee('Serving Our Community.')
+            ->assertDontSee('Community photo')
             ->assertDontSee('pending RLCP approval')
             ->assertDontSee('<iframe', false)->assertDontSee('<video', false)
             ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false)

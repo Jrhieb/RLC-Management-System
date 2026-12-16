@@ -27,25 +27,6 @@
     <a class="public-skip" href="#main-content">Skip to content</a>
     <div class="about-header"><x-public.header /></div>
     <main id="main-content" tabindex="-1">
-        <section class="about-hero" aria-labelledby="about-page-title">
-            <div class="public-container">
-                <div class="about-hero__frame">
-                    <img class="about-hero__photo" src="{{ asset('images/Image assets/471735445_122219737868015911_1544898421702549143_n.jpg') }}" alt="" fetchpriority="high">
-                    <h1 id="about-page-title">About RLCP</h1>
-                </div>
-            </div>
-        </section>
-
-        <section class="public-section about-story" aria-labelledby="about-story-title">
-            <div class="public-container about-story__grid" data-public-reveal>
-                <h2 id="about-story-title"><span>Rooted in Faith.</span><br>Serving Our Community.</h2>
-                <figure class="about-community-photo">
-                    <img class="about-community-photo__image" src="{{ asset('images/Image assets/475705819_1028373129331586_3566612749568777442_n.jpg') }}" alt="A group gathers at the front of a church hall" loading="lazy" decoding="async">
-                    <figcaption class="sr-only">Community photo</figcaption>
-                </figure>
-            </div>
-        </section>
-
         @include('welcome')
     </main>
     <x-public.footer />
