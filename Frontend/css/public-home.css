@@ -286,7 +286,7 @@
     .rlcp-public .public-header { position: relative; left: auto; transform: none; flex-wrap: wrap; padding-block: 24px; color: var(--public-charcoal); }
     .rlcp-public .public-navigation { width: 100%; flex-wrap: wrap; gap: 12px 28px; }
     .rlcp-public.has-public-menu .public-header { flex-wrap: nowrap; width: calc(100% - 32px); }
-    .rlcp-public.has-public-menu .public-menu-toggle { display: inline-flex; gap: 12px; align-items: center; min-height: 48px; border: 1px solid #cdb7ad; border-radius: 6px; color: var(--public-white); background: #32120f; padding: 8px 14px; font-size: .9rem; }
+    .rlcp-public.has-public-menu .public-menu-toggle { display: inline-grid; place-items: center; flex: 0 0 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--public-ink); }
     .rlcp-public.has-public-menu .public-navigation { border: 1px solid #e6dfd5; border-radius: 6px; padding: 20px; background: var(--public-ivory); color: var(--public-charcoal); display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; box-shadow: 0 12px 24px rgb(0 0 0 / 20%); }
     .rlcp-public.has-public-menu .public-navigation {
         position: absolute;
@@ -377,7 +377,6 @@
     .rlcp-public .public-brand__emblem { width: 44px; height: 44px; }
     .rlcp-public .public-brand__wordmark strong { font-size: 1.8rem; }
     .rlcp-public .public-brand__wordmark > span { max-width: 120px; font-size: .57rem; }
-    .rlcp-public.has-public-menu .public-menu-toggle { padding-inline: 10px; gap: 6px; }
     .rlcp-public .public-actions { align-items: flex-start; flex-direction: column; }
     .rlcp-public .public-faith-seal { width: 110px; height: 110px; font-size: 1.4rem; }
     .rlcp-public .public-footer__grid { grid-template-columns: 1fr; }
@@ -476,7 +475,6 @@
     .rlcp-public.has-public-menu .public-navigation { background: var(--public-soft); color: var(--public-ink); }
     .rlcp-public.has-public-menu .public-navigation .public-button { padding: 10px 14px; }
     .rlcp-public .public-theme-toggle { justify-self: start; }
-    .rlcp-public.public-application-page.has-public-menu .public-menu-toggle { border-color: var(--public-border); background: var(--public-surface); color: var(--public-ink); }
     .rlcp-public .public-application__grid { grid-template-columns: 1fr; gap: 40px; }
     .rlcp-public .public-application__guide { max-width: 68ch; }
     .rlcp-public .public-application { padding-block: 40px 64px; }

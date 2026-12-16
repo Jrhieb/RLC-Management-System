@@ -7,7 +7,7 @@
 <header class="public-header public-container" data-public-header>
     <x-public.brand :href="route('home')" />
     <button class="public-menu-toggle" type="button" aria-controls="public-navigation" aria-expanded="false" hidden data-menu-toggle>
-        <span data-menu-label>Menu</span><x-public.icon name="menu" />
+        <span class="public-sr-only" data-menu-label>Menu</span><x-public.icon name="menu" />
     </button>
     <nav class="public-navigation" id="public-navigation" aria-label="Main navigation" data-public-navigation>
         @foreach (['home' => 'Home', 'about' => 'About', 'programs' => 'Programs', 'activities' => 'Activities', 'contact' => 'Contact'] as $section => $label)

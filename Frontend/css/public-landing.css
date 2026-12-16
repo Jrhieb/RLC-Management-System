@@ -68,6 +68,16 @@
     .rlcp-public.has-public-menu .landing-hero__inner { padding-top: 120px; }
     .rlcp-public .landing-hero__art { width: min(100%, 540px); justify-self: center; }
     .rlcp-public .landing-hero h1 { font-size: clamp(2rem, 7vw, 3.25rem); }
+    .rlcp-public .landing-hero .public-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 8px;
+    }
+    .rlcp-public .landing-hero .public-button {
+        padding-inline: 6px;
+        font-size: clamp(.76rem, 3.4vw, .9rem);
+    }
     .rlcp-public .landing-programs, .rlcp-public .landing-slides li { grid-template-columns: 1fr; }
     .rlcp-public .landing-slides img { height: 235px; }
 }
