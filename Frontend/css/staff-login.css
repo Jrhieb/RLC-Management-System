@@ -1,5 +1,5 @@
 /* Naka-scope ang login form at dialog styles para gumana sa public page. */
-.staff-login-dialog { width: min(900px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; margin: auto; border: 0; border-radius: 14px; background: #fff; color: #191624; box-shadow: 0 28px 80px #0005; overflow: auto; }
+.staff-login-dialog { width: min(900px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; margin: auto; border: 0; border-radius: 26px; background: #fff; color: #191624; box-shadow: 0 28px 80px #0005; overflow: auto; }
 .staff-login-dialog::backdrop { background: #17101680; backdrop-filter: blur(5px); }
 .staff-login-dialog[open] { animation: staff-login-enter .22s ease-out; }
 .staff-login-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
@@ -10,8 +10,8 @@
     container-type: inline-size;
     align-self: stretch;
     aspect-ratio: 1 / 1.22;
-    margin: 6px 0 6px 7px;
-    border-radius: 22px;
+    margin: 12px;
+    border-radius: 18px;
     background: linear-gradient(135deg, #c50a24, #78080e 48%, #320607);
 }
 .staff-login-message {
