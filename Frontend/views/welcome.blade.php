@@ -8,7 +8,7 @@
                 <p class="public-hero__intro">Supporting children and families through faith, learning, and community care.</p>
                 <div class="public-actions">
                     <a class="public-button public-button--gold" href="{{ route('programs') }}">Explore Our Programs <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
-                    <a class="public-button public-button--outline" href="{{ route('about') }}">About RLCP <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
+                    <a class="public-button public-button--outline" href="{{ route('program-application') }}">Start an Application <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
                 </div>
             </div>
         </section>

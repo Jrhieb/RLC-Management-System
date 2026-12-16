@@ -29,3 +29,20 @@
     .rlcp-public.public-about-page .about-hero { padding-block: 20px; }
     .rlcp-public.public-about-page .about-hero__frame { min-height: 260px; padding-inline: 16px; }
 }
+
+@media (max-width: 800px) {
+    .rlcp-public.public-about-page .public-hero .public-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 8px;
+    }
+    .rlcp-public.public-about-page .public-hero .public-button {
+        min-height: 48px;
+        padding: 8px 6px;
+        justify-content: center;
+        text-align: center;
+        font-size: clamp(.76rem, 3.4vw, .9rem);
+    }
+    .rlcp-public.public-about-page .public-hero .public-button__arrow { display: none; }
+}
