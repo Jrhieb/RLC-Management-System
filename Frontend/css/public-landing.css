@@ -25,6 +25,13 @@
 .rlcp-public .landing-hero__tagline { margin-top: 12px; font-size: .76rem; font-weight: 700; letter-spacing: .11em; }
 .rlcp-public .landing-hero__description { margin-top: 20px; max-width: 48ch; }
 .rlcp-public .landing-secondary { border: 1px solid var(--public-border); background: var(--public-surface); color: var(--public-ink); }
+.rlcp-public .landing-hero .public-button {
+    min-height: 48px;
+    padding: 12px 24px;
+    justify-content: center;
+    text-align: center;
+}
+.rlcp-public .landing-hero .public-button:hover:not(:focus-visible) { box-shadow: none; }
 .rlcp-public .landing-hero .landing-secondary { background: transparent; border-color: currentColor; color: inherit; }
 .rlcp-public[data-public-theme="dark"] .landing-hero { background-color: #211916; background-blend-mode: multiply; color: #fff9ef; }
 .rlcp-public[data-public-theme="dark"] .landing-hero h1 span { color: #ff9c92; }
