@@ -1,16 +1,16 @@
 {{-- Iisang header ang ginagamit sa public pages habang inaangkop ang links sa page context. --}}
 @props(['landing' => false, 'pagesOnly' => false])
-@php($publicPages = ['about' => 'about', 'programs' => 'programs', 'activities' => 'public.activities.index', 'contact' => 'public.contact'])
+@php($publicPages = ['home' => 'home', 'about' => 'about', 'programs' => 'programs', 'activities' => 'public.activities.index', 'contact' => 'public.contact'])
 @unless ($landing)
     <div class="public-header-space" aria-hidden="true"></div>
 @endunless
 <header class="public-header public-container" data-public-header>
-    <x-public.brand :href="route('about')" />
+    <x-public.brand :href="route('home')" />
     <button class="public-menu-toggle" type="button" aria-controls="public-navigation" aria-expanded="false" hidden data-menu-toggle>
         <span data-menu-label>Menu</span><x-public.icon name="menu" />
     </button>
     <nav class="public-navigation" id="public-navigation" aria-label="Main navigation" data-public-navigation>
-        @foreach (['about' => 'About', 'programs' => 'Programs', 'activities' => 'Activities', 'contact' => 'Contact'] as $section => $label)
+        @foreach (['home' => 'Home', 'about' => 'About', 'programs' => 'Programs', 'activities' => 'Activities', 'contact' => 'Contact'] as $section => $label)
             <a href="{{ route($publicPages[$section]) }}" @if (request()->routeIs($publicPages[$section])) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
         <button class="public-theme-toggle" type="button" aria-pressed="false" hidden data-public-theme-toggle>

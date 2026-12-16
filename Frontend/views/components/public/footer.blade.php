@@ -4,9 +4,10 @@
 <footer class="public-footer">
     <div class="public-container">
         <div class="public-footer__grid">
-            <div class="public-footer__identity"><x-public.brand :href="route('about')" /><p>Daraga, Albay, Philippines</p><p>Rooted in faith.<br>Growing together in care.</p></div>
+            <div class="public-footer__identity"><x-public.brand :href="route('home')" /><p>Daraga, Albay, Philippines</p><p>Rooted in faith.<br>Growing together in care.</p></div>
             <nav aria-label="Footer navigation">
                 <h2>Explore</h2>
+                <a href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif>Home</a>
                 <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>About RLCP</a>
                 <a href="{{ route('programs') }}" @if (request()->routeIs('programs')) aria-current="page" @endif>Programs</a>
                 <a href="{{ route('public.activities.index') }}" @if (request()->routeIs('public.activities.index')) aria-current="page" @endif>Activities</a>

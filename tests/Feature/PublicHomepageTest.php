@@ -49,9 +49,25 @@ class PublicHomepageTest extends TestCase
         ]]);
     }
 
-    public function test_home_redirects_to_about(): void
+    public function test_home_displays_the_public_landing_page_and_curated_stories(): void
     {
-        $this->get(route('home'))->assertRedirect(route('about'));
+        $response = $this->get(route('home'))->assertOk()->assertViewIs('public.home')
+            ->assertSeeTextInOrder([
+                'Risen Lord Church Management System',
+                'How We Help',
+                '32 Years of Faithfulness',
+                'Momentum Youth Fellowship',
+                'Liwayway Camp 2026',
+                'Application Help',
+            ])
+            ->assertSee('management-system-hero.png')
+            ->assertSee('id="staff-login-dialog"', false);
+
+        $directory = getenv('HOMEPAGE_UI_FIXTURES');
+        if (is_string($directory) && $directory !== '') {
+            TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
+            file_put_contents($directory.'/landing.html', $response->getContent());
+        }
     }
 
     public function test_homepage_renders_public_content_without_querying_operational_records(): void
@@ -95,6 +111,7 @@ class PublicHomepageTest extends TestCase
         );
 
         $this->assertSame([
+            route('home'),
             route('about'),
             route('programs'),
             route('public.activities.index'),
@@ -138,7 +155,7 @@ class PublicHomepageTest extends TestCase
 
         $this->assertNotFalse($xml);
         $this->assertSame(['' => 'http://www.sitemaps.org/schemas/sitemap/0.9'], $xml->getDocNamespaces());
-        $this->assertSame([route('about'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
+        $this->assertSame([route('home'), route('about'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
     }
 
     public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void
@@ -228,7 +245,7 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap')]);
+                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap')]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
@@ -305,7 +322,7 @@ class PublicHomepageTest extends TestCase
 
     public function test_public_page_links_open_the_page_and_identify_the_current_destination(): void
     {
-        foreach (['program-application', 'about', 'programs', 'public.activities.index'] as $page) {
+        foreach (['home', 'program-application', 'about', 'programs', 'public.activities.index'] as $page) {
             $response = $this->get(route($page))->assertOk();
             $document = new DOMDocument;
             $previous = libxml_use_internal_errors(true);
@@ -320,7 +337,7 @@ class PublicHomepageTest extends TestCase
                 }
             }
             $this->assertSame([match ($page) {
-                'about' => 'About', 'programs' => 'Programs', 'public.activities.index' => 'Activities', default => 'Start an Application',
+                'home' => 'Home', 'about' => 'About', 'programs' => 'Programs', 'public.activities.index' => 'Activities', default => 'Start an Application',
             }], $current);
             foreach ($document->getElementsByTagName('a') as $link) {
                 if (in_array(trim($link->textContent), ['About', 'About RLCP'], true)) {

@@ -97,10 +97,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         if ((url.origin !== origin && !bootstrapAsset) || params.request.method !== "GET") {
             throw new Error("A page attempted a request outside the isolated public fixture.");
         }
-        if (pathname === "/") {
-            await command("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 302, responseHeaders: [{ name: "Location", value: "/about" }] });
-            return;
-        }
+        if (pathname === "/") body = await readFile(path.join(fixtures, "landing.html"));
         else if (/^\/livewire-[a-f0-9]+\/livewire\.min\.js$/.test(pathname)) {
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));
             type = "text/javascript";
@@ -193,12 +190,13 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Enter");
             assert.equal(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')"), "true");
             await key("Tab");
-            assert.equal(await evaluate("new URL(document.activeElement.href).pathname"), "/about");
+            assert.equal(await evaluate("new URL(document.activeElement.href).pathname"), "/");
             assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
             await key("Escape");
             assert.equal(await evaluate("document.activeElement.matches('[data-menu-toggle]')"), true);
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
             await key("Enter");
+            await key("Tab");
             await key("Tab");
             await key("Tab");
             await key("Tab");
@@ -246,7 +244,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("CTAs resolve and program details work with the keyboard", async () => {
-            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
+            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/', '/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
             assert.deepEqual(invalid, []);
             await evaluate("document.querySelector('summary').focus()");
             await key("Enter");
@@ -290,7 +288,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("every public page opens its login popup from header and footer on desktop and mobile", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
-                for (const pathname of ["/about", "/programs", "/community/activities", "/application"]) {
+                for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
                     await navigate("", pathname);
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('#staff-login-dialog').length"), 1, `${pathname} includes one login popup`);
@@ -326,7 +324,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("Caseworker links open registration overlays on every public page and switch from login", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
-                for (const pathname of ["/about", "/programs", "/community/activities", "/application"]) {
+                for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
                     await navigate("", pathname);
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('[data-registration-dialog]').length"), 1, `${pathname} includes one registration popup`);
@@ -372,8 +370,43 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("Home redirects to About and preserves section anchors", async () => {
-            await navigate("#care", "/");
+        await t.test("Home hero and activity slider work on desktop and mobile", async () => {
+            await viewport(1440);
+            await navigate("", "/");
+            assert.equal(await evaluate("document.querySelector('h1').textContent"), "Risen Lord Church Management System");
+            assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Home");
+            await until("document.querySelector('.landing-hero img').naturalWidth > 0");
+            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-hero')).backgroundColor"), "rgb(33, 25, 22)");
+            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
+
+            await evaluate("document.querySelector('[data-landing-direction=\"1\"]').click()");
+            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
+            await evaluate("document.querySelector('[data-landing-slides]').focus()");
+            await key("ArrowRight");
+            await until("document.querySelector('[data-landing-slide=\"2\"]').getAttribute('aria-current') === 'true'");
+            await evaluate("document.querySelector('[data-landing-slide=\"0\"]').click()");
+            await until("document.querySelector('[data-landing-slide=\"0\"]').getAttribute('aria-current') === 'true' && document.querySelector('[data-landing-slides]').scrollLeft < 2");
+
+            await viewport(390, 844);
+            assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-landing-slides]')).scrollBehavior"), "auto");
+            await evaluate("document.querySelector('[data-landing-slides]').scrollBy({left: 400})");
+            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
+            await command("Emulation.setEmulatedMedia", { features: [] });
+            await command("Emulation.setScriptExecutionDisabled", { value: true });
+            await command("Page.reload", { ignoreCache: true });
+            await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
+            assert.equal(await evaluate("document.querySelector('[data-landing-controls]').hidden"), true);
+            assert.equal(await evaluate("document.querySelectorAll('[data-landing-slides] li').length"), 3);
+            await command("Emulation.setScriptExecutionDisabled", { value: false });
+            await viewport(1440);
+            await navigate();
+        });
+
+        await t.test("About preserves section anchors", async () => {
+            await navigate("#care", "/about");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('main > section:first-child h1').id"), "hero-title");
             assert.equal(await evaluate("location.hash"), "#care");

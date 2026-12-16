@@ -15,6 +15,52 @@ export function initializePublicHome(root) {
     initializeApplicationDraft(root.querySelector("[data-application-draft]"));
     initializePpiApplication(root.querySelector("[data-ppi-application]"));
 
+    const slider = root.querySelector("[data-landing-slider]");
+    if (slider) {
+        const track = slider.querySelector("[data-landing-slides]");
+        const slides = [...track.children];
+        const controls = slider.querySelector("[data-landing-controls]");
+        const indicators = [...controls.querySelectorAll("[data-landing-slide]")];
+        const [previous, next] = controls.querySelectorAll("[data-landing-direction]");
+        let active = 0;
+
+        function setActive(index) {
+            active = index;
+            indicators.forEach((button, position) => button.setAttribute("aria-current", position === active ? "true" : "false"));
+            previous.setAttribute("aria-disabled", String(active === 0));
+            next.setAttribute("aria-disabled", String(active === slides.length - 1));
+        }
+
+        function goTo(index) {
+            if (index < 0 || index >= slides.length) return;
+            track.scrollTo({ left: slides[index].offsetLeft - slides[0].offsetLeft });
+            setActive(index);
+        }
+
+        controls.addEventListener("click", (event) => {
+            const button = event.target.closest("button");
+            if (!button) return;
+            goTo(button.hasAttribute("data-landing-slide") ? Number(button.dataset.landingSlide) : active + Number(button.dataset.landingDirection));
+        });
+
+        slider.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            if (!controls.contains(event.target) && event.target !== track) return;
+            event.preventDefault();
+            goTo(active + (event.key === "ArrowRight" ? 1 : -1));
+        });
+
+        track.addEventListener("scrollend", () => {
+            const index = slides.findIndex((slide) => Math.abs(slide.offsetLeft - slides[0].offsetLeft - track.scrollLeft) < 4);
+            if (index >= 0) setActive(index);
+        });
+
+        track.classList.add("is-enhanced");
+        track.tabIndex = 0;
+        controls.hidden = false;
+        setActive(0);
+    }
+
     const activityPopup = root.querySelector("[data-public-activity-popup]");
     if (typeof activityPopup?.showModal === "function") {
         activityPopup.querySelector("[data-public-activity-close]").addEventListener("click", () => {
