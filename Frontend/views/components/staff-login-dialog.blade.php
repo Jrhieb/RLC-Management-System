@@ -8,22 +8,15 @@
 <dialog id="staff-login-dialog" class="staff-login-dialog" aria-labelledby="{{ $headingId }}" data-auth-initial="{{ $panel }}" @if ($panel !== 'login') open @endif @if ($openLoginDialog) data-open-on-load @endif>
     <button type="button" class="staff-login-close" aria-label="Close staff sign-in">×</button>
     <div class="staff-login-grid">
-        <section class="staff-login-welcome" aria-label="Welcome to RLCP">
-            <img class="staff-login-logo" src="{{ asset('images/branding/rlc-logo.png') }}" alt="Risen Lord Church Phils., Inc.">
-            <p class="staff-login-church">Risen Lord Church Phils., Inc.</p>
-            <div class="staff-login-message">
-                <h2>Welcome Back<br>to <span>RLCP</span></h2>
-                <p>Serving children and families with<br>faith, care, and community.</p>
-            </div>
-            <div class="staff-login-values">
-                @foreach ([['faith', 'Faith', 'Nurturing spiritual growth and godly values.'], ['learning', 'Care', 'Supporting children and families.'], ['community', 'Community', 'Building a stronger, more inclusive community.']] as [$icon, $label, $description])
-                    <div><span class="staff-login-value-icon"><x-public.icon :name="$icon" /></span><strong>{{ $label }}</strong><p>{{ $description }}</p></div>
-                @endforeach
-            </div>
-        </section>
+        <div class="staff-login-art" aria-hidden="true">
+            <p class="staff-login-message"><span>You</span> <span>can</span> <span>serve</span> <span>better.</span></p>
+            <img class="staff-login-laptop" src="{{ asset('images/homepage/staff-login-laptop.png') }}" width="1080" height="1350" alt="" loading="lazy" decoding="async">
+            <img class="staff-login-mobile" src="{{ asset('images/homepage/staff-login-mobile.png') }}" width="1080" height="1350" alt="" loading="lazy" decoding="async">
+            <p class="staff-login-tagline">Driven by Faith.<br><span>Powered by Innovation.</span></p>
+        </div>
         <section class="staff-login-content" data-auth-panel="login" @if ($panel !== 'login') hidden @endif>
-            <h2 id="staff-auth-login-title" data-auth-heading tabindex="-1">Staff Login</h2>
-            <p class="staff-login-subtitle">Sign in to your RLCP workspace.</p>
+            <img class="staff-login-logo" src="{{ asset('images/branding/rlc-logo.png') }}" width="60" height="60" alt="Risen Lord Church Phils., Inc.">
+            <h2 id="staff-auth-login-title" data-auth-heading tabindex="-1">Log In</h2>
             @if (session('status'))
                 <p class="staff-login-status" role="status">{{ session('status') }}</p>
             @endif

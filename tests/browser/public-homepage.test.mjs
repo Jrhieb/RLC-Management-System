@@ -303,6 +303,19 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         await until("document.querySelector('#staff-login-dialog')?.open");
                         assert.equal(await evaluate("location.pathname"), pathname);
                         assert.equal(await evaluate("document.activeElement.id"), "staff-login-email");
+                        if (pathname === "/" && index === 0) {
+                            assert.equal(await evaluate("document.querySelector('#staff-auth-login-title').textContent"), "Log In");
+                            assert.equal(await evaluate("getComputedStyle(document.querySelector('.staff-login-art')).display === 'none'"), width === 390);
+                            assert.equal(await evaluate("document.querySelector('#staff-login-dialog').scrollWidth <= document.querySelector('#staff-login-dialog').clientWidth"), true);
+                            if (width === 1440) {
+                                await until("[...document.querySelectorAll('.staff-login-art img')].every(img => img.complete && img.naturalWidth > 0)");
+                                await evaluate("Promise.all([...document.querySelectorAll('.staff-login-art img')].map(img => img.decode())).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))) )");
+                            }
+                            await evaluate("Promise.all(document.querySelector('#staff-login-dialog').getAnimations().map(animation => animation.finished)).then(() => true)");
+                            const clip = await evaluate("(() => { const { x, y, width, height } = document.querySelector('#staff-login-dialog').getBoundingClientRect(); return { x, y, width, height, scale: 1 }; })()");
+                            const capture = await command("Page.captureScreenshot", { format: "png", clip });
+                            await writeFile(path.join(screenshots, "staff-login-" + width + ".png"), Buffer.from(capture.data, "base64"));
+                        }
                         await key("Escape");
                         await until("!document.querySelector('#staff-login-dialog').open");
                         const focusTarget = width === 390 && index === 0
