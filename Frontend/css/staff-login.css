@@ -8,14 +8,11 @@
     position: relative;
     isolation: isolate;
     container-type: inline-size;
-    aspect-ratio: 1 / 1.13;
-    margin: 28px 0 28px 22px;
-}
-.staff-login-art::after {
-    content: '';
-    position: absolute;
-    inset: 7% 0 8% auto;
-    border-right: 1px solid #96939a;
+    align-self: stretch;
+    aspect-ratio: 1 / 1.22;
+    margin: 6px 0 6px 7px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #c50a24, #78080e 48%, #320607);
 }
 .staff-login-message {
     position: absolute;
@@ -25,13 +22,13 @@
     font-weight: 800;
     line-height: .84;
     letter-spacing: -.04em;
-    color: #131214;
+    color: #fff9f4;
 }
 .staff-login-message span { display: block; }
 .staff-login-message span:nth-child(2) { margin-left: 4%; }
 .staff-login-message span:nth-child(3) { margin-left: -3%; }
 .staff-login-message span:nth-child(4) { margin-left: 26%; }
-.staff-login-message span:nth-child(n+3), .staff-login-tagline span { color: #d71926; }
+.staff-login-message span:nth-child(n+3) { color: #ff4b52; }
 .staff-login-art img { position: absolute; height: auto; max-width: none; }
 .staff-login-laptop { top: 3%; right: 4%; width: 56%; }
 .staff-login-mobile { top: 57%; left: 5%; width: 33%; }
@@ -41,8 +38,8 @@
     left: 47%;
     margin: 0;
     padding-left: 9px;
-    border-left: 1px solid #d71926;
-    color: #191624;
+    border-left: 1px solid #ffb0ae;
+    color: #fff9f4;
     font-size: clamp(10px, 3cqw, 14px);
     line-height: 1.25;
 }
@@ -91,8 +88,7 @@ html:has(.staff-login-dialog[open]) { overflow: hidden; }
     .staff-login-content { padding: 32px 22px 24px; }
 }
 [data-public-theme="dark"] .staff-login-dialog { background: #211c22; color: #fff8f6; }
-[data-public-theme="dark"] .staff-login-dialog :is(.staff-login-message, .staff-login-tagline) { color: #fff8f6; }
-[data-public-theme="dark"] .staff-login-dialog :is(.staff-login-message span:nth-child(n+3), .staff-login-tagline span, .staff-login-content a, .staff-auth-action, .staff-login-error) { color: #ff9099; }
+[data-public-theme="dark"] .staff-login-dialog :is(.staff-login-content a, .staff-auth-action, .staff-login-error) { color: #ff9099; }
 [data-public-theme="dark"] .staff-login-dialog :is(.staff-login-close, .staff-login-password button, .staff-login-apply p, .staff-login-security) { color: #d3c8d0; }
 [data-public-theme="dark"] .staff-login-form input:not([type=checkbox]) { color: #fff8f6; background: #302832; border-color: #756875; }
 [data-public-theme="dark"] .staff-login-form input::placeholder { color: #cbbec9; }
