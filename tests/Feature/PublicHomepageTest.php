@@ -54,13 +54,15 @@ class PublicHomepageTest extends TestCase
         $response = $this->get(route('home'))->assertOk()->assertViewIs('public.home')
             ->assertSeeTextInOrder([
                 'Risen Lord Church Management System',
+                'DRIVEN BY FAITH. POWERED BY INNOVATION.',
+                'A centralized digital platform that simplifies beneficiary management, streamlines program monitoring, and supports efficient assistance tracking and reporting.',
                 'How We Help',
                 '32 Years of Faithfulness',
                 'Momentum Youth Fellowship',
                 'Liwayway Camp 2026',
                 'Application Help',
             ])
-            ->assertSee('management-system-hero.png')
+            ->assertSee('management-system-devices.png')
             ->assertSee('id="staff-login-dialog"', false);
 
         $directory = getenv('HOMEPAGE_UI_FIXTURES');

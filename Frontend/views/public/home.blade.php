@@ -28,17 +28,18 @@
     <x-public.header :landing="true" />
     <main id="main-content" tabindex="-1">
         <section class="landing-hero" aria-labelledby="landing-title">
-            <div class="landing-hero__art">
-                <img src="{{ asset('images/homepage/management-system-hero.png') }}" width="1366" height="768" alt="RLCP staff dashboard preview on a laptop and phone" fetchpriority="high">
-            </div>
             <div class="public-container landing-hero__inner">
                 <div class="landing-hero__copy">
                     <h1 id="landing-title">Risen Lord Church <span>Management System</span></h1>
-                    <p>Supporting children and families through faith, learning, and community care.</p>
+                    <p class="landing-hero__tagline">DRIVEN BY FAITH. POWERED BY INNOVATION.</p>
+                    <p class="landing-hero__description">A centralized digital platform that simplifies beneficiary management, streamlines program monitoring, and supports efficient assistance tracking and reporting.</p>
                     <div class="public-actions">
-                        <a class="public-button public-button--red" href="#how-we-help">Explore RLCP</a>
-                        <a class="public-button landing-secondary" href="{{ route('about') }}">About RLCP</a>
+                        <a class="public-button landing-secondary" href="{{ route('programs') }}">Explore Our Programs</a>
+                        <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application</a>
                     </div>
+                </div>
+                <div class="landing-hero__art">
+                    <img src="{{ asset('images/homepage/management-system-devices.png') }}" width="1080" height="1350" alt="RLCP staff dashboard preview on a laptop and phone" fetchpriority="high">
                 </div>
             </div>
         </section>
