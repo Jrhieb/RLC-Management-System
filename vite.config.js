@@ -12,6 +12,7 @@ export default defineConfig({
             input: [
                 'Frontend/css/app.css',
                 'Frontend/js/app.js',
+                'Frontend/js/activity-workspaces.tsx',
                 'Frontend/js/passkeys.js',
                 'Frontend/css/public-home.css',
                 'Frontend/js/public-home.js',

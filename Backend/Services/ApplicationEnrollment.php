@@ -24,6 +24,7 @@ class ApplicationEnrollment
 
         $beneficiary = new Beneficiary([
             'beneficiary_id' => 'APP-'.$application->id.'-'.substr(hash('sha256', $application->reference), 0, 12),
+            'sex' => $household?->child_sex,
             'full_name' => $name,
             'registered_at' => today('Asia/Manila'),
             'birthdate' => $household?->child_date_of_birth,

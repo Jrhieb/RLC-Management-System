@@ -9,6 +9,7 @@ use App\Http\Controllers\AccountRequestController;
 use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\ActivityAttendanceController;
 use App\Http\Controllers\ActivityAttendanceExportController;
+use App\Http\Controllers\ActivityCalendarController;
 use App\Http\Controllers\ApplicationContactController;
 use App\Http\Controllers\ApplicationEmailController;
 use App\Http\Controllers\AssistanceTransactionController;
@@ -221,6 +222,11 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
     Route::get('activities', [ProgramActivityController::class, 'index'])
         ->name('activities.index');
+
+    Route::get('activities/calendar', [ActivityCalendarController::class, 'index'])->name('activities.calendar.index');
+    Route::post('activities/calendar', [ActivityCalendarController::class, 'save'])->name('activities.calendar.store');
+    Route::patch('activities/{activity}/schedule', [ActivityCalendarController::class, 'save'])->name('activities.calendar.update');
+    Route::patch('activities/{activity}/archive', [ActivityCalendarController::class, 'archive'])->name('activities.calendar.archive');
 
     Route::get('activities/create', [ProgramActivityController::class, 'create'])
         ->name('activities.create');

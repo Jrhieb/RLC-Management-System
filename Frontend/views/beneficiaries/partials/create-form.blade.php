@@ -194,6 +194,11 @@
                 </div>
 
                 <div>
+                    <flux:select name="sex" label="Sex">
+                        <flux:select.option value="">Unspecified</flux:select.option>
+                        <flux:select.option value="female" :selected="old('sex') === 'female'">Female</flux:select.option>
+                        <flux:select.option value="male" :selected="old('sex') === 'male'">Male</flux:select.option>
+                    </flux:select>
                     <label for="grade_level" class="mb-2 block text-sm font-medium">
                         Grade level
                     </label>

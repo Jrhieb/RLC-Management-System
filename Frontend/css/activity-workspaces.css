@@ -1,0 +1,56 @@
+@import "tw-animate-css";
+
+@theme inline {
+    --color-background: var(--workspace-bg);
+    --color-foreground: var(--workspace-ink);
+    --color-card: var(--workspace-bg);
+    --color-card-foreground: var(--workspace-ink);
+    --color-popover: var(--workspace-bg);
+    --color-popover-foreground: var(--workspace-ink);
+    --color-primary: var(--workspace-primary);
+    --color-primary-foreground: white;
+    --color-secondary: var(--workspace-muted);
+    --color-secondary-foreground: var(--workspace-ink);
+    --color-muted: var(--workspace-muted);
+    --color-muted-foreground: var(--workspace-secondary-ink);
+    --color-accent: var(--workspace-muted);
+    --color-accent-foreground: var(--workspace-ink);
+    --color-border: var(--workspace-border);
+    --color-input: var(--workspace-border);
+    --color-ring: var(--workspace-primary);
+    --color-destructive: var(--workspace-danger);
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+}
+
+body:has(.rlcp-scheduling) {
+    --workspace-bg: var(--rlc-surface, #fff);
+    --workspace-ink: var(--rlc-ink, #21181a);
+    --workspace-border: var(--rlc-border, #e2dadd);
+    --workspace-muted: var(--rlc-surface-soft, #f6f0f1);
+    --workspace-secondary-ink: var(--rlc-muted, #69585d);
+    --workspace-primary: #aa122c;
+    --workspace-danger: #a5182b;
+    --activity-physical: #267547;
+    --activity-cognitive: #285ea2;
+    --activity-social: #7952a2;
+    --activity-spiritual: #ad2344;
+}
+
+.dark body:has(.rlcp-scheduling) {
+    --workspace-muted: var(--rlc-surface-soft, #362b30);
+    --workspace-secondary-ink: var(--rlc-muted, #d2c3c8);
+    --workspace-danger: #f7a5af;
+    --activity-physical: #69c691;
+    --activity-cognitive: #8ab6f1;
+    --activity-social: #c5a1ee;
+    --activity-spiritual: #f98fac;
+}
+
+.rlcp-workspace-enhanced > .rlcp-workspace-fallback { display: none; }
+.rlcp-scheduling { min-width: 0; }
+
+@media (max-width: 640px) {
+    .rlca-scanner-panel { width: 100%; }
+}

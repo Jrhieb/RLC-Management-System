@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\ActivityAttendance;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -126,6 +128,10 @@ class ProgramActivityController extends Controller
 
         $search = trim($validated['search'] ?? '');
 
+        if ($request->expectsJson() && $request->query('format') === 'grid') {
+            return $this->attendanceGrid($request, $activity, $search, $validated['month'] ?? null);
+        }
+
         $counts = null;
         $matrix = $this->attendanceMatrix($request, $activity, $search, $validated['month'] ?? null);
         $attendances = null;
@@ -154,10 +160,13 @@ class ProgramActivityController extends Controller
                 ->withQueryString();
         }
 
+        $records = $this->attendanceRecordsPayload($activity, $attendances);
+
         if ($request->expectsJson()) {
             return response()->json([
                 'activity_id' => $activity?->id,
                 'counts' => $counts,
+                'records' => $records,
                 'records_html' => view('activities.partials.attendance-records', compact('activity', 'attendances', 'search'))->render(),
                 'matrix_html' => view('activities.partials.attendance-matrix', $matrix + compact('activity', 'search'))->render(),
             ])->header('Cache-Control', 'private, no-store');
@@ -172,7 +181,115 @@ class ProgramActivityController extends Controller
             'attendances',
             'search',
             'counts'
-        ));
+        ) + ['attendanceRecords' => $records]);
+    }
+
+    /**
+     * @param  LengthAwarePaginator<int, ActivityAttendance>|null  $attendances
+     * @return array{rows: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}}|null
+     */
+    private function attendanceRecordsPayload(?ProgramActivity $activity, ?LengthAwarePaginator $attendances): ?array
+    {
+        if (! $activity || ! $attendances) {
+            return null;
+        }
+
+        $rows = [];
+
+        foreach ($attendances->getCollection() as $index => $attendance) {
+            $beneficiary = $attendance->beneficiary;
+
+            $rows[] = [
+                'id' => $attendance->id,
+                'number' => $attendances->firstItem() + $index,
+                'beneficiary_name' => $beneficiary?->full_name,
+                'beneficiary_code' => $beneficiary?->beneficiary_id,
+                'beneficiary_url' => $beneficiary && ! $beneficiary->trashed() ? route('beneficiaries.show', $beneficiary) : null,
+                'archived' => (bool) $beneficiary?->trashed(),
+                'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M d, Y - g:i A'),
+                'source' => $attendance->source,
+                'source_label' => match ($attendance->source) {
+                    'nfc' => 'NFC',
+                    'nfc_test' => 'Test UID',
+                    default => ucfirst($attendance->source),
+                },
+                'recorded_by' => $attendance->recorder?->name ?? 'Former staff member',
+            ];
+        }
+
+        return [
+            'rows' => $rows,
+            'meta' => [
+                'current_page' => $attendances->currentPage(),
+                'last_page' => $attendances->lastPage(),
+                'per_page' => $attendances->perPage(),
+                'total' => $attendances->total(),
+                'from' => $attendances->firstItem(),
+                'to' => $attendances->lastItem(),
+            ],
+        ];
+    }
+
+    private function attendanceGrid(Request $request, ?ProgramActivity $activity, string $search, ?string $requestedMonth): JsonResponse
+    {
+        $filters = $request->validate([
+            'caseworker' => ['nullable', 'integer', 'min:1'],
+            'week_page' => ['nullable', 'integer', 'between:1,2'],
+            'sort' => ['nullable', Rule::in(['asc', 'desc'])],
+        ]);
+        $director = $request->user()->isProjectDirector();
+        $month = CarbonImmutable::parse(($requestedMonth ?? now('Asia/Manila')->format('Y-m')).'-01', 'Asia/Manila');
+        $firstWeek = $month->startOfWeek(CarbonImmutable::SUNDAY)->addWeeks(3 * (($filters['week_page'] ?? 1) - 1));
+        $windowEnd = $firstWeek->addWeeks(3);
+        $columns = ProgramActivity::query()
+            ->where('activity_date', '>=', $month->max($firstWeek)->toDateString())
+            ->where('activity_date', '<', $month->addMonth()->min($windowEnd)->toDateString())
+            ->when($activity, fn ($query) => $query->whereKey($activity->id))
+            ->orderBy('activity_date')->orderBy('id')
+            ->get(['id', 'title', 'activity_date', 'attendance_closed_at']);
+        $openIds = $columns->whereNull('attendance_closed_at')->modelKeys();
+        $closedIds = $columns->whereNotNull('attendance_closed_at')->modelKeys();
+        $checkIns = ActivityAttendance::query()->whereIn('program_activity_id', $openIds);
+        $closed = DB::table('activity_attendance_sheet_entries')->whereIn('program_activity_id', $closedIds);
+        $roster = Beneficiary::withTrashed()->visibleTo($request->user())->matchingSearch($search)
+            ->when($director && isset($filters['caseworker']), fn ($query) => $query->where('caseworker_id', $filters['caseworker']))
+            ->where(function ($query) use ($checkIns, $closed, $openIds): void {
+                $query->whereIn('id', (clone $checkIns)->select('beneficiary_id'))
+                    ->orWhereIn('id', (clone $closed)->select('beneficiary_id'));
+                if ($openIds !== []) {
+                    $query->orWhere(fn ($active) => $active->whereNull('deleted_at')->where('status', 'active'));
+                }
+            })
+            ->orderByRaw("CASE WHEN sex = 'female' THEN 0 WHEN sex = 'male' THEN 1 ELSE 2 END")
+            ->orderBy('full_name', $filters['sort'] ?? 'asc')->orderBy('id')
+            ->paginate(25, ['id', 'full_name', 'beneficiary_id', 'sex'], 'roster_page');
+        $ids = $roster->getCollection()->modelKeys();
+        $present = $checkIns->whereIn('beneficiary_id', $ids)->get(['beneficiary_id', 'program_activity_id'])
+            ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('program_activity_id')->mapWithKeys(fn ($id) => [$id => 'present'])->all());
+        $statuses = $closed->whereIn('beneficiary_id', $ids)->get()
+            ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('status', 'program_activity_id')->all());
+
+        return response()->json([
+            'columns' => $columns->map(fn (ProgramActivity $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'date' => $item->activity_date->toDateString(),
+                'week' => $item->activity_date->toImmutable()->startOfWeek(CarbonImmutable::SUNDAY)->format('M j'),
+            ]),
+            'rows' => $roster->getCollection()->map(fn (Beneficiary $person) => [
+                'id' => $person->id,
+                'name' => $person->full_name,
+                'reference' => $person->beneficiary_id,
+                'group' => match ($person->sex) {
+                    'female' => 'Girls', 'male' => 'Boys', default => 'Unspecified'
+                },
+                'statuses' => (object) array_replace($present->get($person->id, []), $statuses->get($person->id, [])),
+            ]),
+            'pages' => $roster->lastPage(),
+            'hasNextWeeks' => $windowEnd->lt($month->addMonth()),
+            'canFilterCaseworkers' => $director,
+            'caseworkers' => $director ? User::query()->where('role', 'caseworker')->orderBy('name')->get(['id', 'name']) : [],
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function attendanceMatrix(Request $request, ?ProgramActivity $activity, string $search, ?string $requestedMonth): array

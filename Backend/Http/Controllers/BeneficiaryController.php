@@ -169,6 +169,7 @@ class BeneficiaryController extends Controller
             'guardian_contact' => ['nullable', 'string', 'max:30'],
             'school' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:50'],
+            'sex' => ['nullable', 'in:female,male'],
             'photo' => [
                 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240',
             ],
@@ -274,6 +275,7 @@ class BeneficiaryController extends Controller
             'guardian_contact' => ['nullable', 'string', 'max:30'],
             'school' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:50'],
+            'sex' => ['nullable', 'in:female,male'],
             'photo' => [
                 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240',
             ],

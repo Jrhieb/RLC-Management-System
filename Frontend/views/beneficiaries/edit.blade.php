@@ -20,6 +20,12 @@
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
+
+                <flux:select name="sex" label="Sex">
+                    <flux:select.option value="">Unspecified</flux:select.option>
+                    <flux:select.option value="female" :selected="old('sex', $beneficiary->sex) === 'female'">Female</flux:select.option>
+                    <flux:select.option value="male" :selected="old('sex', $beneficiary->sex) === 'male'">Male</flux:select.option>
+                </flux:select>
                 </ul>
             </div>
         @endif
@@ -95,6 +101,12 @@
                         @error($name) <p id="{{ $name }}-error" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
                     </div>
                 @endforeach
+
+                <flux:select name="sex" label="Sex">
+                    <flux:select.option value="">Unspecified</flux:select.option>
+                    <flux:select.option value="female" :selected="old('sex', $beneficiary->sex) === 'female'">Female</flux:select.option>
+                    <flux:select.option value="male" :selected="old('sex', $beneficiary->sex) === 'male'">Male</flux:select.option>
+                </flux:select>
 
                 <div class="md:col-span-2">
                     <label for="address" class="mb-2 block text-sm font-medium">

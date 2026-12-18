@@ -18,6 +18,7 @@ class ProgramActivity extends Model
         'title',
         'activity_date',
         'start_time',
+        'end_time',
         'development_area',
         'location',
         'description',
@@ -27,6 +28,7 @@ class ProgramActivity extends Model
     {
         return [
             'activity_date' => 'date',
+            'archived_at' => 'datetime',
             'attendance_closed_at' => 'datetime',
             'attendance_check_in_paused' => 'boolean',
         ];
@@ -35,6 +37,10 @@ class ProgramActivity extends Model
     public function ensureAttendanceOpenForRecording(string $field): void
     {
         $activity = self::query()->lockForUpdate()->findOrFail($this->getKey());
+
+        if ($activity->archived_at !== null) {
+            throw ValidationException::withMessages([$field => 'This activity is archived.']);
+        }
 
         if ($activity->attendance_closed_at !== null) {
             throw ValidationException::withMessages([

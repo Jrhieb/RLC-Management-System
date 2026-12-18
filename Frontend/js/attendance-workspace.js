@@ -431,6 +431,7 @@ export function createWorkspace(root) {
                 throw new Error('Unexpected activity records.');
             }
             find('[data-attendance-records]').innerHTML = data.records_html;
+            window.dispatchEvent(new CustomEvent('rlcp:attendance-records', { detail: data.records }));
             if (matrix && typeof data.matrix_html === 'string' && !matrix.contains(document.activeElement)) {
                 const scrollRegion = matrix.querySelector('.rlca-matrix-scroll');
                 const scrollLeft = scrollRegion?.scrollLeft ?? 0;
@@ -445,10 +446,12 @@ export function createWorkspace(root) {
             refreshButton.hidden = true;
             showNotice('');
             updateExport();
+            document.dispatchEvent(new CustomEvent('rlcp:attendance-updated'));
         } catch {
             if (version === refreshVersion && root.isConnected) {
                 showNotice('Attendance records could not be refreshed. Use Refresh Records to try again.');
                 refreshButton.hidden = false;
+                window.dispatchEvent(new CustomEvent('rlcp:attendance-records', { detail: null }));
             }
         } finally {
             clearTimeout(timeout);
@@ -837,6 +840,10 @@ export function createWorkspace(root) {
         refreshRecords();
     });
     listen(refreshButton, 'click', () => refreshRecords());
+    window.addEventListener('rlcp:attendance-page', (event) => {
+        page = Number(event.detail?.page) || 1;
+        refreshRecords();
+    }, { signal: lifetime.signal });
     listen(find('[data-profile-photo]'), 'error', () => {
         find('[data-profile-photo]').hidden = true;
         find('[data-profile-initials]').hidden = false;

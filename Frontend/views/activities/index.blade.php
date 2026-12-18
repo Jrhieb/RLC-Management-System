@@ -1,6 +1,13 @@
 {{-- Dito nagsisimula ang staff workflow mula sa listahan ng activities papuntang attendance. --}}
 <x-layouts::app :title="'Program Activities'">
     <div class="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-8">
+        @vite('Frontend/js/activity-workspaces.tsx')
+        <div>
+            <div data-reui-calendar class="rlcp-scheduling"
+                data-url="{{ route('activities.calendar.index') }}"
+                data-activity-url="{{ route('activities.calendar.update', 0) }}"
+                data-csrf="{{ csrf_token() }}"></div>
+            <div class="rlcp-workspace-fallback flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-3xl font-bold">Program Activities</h1>
@@ -65,5 +72,7 @@
         </div>
 
         {{ $activities->links() }}
+            </div>
+        </div>
     </div>
 </x-layouts::app>

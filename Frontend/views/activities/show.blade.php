@@ -1,7 +1,7 @@
 {{-- Dito nagtatrabaho ang staff sa check-ins at attendance records ng napiling activity. --}}
 <x-layouts::app :title="'Attendance'">
     @php
-        $canRecord = $activity && ! $activity->attendance_closed_at && ! $activity->attendance_check_in_paused && Gate::allows('recordAttendance', $activity);
+        $canRecord = $activity && ! $activity->archived_at && ! $activity->attendance_closed_at && ! $activity->attendance_check_in_paused && Gate::allows('recordAttendance', $activity);
         $workspaceConfig = [
             'activity' => $activity ? [
                 'id' => $activity->id, 'title' => $activity->title,
@@ -177,7 +177,15 @@
         </section>
 
         <div class="rlca-sheet-layout">
-            <div data-attendance-matrix>
+            @vite('Frontend/js/activity-workspaces.tsx')
+            <div data-reui-attendance class="rlcp-scheduling"
+                data-url="{{ route('attendance.index') }}"
+                data-month="{{ $month->format('Y-m') }}"
+                data-activity="{{ $activity?->id }}"
+                data-activities="{{ json_encode($activities->map(fn ($entry) => [
+                    'id' => $entry->id, 'title' => $entry->title, 'date' => $entry->activity_date->toDateString(),
+                ])) }}"></div>
+            <div class="rlcp-workspace-fallback" data-attendance-matrix>
                 @include('activities.partials.attendance-matrix')
             </div>
         <dialog id="attendance-scanner-panel" data-scanner-panel class="rlca-scanner-panel" aria-labelledby="attendance-uid-heading">
@@ -194,7 +202,7 @@
                 @endif
             </header>
             <div class="rlca-sidebar-body">
-                @if ($activity && ! $activity->attendance_closed_at)
+                @if ($activity && ! $activity->archived_at && ! $activity->attendance_closed_at)
                         @can('closeAttendance', $activity)
                             <form method="POST" action="{{ route('attendance.scanning.update', $activity) }}" data-scanning-control>
                                 @csrf
@@ -304,7 +312,8 @@
                     <span class="rlca-activity-date">{{ $activity->activity_date->format('M d, Y') }}</span>
                 @endif
             </div>
-            <div data-attendance-records>
+            <div data-reui-attendance-records data-records="{{ json_encode($attendanceRecords) }}"></div>
+            <div data-attendance-records class="rlcp-workspace-fallback">
                 @include('activities.partials.attendance-records')
             </div>
             <button type="button" class="rlc-button rlc-button-secondary" data-refresh-records hidden>Refresh Records</button>

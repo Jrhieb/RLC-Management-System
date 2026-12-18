@@ -62,6 +62,87 @@ class AttendanceWorkspaceTest extends TestCase
         $this->getJson(route('attendance.index', ['activity_id' => 999999]))->assertUnprocessable();
     }
 
+    public function test_three_week_grid_filters_by_assignment_and_includes_the_end_of_the_month(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $early = $this->activity();
+        $late = $this->activity();
+        $late->update(['activity_date' => '2026-10-31']);
+        $girl = $this->beneficiary(['full_name' => 'Zoe Reyes', 'sex' => 'female']);
+        $girl->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['full_name' => 'Ana Reyes', 'sex' => 'female'])->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['full_name' => 'Ben Reyes', 'sex' => 'male'])->forceFill(['caseworker_id' => $other->id])->save();
+        $this->attendance($early, $girl, 'nfc', $director);
+
+        $filters = ['format' => 'grid', 'month' => '2026-10', 'caseworker' => $worker->id, 'sort' => 'desc'];
+        $this->actingAs($director)->getJson(route('attendance.index', $filters))
+            ->assertOk()->assertJsonPath('columns.0.id', $early->id)->assertJsonCount(1, 'columns')
+            ->assertJsonPath('hasNextWeeks', true)->assertJsonCount(2, 'rows')
+            ->assertJsonPath('rows.0.group', 'Girls')->assertJsonPath('rows.0.name', 'Zoe Reyes')
+            ->assertJsonPath('rows.0.statuses.'.$early->id, 'present');
+        $this->getJson(route('attendance.index', $filters + ['week_page' => 2]))
+            ->assertOk()->assertJsonPath('columns.0.id', $late->id)->assertJsonPath('hasNextWeeks', false);
+        $filters['caseworker'] = $other->id;
+        $this->actingAs($worker)->getJson(route('attendance.index', $filters))
+            ->assertOk()->assertJsonPath('canFilterCaseworkers', false)->assertJsonCount(2, 'rows')
+            ->assertJsonMissing(['name' => 'Ben Reyes']);
+    }
+
+    public function test_calendar_preserves_attendance_when_edits_are_rejected_and_directors_archive_an_occurrence(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $payload = [
+            'title' => 'Weekly reading', 'activity_date' => '2026-10-05', 'start_time' => '09:00',
+            'end_time' => '10:00', 'development_area' => 'cognitive', 'location' => 'Library',
+        ];
+        $this->actingAs($director)->postJson(route('activities.calendar.store'), $payload + [
+            'frequency' => 'weekly', 'occurrences' => 3,
+        ])->assertCreated();
+        $series = ProgramActivity::query()->orderBy('activity_date')->get();
+        $this->assertCount(3, $series);
+        $this->assertSame('2026-10-19', $series->last()->activity_date->toDateString());
+        $range = ['from' => '2026-10-01', 'to' => '2026-10-31'];
+        $this->getJson(route('activities.calendar.index', $range))->assertOk()
+            ->assertJsonCount(3, 'activities')->assertJsonPath('activities.0.location', 'Library')
+            ->assertJsonPath('activities.0.endTime', '10:00');
+
+        $second = $series[1];
+        $this->attendance($second, $this->beneficiary(), 'manual', $director);
+        $this->patchJson(route('activities.calendar.update', $series->first()), array_replace($payload, [
+            'activity_date' => '2026-10-06', 'scope' => 'future',
+        ]))->assertUnprocessable();
+        $this->assertSame('2026-10-05', $series->first()->fresh()->activity_date->toDateString());
+        $this->assertSame(1, $second->attendances()->count());
+
+        $this->actingAs($worker)->patchJson(route('activities.calendar.archive', $second), ['archived' => true])->assertForbidden();
+        $this->actingAs($director)->patchJson(route('activities.calendar.archive', $second), ['archived' => true])->assertOk();
+        $this->getJson(route('activities.calendar.index', $range + ['archived' => 1]))->assertOk()
+            ->assertJsonPath('activities.0.id', $second->id);
+        $this->patchJson(route('activities.calendar.archive', $second), ['archived' => false])->assertOk();
+        $this->assertSame(1, $second->attendances()->count());
+    }
+
+    public function test_records_payload_feeds_the_grid_and_the_page_mount(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user);
+        $activity = $this->activity();
+        $this->attendance($activity, $this->beneficiary(['full_name' => 'Grid Person']), 'nfc', $user);
+
+        $this->getJson(route('attendance.index', ['activity_id' => $activity->id]))->assertOk()
+            ->assertJsonPath('records.meta.total', 1)
+            ->assertJsonPath('records.rows.0.beneficiary_name', 'Grid Person')
+            ->assertJsonPath('records.rows.0.source_label', 'NFC')
+            ->assertJsonPath('records.rows.0.number', 1);
+
+        $this->get(route('attendance.index', ['activity_id' => $activity->id]))->assertOk()
+            ->assertSee('data-reui-attendance-records', false)
+            ->assertSee('Grid Person');
+    }
+
     public function test_counts_are_real_and_independent_of_search_and_other_activities(): void
     {
         $user = User::factory()->create(['role' => 'project_director']);

@@ -20,6 +20,7 @@ class Beneficiary extends Model
     protected $fillable = [
         'beneficiary_id',
         'full_name',
+        'sex',
         'registered_at',
         'status',
         'photo_path',

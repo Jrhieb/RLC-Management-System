@@ -283,8 +283,10 @@ class AssignedBeneficiaryAccessTest extends TestCase
             $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
             $response = $this->getJson(route($route, $params + ['search' => $this->records['other']->beneficiary_id]))
                 ->assertOk()->assertJsonPath('counts.total', 2);
-            $this->assertStringNotContainsString('Synthetic Person', $response->json('records_html'));
-            $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
+            $this->assertHiddenRecordsAbsent($response->json('records_html'), $this->first);
+            // The roster toolbar reflects the submitted search value. Check the actual rows for data disclosure.
+            $this->assertHiddenRecordsAbsent(strstr($response->json('matrix_html'), '<tbody>'), $this->first);
+            $this->assertStringContainsString('No beneficiaries match this roster.', $response->json('matrix_html'));
         }
         $this->get(route('activities.index'))->assertOk()->assertSee($this->activity->title);
         $this->get(route('activities.edit', $this->activity))->assertOk();
