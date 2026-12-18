@@ -746,7 +746,7 @@ export function createWorkspace(root) {
     if (scannerPanel && config.activity) {
         const showPanel = () => {
             if (scannerPanel.open) {
-                find('[data-close-scanner-panel]').focus();
+                scannerPanel.close();
                 return;
             }
             if (dockedScanner?.matches) {
@@ -756,6 +756,7 @@ export function createWorkspace(root) {
             }
             if (phoneDialog && !phoneDialog.open) openScanner();
             panelTrigger.setAttribute('aria-expanded', 'true');
+            panelTrigger.textContent = 'Hide scan panel';
             controls(queue);
         };
         listen(panelTrigger, 'click', showPanel);
@@ -772,6 +773,7 @@ export function createWorkspace(root) {
             scannerHelp = '';
             controls(queue);
             panelTrigger.setAttribute('aria-expanded', 'false');
+            panelTrigger.textContent = 'Scan panel';
             panelTrigger.focus();
         });
         listen(dockedScanner, 'change', () => {
