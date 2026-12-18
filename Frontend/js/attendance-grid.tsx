@@ -126,9 +126,11 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
             <span className="text-sm">{week === 1 ? "First three weeks" : "Remaining weeks"}</span>
             <Button type="button" variant="outline" size="sm" disabled={week === 2 || !data?.hasNextWeeks} onClick={() => { setWeek(2); setPage(1); }}>Next weeks</Button>
         </div>
-        {loading ? <div role="status"><span className="sr-only">Loading attendance…</span><Skeleton className="h-28 w-full" /></div> :
-            error ? <div role="alert">{error} <Button type="button" size="sm" onClick={() => setRevision(value => value + 1)}>Retry</Button></div> :
-            groups.size === 0 ? <div className="flex flex-wrap items-center gap-2"><p>No attendance matches these filters.</p><Button type="button" variant="outline" onClick={() => { setActivity("all"); setWorker("all"); setPage(1); }}>Clear filters</Button></div> :
+        {error && <div role="alert" className="flex flex-wrap items-center gap-2">{error} <Button type="button" size="sm" onClick={() => setRevision(value => value + 1)}>Retry</Button></div>}
+        {loading && data && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+        {loading && !data ? <div role="status"><span className="sr-only">Loading attendance…</span><Skeleton className="h-28 w-full" /></div> :
+            !data ? null :
+            groups.size === 0 ?  <div className="flex flex-wrap items-center gap-2"><p>No attendance matches these filters.</p><Button type="button" variant="outline" onClick={() => { setActivity("all"); setWorker("all"); setPage(1); }}>Clear filters</Button></div> :
             [...groups].map(([name, rows]) => <Group key={name} name={name} rows={rows} columns={data?.columns || []} list={list} />)}
         {data && data.pages > 1 && <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous roster page</Button>

@@ -143,6 +143,19 @@ class AttendanceWorkspaceTest extends TestCase
             ->assertSee('Grid Person');
     }
 
+    public function test_roster_grid_pages_ten_beneficiaries_per_page(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user);
+        $activity = $this->activity();
+        for ($index = 0; $index < 11; $index++) {
+            $this->beneficiary();
+        }
+
+        $this->getJson(route('attendance.index', ['activity_id' => $activity->id, 'format' => 'grid', 'month' => '2026-10']))
+            ->assertOk()->assertJsonPath('pages', 2)->assertJsonCount(10, 'rows');
+    }
+
     public function test_counts_are_real_and_independent_of_search_and_other_activities(): void
     {
         $user = User::factory()->create(['role' => 'project_director']);

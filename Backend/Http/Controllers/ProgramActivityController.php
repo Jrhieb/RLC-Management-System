@@ -262,7 +262,7 @@ class ProgramActivityController extends Controller
             })
             ->orderByRaw("CASE WHEN sex = 'female' THEN 0 WHEN sex = 'male' THEN 1 ELSE 2 END")
             ->orderBy('full_name', $filters['sort'] ?? 'asc')->orderBy('id')
-            ->paginate(25, ['id', 'full_name', 'beneficiary_id', 'sex'], 'roster_page');
+            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'sex'], 'roster_page');
         $ids = $roster->getCollection()->modelKeys();
         $present = $checkIns->whereIn('beneficiary_id', $ids)->get(['beneficiary_id', 'program_activity_id'])
             ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('program_activity_id')->mapWithKeys(fn ($id) => [$id => 'present'])->all());
@@ -314,7 +314,7 @@ class ProgramActivityController extends Controller
                     $query->orWhere(fn ($active) => $active->whereNull('deleted_at')->where('status', 'active'));
                 }
             })->orderBy('full_name')->orderBy('id')
-            ->paginate(25, ['id', 'full_name', 'beneficiary_id', 'status', 'deleted_at'], 'roster_page')->withQueryString();
+            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'status', 'deleted_at'], 'roster_page')->withQueryString();
         $visibleIds = $roster->getCollection()->modelKeys();
         $present = $checkIns->whereIn('beneficiary_id', $visibleIds)->get(['beneficiary_id', 'program_activity_id'])
             ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->keyBy('program_activity_id'));

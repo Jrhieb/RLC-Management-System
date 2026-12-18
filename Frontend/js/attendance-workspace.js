@@ -532,6 +532,7 @@ export function createWorkspace(root) {
         // Refresh failures do not turn a confirmed check-in into a failed submission.
         if (data.result === 'created') {
             globalThis.Flux?.toast({ text: 'Attendance recorded.', variant: 'success', duration: 3000 });
+            document.dispatchEvent(new CustomEvent('rlcp:attendance-updated'));
             await refreshRecords();
         }
         await new Promise((resolve) => setTimeout(resolve, 450));
