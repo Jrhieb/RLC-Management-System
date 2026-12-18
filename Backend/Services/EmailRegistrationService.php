@@ -246,9 +246,11 @@ class EmailRegistrationService
                     'password' => $input['password'],
                 ]);
                 $user->role = 'caseworker';
+                $user->requested_staff_role = $input['requested_staff_role'] ?? null;
+                $user->staff_registration_acknowledged_at = isset($input['staff_registration_acknowledged']) ? now() : null;
                 $user->email_verified_at = $registration->verified_at;
                 $user->approval_status = 'pending';
-                if (config('services.brevo.sms_enabled') && ! empty($input['phone_number'])) {
+                if (! empty($input['phone_number'])) {
                     $user->phone_number = PhoneNumber::normalize($input['phone_number']);
                 }
 
@@ -264,6 +266,31 @@ class EmailRegistrationService
             }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
             // The users.email unique constraint also protects a concurrent email claim.
+            throw $this->duplicateEmailError();
+        }
+    }
+
+    /** @param array{name: string, password: string} $input */
+    public function createPendingAccount(string $email, array $input): void
+    {
+        try {
+            DB::transaction(function () use ($email, $input): void {
+                if ($this->emailExists($email)) {
+                    throw $this->duplicateEmailError();
+                }
+
+                $account = new User(['name' => $input['name'], 'email' => $email, 'password' => $input['password']]);
+                $account->role = 'caseworker';
+                $account->approval_status = 'pending';
+                $account->staff_registration_acknowledged_at = now();
+
+                if (! $account->save()) {
+                    throw ValidationException::withMessages(['registration' => 'Your account could not be saved. Please try again.']);
+                }
+
+                $this->notifications->registrationCompleted($account);
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException) {
             throw $this->duplicateEmailError();
         }
     }

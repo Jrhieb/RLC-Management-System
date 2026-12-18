@@ -23,14 +23,17 @@ class AccountRequestController extends Controller
         Gate::authorize('reviewAccountRequests', User::class);
         $status = $request->query('status', 'pending');
         $status = in_array($status, ['pending', 'approved', 'rejected', 'all'], true) ? $status : 'pending';
-        $accounts = User::query()->where('role', 'caseworker')
+        $accounts = User::query()->where(fn ($query) => $query->where('role', 'caseworker')->orWhereNotNull('approval_reviewed_by'))
             ->when($status !== 'all', fn ($query) => $query->where('approval_status', $status))
             ->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15, ['id', 'name', 'email', 'created_at', 'email_verified_at', 'approval_status',
-                'approval_reviewed_at', 'rejection_reason'])->withQueryString();
+                'approval_reviewed_at', 'rejection_reason', 'role'])->withQueryString();
 
-        return view('account-requests.index', compact('accounts', 'status'));
+        $counts = User::query()->where(fn ($query) => $query->where('role', 'caseworker')->orWhereNotNull('approval_reviewed_by'))
+            ->selectRaw('approval_status, count(*) as total')->groupBy('approval_status')->pluck('total', 'approval_status');
+
+        return view('account-requests.index', compact('accounts', 'status', 'counts'));
     }
 
     public function review(Request $request, User $user, ReviewCaseworkerAccount $review): RedirectResponse|JsonResponse
@@ -47,7 +50,7 @@ class AccountRequestController extends Controller
         $returnUrl = route('account-requests.index', $returnQuery);
 
         try {
-            $reviewed = $review->execute($request->user(), $user, $request->only('decision', 'confirmed', 'rejection_reason'));
+            $reviewed = $review->execute($request->user(), $user, $request->only('decision', 'confirmed', 'rejection_reason', 'assigned_role'));
         } catch (ValidationException $exception) {
             $request->session()->flash('review_account_id', $user->id);
             throw $exception->redirectTo($returnUrl);
@@ -61,7 +64,8 @@ class AccountRequestController extends Controller
                 : redirect()->to($returnUrl)->withErrors(['review' => $message]);
         }
 
-        $message = $request->input('decision') === 'approve' ? 'Caseworker account approved.' : 'Caseworker account rejected.';
+        $role = $user->refresh()->isProjectDirector() ? 'Project Director' : 'Caseworker';
+        $message = $request->input('decision') === 'approve' ? "$role account approved." : "$role account rejected.";
 
         return $request->expectsJson()
             ? response()->json(['message' => $message])

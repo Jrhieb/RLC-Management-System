@@ -30,7 +30,7 @@
                 <label for="staff-login-password">Password</label>
                 <div class="staff-login-password" @if ($invalidCredentials) data-login-rejected @endif>
                     <input id="staff-login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" @if ($invalidCredentials || $errors->has('password')) aria-invalid="true" aria-describedby="staff-login-password-error" @endif required>
-                    <button type="button" aria-label="Show password" aria-pressed="false" data-login-password-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                    <button type="button" aria-label="Show password" aria-pressed="false" data-login-password-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="staff-password-eye-slash" d="m3 3 18 18" stroke-linecap="round"/></svg></button>
                 </div>
                 @if ($invalidCredentials || $errors->has('password'))
                     <p id="staff-login-password-error" class="staff-login-error" role="alert">
@@ -54,7 +54,7 @@
                     <span data-login-submit-pending hidden>Logging in&hellip;</span>
                 </button>
             </form>
-            <div class="staff-login-apply"><p>Want to join our team?</p><a href="{{ route('register') }}" data-registration-open>Apply as Caseworker</a></div>
+            <div class="staff-login-apply"><p>Don't have an account? <a href="{{ route('register') }}" data-registration-open>Create an account</a></p></div>
             <p class="staff-login-security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Authorized staff access only.</p>
         </section>
         @include('components.staff-auth-panels')

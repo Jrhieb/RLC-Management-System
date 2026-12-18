@@ -98,6 +98,19 @@ class StaffEmailChallengeTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_new_staff_verify_at_first_login_without_gaining_pending_workspace_access(): void
+    {
+        config(['fortify.staff_email_challenge' => false, 'fortify.require_staff_two_factor' => false]);
+        $user = User::factory()->unverified()->pendingApproval()->create(['staff_registration_acknowledged_at' => now()]);
+        $this->captureCodes(1);
+        $this->start($user);
+        $this->assertGuest();
+        $this->post(route('staff-email.verify'), ['code' => $this->codes[0]])->assertRedirect(route('account.status'));
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->assertFalse($user->canAccessStaff());
+        $this->get(route('dashboard'))->assertRedirect(route('account.status'));
+    }
+
     private function start(User $user): void
     {
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password', 'remember' => '1'])

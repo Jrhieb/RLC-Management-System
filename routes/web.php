@@ -73,6 +73,8 @@ Route::middleware('guest')->group(function () {
     Route::post('staff/sign-in-code/resend', [StaffEmailChallengeController::class, 'resend'])
         ->middleware('throttle:10,1')->block(30, 5)->name('staff-email.resend');
     Route::get('register', [RegistrationController::class, 'show'])->name('register');
+    Route::get('register/policy/{policy}', fn (string $policy) => view('livewire.auth.registration-policy', ['policy' => $policy]))
+        ->whereIn('policy', ['privacy', 'terms'])->name('registration.policy');
     Route::get('register/code', [RegistrationController::class, 'showCode'])->name('registration.code');
     Route::post('register/code', [RegistrationController::class, 'verifyCode'])
         ->middleware('throttle:10,1')->name('registration.code.verify');

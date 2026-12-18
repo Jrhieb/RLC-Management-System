@@ -49,8 +49,10 @@ export async function registrationBrowser(binary, fixtureDirectory) {
         if (params.request.method === "POST") {
             if (pathname === "/register") {
                 stats.emailPosts++;
-                stats.csrfPresent &&= params.request.postData?.includes('name="_token"') === true;
-                posts.push(params.requestId);
+                const data = new URLSearchParams(params.request.postData || "");
+                stats.csrfPresent &&= data.has("_token");
+                assert.equal(data.get("registration_details"), "1");
+                await command("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 303, responseHeaders: [{ name: "Location", value: "/register/awaiting-approval" }] });
                 return;
             }
             if (pathname === "/register/complete") {
@@ -63,7 +65,7 @@ export async function registrationBrowser(binary, fixtureDirectory) {
         }
         assert.equal(params.request.method, "GET");
         let body, type = "text/html; charset=utf-8";
-        const routes = { "/": url.searchParams.has("login-rejected") ? "login-rejected" : "homepage", "/register": "register", "/register/complete": completionFailure ? "complete-invalid" : "complete", "/register/awaiting-approval": "awaiting" };
+        const routes = { "/": url.searchParams.has("login-rejected") ? "login-rejected" : "homepage", "/register": "register", "/register/code": "code", "/register/complete": completionFailure ? "complete-invalid" : "complete", "/register/awaiting-approval": "awaiting" };
         if (routes[pathname]) body = await readFile(path.join(fixtures, routes[pathname] + ".html"));
         else if (/^\/livewire-[a-f0-9]+\/livewire\.min\.js$/.test(pathname)) {
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));

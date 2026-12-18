@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Actions\ReviewCaseworkerAccount;
 use App\Http\Controllers\RegistrationController;
 use App\Jobs\SendRegistrationVerification;
 use App\Mail\RegistrationVerificationMail;
@@ -169,11 +170,11 @@ class RegistrationTest extends TestCase
     public function test_email_entry_reuses_auth_ui_and_has_no_standard_fortify_registration_route(): void
     {
         $response = $this->get(route('register'));
-        $response->assertOk()->assertSee('Verify your email')->assertSee(route('registration.request'))
+        $response->assertOk()->assertSee('Create Your Account')->assertSee(route('registration.request'))
             ->assertHeader('Referrer-Policy', 'no-referrer');
         $xpath = $this->dom($response->getContent());
         $this->assertSame(1, $xpath->query('//input[@name="email" and @type="email" and @autocomplete="email"]')->length);
-        $this->assertSame(0, $xpath->query('//input[@name="name" or @name="password" or @name="password_confirmation"]')->length);
+        $this->assertSame(2, $xpath->query('//input[@name="password" or @name="password_confirmation"]')->length);
         $this->assertSame(1, $xpath->query('//meta[@name="viewport"]')->length);
         $this->assertFalse(Features::enabled(Features::registration()));
         $this->assertFalse(Route::has('register.store'));
@@ -206,7 +207,7 @@ class RegistrationTest extends TestCase
         $this->assertStringNotContainsString($token, $response->getContent());
         $this->assertStringNotContainsString($token, json_encode(session()->all()));
         $this->assertStringNotContainsString($token, serialize(Queue::pushed(SendRegistrationVerification::class)->sole()));
-        $this->get(route('register'))->assertOk()->assertSee('Resend verification code')->assertDontSee($token);
+        $this->get(route('register'))->assertOk()->assertSee('Enter verification code')->assertDontSee($token);
         $this->assertDatabaseCount('users', 0);
         $this->assertGuest();
         Notification::assertNothingSent();
@@ -649,9 +650,9 @@ class RegistrationTest extends TestCase
     public static function invalidCompletion(): array
     {
         return [
-            'missing name' => [['name' => ''], 'name'],
-            'array name' => [['name' => ['invalid']], 'name'],
-            'long name' => [['name' => str_repeat('n', 256)], 'name'],
+            'missing name' => [['first_name' => ''], 'first_name'],
+            'array name' => [['first_name' => ['invalid']], 'first_name'],
+            'long name' => [['first_name' => str_repeat('n', 256)], 'first_name'],
             'missing password' => [['password' => ''], 'password'],
             'array password' => [['password' => ['invalid']], 'password'],
             'short password' => [['password' => 'short', 'password_confirmation' => 'short'], 'password'],
@@ -698,9 +699,66 @@ class RegistrationTest extends TestCase
         return session(EmailRegistrationService::SESSION_KEY);
     }
 
+    public function test_director_request_stays_pending_until_a_verified_director_approves_it(): void
+    {
+        $this->verifiedSession();
+        $this->post(route('registration.complete.store'), array_replace($this->payload(), [
+            'requested_staff_role' => 'project_director',
+            'role' => 'project_director',
+            'approval_status' => 'approved',
+        ]))->assertRedirect(route('registration.awaiting-approval'));
+
+        $account = User::where('email', self::EMAIL)->firstOrFail();
+        $this->assertSame('project_director', $account->requested_staff_role);
+        $this->assertSame('caseworker', $account->role);
+        $this->assertNotNull($account->staff_registration_acknowledged_at);
+        $this->assertFalse($account->canAccessStaff());
+        $this->assertGuest();
+
+        $reviewer = User::factory()->create(['role' => 'project_director', 'approval_status' => 'approved']);
+        $review = app(ReviewCaseworkerAccount::class);
+        $this->assertTrue($review->execute($reviewer, $account, ['decision' => 'approve', 'confirmed' => true, 'assigned_role' => 'project_director']));
+        $this->assertFalse($review->execute($reviewer, $account, ['decision' => 'approve', 'confirmed' => true, 'assigned_role' => 'project_director']));
+        $this->assertTrue($account->refresh()->isProjectDirector());
+        $this->assertTrue($account->canAccessStaff());
+    }
+
+    public function test_registration_rejects_unknown_role_and_missing_acknowledgment(): void
+    {
+        $this->verifiedSession();
+        $input = array_replace($this->payload(), ['requested_staff_role' => 'administrator']);
+        unset($input['staff_registration_acknowledged']);
+
+        $this->post(route('registration.complete.store'), $input)
+            ->assertSessionHasErrors(['requested_staff_role', 'staff_registration_acknowledged']);
+        $this->assertDatabaseCount('users', 0);
+        $this->assertNull(RegistrationRequest::sole()->completed_at);
+    }
+
+    public function test_full_registration_creates_an_unverified_pending_account_without_email(): void
+    {
+        $this->post(route('registration.request'), $this->payload() + [
+            'email' => self::EMAIL,
+            'registration_details' => '1',
+            'embedded_registration' => '1',
+            'role' => 'project_director',
+            'approval_status' => 'approved',
+        ])->assertRedirect(route('about').'#staff-registration');
+
+        $account = User::sole();
+        $this->assertFalse($account->hasVerifiedEmail());
+        $this->assertTrue(Hash::check(self::PASSWORD, $account->password));
+        $this->assertSame('pending', $account->approval_status);
+        $this->assertSame('caseworker', $account->role);
+        $this->assertFalse($account->canAccessStaff());
+        $this->assertGuest();
+        Queue::assertNothingPushed();
+        Mail::assertNothingOutgoing();
+    }
+
     private function payload(string $password = self::PASSWORD): array
     {
-        return ['name' => 'New Caseworker', 'password' => $password, 'password_confirmation' => $password];
+        return ['first_name' => 'New', 'last_name' => 'Caseworker', 'requested_staff_role' => 'caseworker', 'staff_registration_acknowledged' => '1', 'password' => $password, 'password_confirmation' => $password];
     }
 
     private function dom(string $html): DOMXPath

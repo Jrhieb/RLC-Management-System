@@ -74,7 +74,13 @@ class AccountNotificationTest extends TestCase
         User::factory()->create(['role' => 'admin']);
         $session = $this->registration();
         $this->withSession([EmailRegistrationService::SESSION_KEY => $session])->post(route('registration.complete.store'),
-            $this->registrationInput() + ['password_confirmation' => $this->registrationInput()['password']])
+            $this->registrationInput() + [
+                'first_name' => 'New',
+                'last_name' => 'Caseworker',
+                'requested_staff_role' => 'caseworker',
+                'staff_registration_acknowledged' => '1',
+                'password_confirmation' => $this->registrationInput()['password'],
+            ])
             ->assertRedirect(route('registration.awaiting-approval'))->assertSessionHasNoErrors();
         $this->assertGuest();
         $account = User::where('email', 'new@example.test')->sole();
@@ -240,7 +246,7 @@ class AccountNotificationTest extends TestCase
         });
         Mail::shouldReceive('to')->once()->with($account->email)->andReturn($pending);
         Log::spy();
-        $this->actingAs($director)->postJson(route('account-requests.review', $account), ['decision' => 'approve', 'confirmed' => 1])
+        $this->actingAs($director)->postJson(route('account-requests.review', $account), ['decision' => 'approve', 'confirmed' => 1, 'assigned_role' => 'caseworker'])
             ->assertOk();
         $this->assertSame('approved', $account->fresh()->approval_status);
         $this->assertDatabaseCount('account_notifications', 1);
@@ -276,7 +282,7 @@ class AccountNotificationTest extends TestCase
         Beneficiary::create(['beneficiary_id' => 'PRIVATE-BENEFICIARY', 'full_name' => 'Private Beneficiary Marker',
             'registered_at' => '2026-10-09', 'status' => 'active']);
         $this->actingAs($director)->withServerVariables(['HTTP_HOST' => 'untrusted.example'])
-            ->postJson(route('account-requests.review', $account), ['decision' => $decision, 'confirmed' => 1,
+            ->postJson(route('account-requests.review', $account), ['decision' => $decision, 'assigned_role' => 'caseworker', 'confirmed' => 1,
                 'email' => 'attacker@example.test', 'rejection_reason' => 'Private-reason-marker-token-password'])
             ->assertOk();
         $mail = Mail::queued(AccountDecisionMail::class)->sole();
@@ -437,7 +443,7 @@ class AccountNotificationTest extends TestCase
 
     private function decide(User $director, User $account, string $decision = 'approve'): bool
     {
-        return app(ReviewCaseworkerAccount::class)->execute($director, $account, ['decision' => $decision,
+        return app(ReviewCaseworkerAccount::class)->execute($director, $account, ['decision' => $decision, 'assigned_role' => 'caseworker',
             'confirmed' => 1, 'rejection_reason' => 'Review explanation.']);
     }
 

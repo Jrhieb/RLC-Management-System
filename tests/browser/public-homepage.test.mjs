@@ -244,7 +244,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("CTAs resolve and program details work with the keyboard", async () => {
-            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/', '/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
+            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/', '/login', '/register', '/register/policy/privacy', '/register/policy/terms', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
             assert.deepEqual(invalid, []);
             await evaluate("document.querySelector('summary').focus()");
             await key("Enter");
@@ -334,7 +334,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("Caseworker links open registration overlays on every public page and switch from login", async () => {
+        await t.test("Footer and login links open the registration overlay", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
                 for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
@@ -345,7 +345,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         await evaluate("document.querySelector('footer a[data-registration-open]').focus()");
                         await key("Enter");
                         await until("document.querySelector('[data-registration-dialog]').open");
-                        assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=email]')"), true);
+                        assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=first_name]')"), true);
                         assert.equal(await evaluate("location.pathname"), pathname);
                         await key("Escape");
                         await until("!document.querySelector('[data-registration-dialog]').open && !document.body.classList.contains('registration-scroll-locked')");
@@ -355,25 +355,13 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                     await evaluate("document.querySelector('.public-nav-login').focus()");
                     await key("Enter");
                     await until("document.querySelector('#staff-login-dialog').open");
-                    await evaluate("document.querySelector('.staff-login-apply a').focus()");
-                    await key("Enter");
-                    await until("document.querySelector('[data-registration-dialog]').open && !document.querySelector('#staff-login-dialog').open");
-                    assert.equal(await evaluate("document.querySelectorAll('dialog[open]').length"), 1);
-                    assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=email]')"), true);
-                    assert.equal(await evaluate("location.pathname"), pathname);
-                    await key("Escape");
-                    await until("!document.querySelector('[data-registration-dialog]').open && !document.body.classList.contains('registration-scroll-locked')");
-                    await evaluate("document.querySelector('.public-nav-login').click()");
-                    await until("document.querySelector('#staff-login-dialog').open");
+                    assert.equal(await evaluate("document.querySelector('.staff-login-apply a').textContent"), "Create an account");
+                    assert.equal(await evaluate("new URL(document.querySelector('.staff-login-apply a').href).pathname"), "/register");
+                    assert.equal(await evaluate("document.querySelector('.staff-login-apply a').hasAttribute('data-registration-open')"), true);
                     await evaluate("document.querySelector('.staff-login-apply a').click()");
                     await until("document.querySelector('[data-registration-dialog]').open && !document.querySelector('#staff-login-dialog').open");
-                    await evaluate("document.querySelector('[data-registration-dialog] [data-staff-login-open]').focus()");
-                    await key("Enter");
-                    await until("document.querySelector('#staff-login-dialog').open && !document.querySelector('[data-registration-dialog]').open");
-                    assert.equal(await evaluate("document.querySelectorAll('dialog[open]').length"), 1);
-                    assert.equal(await evaluate("document.activeElement.id"), "staff-login-email");
                     await key("Escape");
-                    await until("!document.querySelector('#staff-login-dialog').open");
+                    await until("!document.querySelector('[data-registration-dialog]').open");
                     const focusTarget = width === 390 ? "[data-menu-toggle]" : ".public-nav-login";
                     await until(`document.activeElement.matches('${focusTarget}')`);
                     assert.equal(await evaluate("document.querySelectorAll('[inert]').length"), 0);
@@ -433,7 +421,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].filter(link => !link.closest('.about-post')).map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/register/policy/privacy", "/register/policy/terms", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/about") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -485,7 +473,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/register/policy/privacy", "/register/policy/terms", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/programs") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }

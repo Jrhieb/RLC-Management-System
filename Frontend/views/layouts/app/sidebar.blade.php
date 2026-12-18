@@ -25,7 +25,7 @@
                         [__('My Caseload'), 'user-group', 'my-caseload.folders', request()->routeIs('my-caseload.*')],
                     ] : []),
                     ...($staff->can('reviewAccountRequests', \App\Models\User::class) ? [
-                        [__('Caseworkers'), 'user-group', 'account-requests.index', request()->routeIs('account-requests.*')],
+                        [__('Account Requests'), 'user-group', 'account-requests.index', request()->routeIs('account-requests.*')],
                     ] : []),
                     ...($canReviewApplications ? [
                         [__('Deployment Event'), 'clipboard-document-check', 'deployment-event', request()->routeIs('deployment-event')],

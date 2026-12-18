@@ -38,6 +38,8 @@ class RegistrationPresentationTest extends TestCase
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('requested_staff_role')->nullable();
+            $table->timestamp('staff_registration_acknowledged_at')->nullable();
             $table->string('email')->unique();
             $table->string('password');
             $table->string('role')->default('caseworker');
@@ -63,23 +65,39 @@ class RegistrationPresentationTest extends TestCase
         $this->beforeApplicationDestroyed(fn () => DB::purge('sqlite'));
     }
 
+    public function test_registration_links_to_public_notices_without_collecting_a_phone_number(): void
+    {
+        foreach (['register', 'about'] as $route) {
+            $this->get(route($route))->assertOk()
+                ->assertDontSee('name="phone_number"', false)
+                ->assertSee('name="staff_registration_acknowledged" value="1" required', false)
+                ->assertSee('href="'.route('registration.policy', ['policy' => 'privacy']).'" target="_blank" rel="noopener">Privacy Notice', false)
+                ->assertSee('href="'.route('registration.policy', ['policy' => 'terms']).'" target="_blank" rel="noopener">Terms of Use', false);
+        }
+
+        $this->get(route('registration.policy', ['policy' => 'privacy']))->assertOk()->assertSee('manage staff access');
+        $this->get(route('registration.policy', ['policy' => 'terms']))->assertOk()->assertSee('authorized RLCP work');
+        $this->get('/register/policy/unknown')->assertNotFound();
+    }
+
     public function test_home_and_direct_register_share_the_email_form_and_do_not_dispatch_on_get(): void
     {
         foreach (['about' => 'homepage', 'register' => 'register'] as $route => $fixture) {
             $response = $this->get(route($route))->assertOk()
-                ->assertSee('Join the')->assertSee('RLCP Team')
-                ->assertSee('data-registration-email', false)
+                ->assertSee('Start Here.')->assertSee('Make an Impact.')
+                ->assertSee('registration_details', false)
                 ->assertSee('name="_token"', false)
                 ->assertSee('autocomplete="email"', false)
                 ->assertSee(route('registration.request'), false)
-                ->assertSee('Become a Caseworker');
-            $this->assertSame(1, preg_match('/<form\b[^>]*data-registration-form[^>]*>.*?<\/form>/s', $response->getContent(), $registrationForm));
-            $this->assertStringNotContainsString('name="password"', $registrationForm[0]);
-            $this->assertSame(1, substr_count($response->getContent(), 'data-registration-form'));
+                ->assertSee('Create Your Account');
+            $this->assertSame(1, preg_match('/<form\b[^>]*data-registration-completion[^>]*>.*?<\/form>/s', $response->getContent(), $registrationForm));
+            $this->assertStringContainsString('name="password"', $registrationForm[0]);
+            $this->assertSame(1, substr_count($response->getContent(), 'data-registration-completion'));
             $this->exportFixture($fixture, $response->getContent());
         }
         $this->get(route('about'))->assertSee('href="'.route('register').'" data-registration-open', false);
         $this->get(route('register'))->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->exportFixture('code', $this->get(route('registration.code'))->assertOk()->getContent());
         Queue::assertNothingPushed();
         Mail::assertNothingOutgoing();
         $this->assertDatabaseCount('users', 0);
@@ -100,6 +118,7 @@ class RegistrationPresentationTest extends TestCase
     {
         $this->postJson(route('registration.request'), ['email' => 'not-an-email'])
             ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->exportFixture('code', $this->get(route('registration.code'))->assertOk()->getContent());
         Queue::assertNothingPushed();
         Mail::assertNothingOutgoing();
     }
@@ -131,7 +150,7 @@ class RegistrationPresentationTest extends TestCase
     {
         $this->post(route('registration.request'), ['email' => 'native@example.test'])
             ->assertRedirect(route('register'))->assertSessionHas('status');
-        $this->get(route('register'))->assertOk()->assertSee('Resend verification code')
+        $this->get(route('register'))->assertOk()->assertSee('Enter verification code')
             ->assertSee('If this email is available, a verification email has been queued.');
         Queue::assertPushed(SendRegistrationVerification::class, 1);
         Mail::assertNothingOutgoing();
@@ -149,7 +168,7 @@ class RegistrationPresentationTest extends TestCase
         $this->assertSame(2, substr_count($complete->getContent(), 'autocomplete="new-password"'));
         $this->exportFixture('complete', $complete->getContent());
         $this->post(route('registration.complete.store'), [
-            'name' => 'Synthetic Caseworker', 'password' => 'Only-Test-Password-123!',
+            'first_name' => 'Synthetic', 'last_name' => 'Caseworker', 'requested_staff_role' => 'caseworker', 'staff_registration_acknowledged' => '1', 'password' => 'Only-Test-Password-123!',
             'password_confirmation' => 'Only-Test-Password-123!', 'role' => 'project_director',
             'approval_status' => 'approved',
         ])->assertRedirect(route('registration.awaiting-approval'))->assertSessionMissing(EmailRegistrationService::SESSION_KEY);
@@ -186,11 +205,11 @@ class RegistrationPresentationTest extends TestCase
         $token = $this->requestToken();
         $this->get(route('registration.verify', ['token' => $token]));
         $this->from(route('registration.complete'))->post(route('registration.complete.store'), [
-            'name' => 'Synthetic Caseworker', 'password' => 'short', 'password_confirmation' => 'different',
+            'first_name' => 'Synthetic', 'last_name' => 'Caseworker', 'requested_staff_role' => 'caseworker', 'staff_registration_acknowledged' => '1', 'password' => 'short', 'password_confirmation' => 'different',
         ])->assertRedirect(route('registration.complete'))->assertSessionHasErrors('password')
             ->assertSessionMissing('_old_input.password')->assertSessionMissing('_old_input.password_confirmation');
         $response = $this->withCookie(config('session.cookie'), $this->app['session']->getId())
-            ->get(route('registration.complete'))->assertOk()->assertSee('Synthetic Caseworker')
+            ->get(route('registration.complete'))->assertOk()->assertSee('Synthetic')->assertSee('Caseworker')
             ->assertSee('aria-invalid="true"', false)
             ->assertDontSee('value="short"', false)->assertDontSee('value="different"', false);
         $this->exportFixture('complete-invalid', $response->getContent());

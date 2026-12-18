@@ -11,12 +11,10 @@ class RedirectToStaffEmailChallenge extends RedirectIfTwoFactorAuthenticatable
 {
     public function handle($request, $next): mixed
     {
-        if (! config('fortify.staff_email_challenge')) {
-            return parent::handle($request, $next);
-        }
-
         $user = $this->validateCredentials($request);
-        if (! $user instanceof User || ! $user->canAccessStaff() || ! $user->hasVerifiedEmail()) {
+        $initialVerification = $user instanceof User && $user->needsStaffEmailEnrollment();
+
+        if (! $initialVerification && (! config('fortify.staff_email_challenge') || ! $user instanceof User || ! $user->canAccessStaff())) {
             return parent::handle($request, $next);
         }
 

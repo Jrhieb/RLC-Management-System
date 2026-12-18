@@ -94,6 +94,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->isCaseworker() && ! $this->isApproved();
     }
 
+    public function needsStaffEmailEnrollment(): bool
+    {
+        return $this->staff_registration_acknowledged_at !== null
+            && ! $this->hasVerifiedEmail() && $this->approval_status !== 'rejected'
+            && ($this->isCaseworker() || $this->isProjectDirector());
+    }
+
     public function canAccessStaff(): bool
     {
         return $this->hasVerifiedEmail() && ($this->isProjectDirector() || $this->isEligibleCaseworker());

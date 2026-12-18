@@ -1,5 +1,5 @@
 {{-- Dito kinokolekta ang code na ipinadala sa email para makapagpatuloy sa registration. --}}
-<x-registration.page title="Verify Registration Email" :step="1">
+<x-registration.page title="Verify Registration Email" :step="2">
         <h1 class="registration-title">Verification code</h1>
         <p class="registration-lead">Enter the six-digit code emailed to you. If your earlier code had eight digits, request a new code.</p>
         <form method="POST" action="{{ route('registration.code.verify') }}">
@@ -15,6 +15,6 @@
             <p id="registration-code-error" class="registration-error" role="alert">{{ $errors->first('code') }}</p>
             <button class="registration-submit" type="submit">Verify email</button>
         </form>
-        <p class="registration-review-note">After verification, create your account and wait for Director approval.</p>
-        <p class="registration-login"><a href="{{ route('register') }}">Request a new code or change email</a></p>
+        <p class="registration-review-note">After verification, your request will be submitted for administrator approval.</p>
+        <p class="registration-login"><a href="{{ route('register') }}">Start a new registration request</a></p>
 </x-registration.page>

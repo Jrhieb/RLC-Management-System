@@ -60,11 +60,11 @@ export function initializeRegistration(doc = document) {
 
     if (dialog && typeof dialog.showModal === "function" && !dialog.dataset.initialized) {
         dialog.dataset.initialized = "true";
-        const controller = dialog.querySelector("[data-registration-email]").registrationController;
+        const controller = dialog.querySelector("[data-registration-email]")?.registrationController;
         const reducedMotion = view.matchMedia("(prefers-reduced-motion: reduce)");
         const inertBefore = new Map();
         let opener, closing = false, closeTimer, scrollX = 0, scrollY = 0;
-        const focusable = () => [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not([type="hidden"]):not(:disabled), [tabindex="0"]')]
+        const focusable = () => [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not([type="hidden"]):not(:disabled), select:not(:disabled), summary, [tabindex="0"]')]
             .filter((element) => element.getClientRects().length > 0);
         // Ibinabalik ang dating scroll at focus para makapagpatuloy sa public page pagkatapos magsara ang dialog.
         function restorePage() {
@@ -84,12 +84,12 @@ export function initializeRegistration(doc = document) {
                 const target = opener.getClientRects().length ? opener : doc.querySelector('[data-menu-toggle]');
                 target?.focus({ preventScroll: true });
             }
-            updateNotice(controller.model);
+            if (controller) updateNotice(controller.model);
         }
         function close() {
             if (!dialog.open || closing) return;
             closing = true;
-            closedWithPending = controller.model.submitting || closedWithPending;
+            closedWithPending = controller?.model.submitting || closedWithPending;
             const finish = () => { if (dialog.open) dialog.close(); };
             if (reducedMotion.matches) finish();
             else {
@@ -133,8 +133,9 @@ export function initializeRegistration(doc = document) {
                 element.inert = true;
             }
             dialog.showModal();
-            dialog.querySelector('input[name="email"]').focus();
+            (dialog.querySelector('input[name="first_name"], input[name="email"]') ?? dialog.querySelector('[data-staff-login-open]'))?.focus();
         });
+        if (view.location.hash === "#staff-registration") doc.querySelector("[data-registration-open]")?.click();
         notice?.querySelector("[data-registration-notice-dismiss]").addEventListener("click", () => {
             closedWithPending = false;
             notice.hidden = true;
@@ -151,7 +152,6 @@ export function initializeRegistration(doc = document) {
         button.addEventListener("click", () => {
             const visible = input.type === "password";
             input.type = visible ? "text" : "password";
-            button.textContent = visible ? "Hide" : "Show";
             button.setAttribute("aria-label", `${visible ? "Hide" : "Show"} ${label}`);
             button.setAttribute("aria-pressed", String(visible));
         });

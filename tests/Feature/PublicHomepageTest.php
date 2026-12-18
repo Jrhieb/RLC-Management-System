@@ -247,7 +247,7 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap')]);
+                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms'])]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
@@ -262,11 +262,10 @@ class PublicHomepageTest extends TestCase
             }
         }
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(4, $document->getElementsByTagName('form'));
+        $this->assertCount(3, $document->getElementsByTagName('form'));
         $this->assertSame(route('registration.request'), $document->getElementsByTagName('form')->item(0)->getAttribute('action'));
-        $this->assertSame(route('registration.code.verify'), $document->getElementsByTagName('form')->item(1)->getAttribute('action'));
-        $this->assertSame(route('login.store'), $document->getElementsByTagName('form')->item(2)->getAttribute('action'));
-        $this->assertSame(route('password.email'), $document->getElementsByTagName('form')->item(3)->getAttribute('action'));
+        $this->assertSame(route('login.store'), $document->getElementsByTagName('form')->item(1)->getAttribute('action'));
+        $this->assertSame(route('password.email'), $document->getElementsByTagName('form')->item(2)->getAttribute('action'));
     }
 
     public function test_public_application_is_an_explicit_draft_without_an_intake_endpoint(): void
@@ -373,9 +372,10 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(3, $document->getElementsByTagName('details'));
+        $previews = (new DOMXPath($document))->query('//main//details');
+        $this->assertCount(3, $previews);
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
-        foreach ($document->getElementsByTagName('details') as $preview) {
+        foreach ($previews as $preview) {
             $this->assertStringContainsString('Read Article', $preview->textContent);
             $this->assertStringContainsString('Draft preview', $preview->textContent);
         }

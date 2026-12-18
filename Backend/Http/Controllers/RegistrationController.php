@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\PasswordValidationRules;
-use App\Concerns\ProfileValidationRules;
 use App\Services\EmailRegistrationService;
+use App\Support\PhoneNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Ang registration transport — request code, verify, at complete.
@@ -18,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class RegistrationController extends Controller
 {
-    use PasswordValidationRules, ProfileValidationRules;
+    use PasswordValidationRules;
 
     public function __construct(private EmailRegistrationService $registration) {}
 
@@ -33,8 +34,30 @@ class RegistrationController extends Controller
             $request->merge(['email' => Str::lower(trim($request->input('email')))]);
         }
 
-        $validated = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
-        $request->session()->forget([EmailRegistrationService::SESSION_KEY, 'registration_completed']);
+        $fullForm = $request->boolean('registration_details');
+        try {
+            $validated = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
+            $details = $fullForm ? $this->validatedDetails($request) : null;
+        } catch (ValidationException $exception) {
+            throw $fullForm ? $exception->redirectTo($this->registrationFormUrl($request)) : $exception;
+        }
+        if ($details !== null) {
+            try {
+                $this->registration->createPendingAccount($validated['email'], $details);
+            } catch (ValidationException $exception) {
+                throw $exception->redirectTo($this->registrationFormUrl($request));
+            }
+
+            $request->session()->forget([EmailRegistrationService::SESSION_KEY, 'registration_code_challenge', 'staff_registration_draft']);
+            $request->session()->regenerate();
+            $request->session()->put('registration_completed', true);
+
+            return $request->boolean('embedded_registration')
+                ? redirect()->to(route('about').'#staff-registration')->with('staff_registration_submitted', true)
+                : redirect()->route('registration.awaiting-approval');
+        }
+
+        $request->session()->forget([EmailRegistrationService::SESSION_KEY, 'registration_completed', 'staff_registration_draft']);
         $challenge = $this->registration->requestLink($validated['email']);
         $request->session()->put('registration_code_challenge', $challenge);
 
@@ -66,7 +89,7 @@ class RegistrationController extends Controller
         $request->session()->forget(['registration_code_challenge', 'registration_completed']);
         $request->session()->put(EmailRegistrationService::SESSION_KEY, $session);
 
-        return redirect()->route('registration.complete');
+        return $this->continueVerifiedRegistration($request, $session);
     }
 
     public function verify(Request $request, string $token): RedirectResponse
@@ -83,7 +106,7 @@ class RegistrationController extends Controller
         $request->session()->forget('registration_completed');
         $request->session()->put(EmailRegistrationService::SESSION_KEY, $session);
 
-        return redirect()->route('registration.complete');
+        return $this->continueVerifiedRegistration($request, $session);
     }
 
     public function showComplete(Request $request): View|RedirectResponse
@@ -105,12 +128,48 @@ class RegistrationController extends Controller
             return $this->invalidSession($request);
         }
 
+        return $this->finishRegistration($request, $session, $this->validatedDetails($request));
+    }
+
+    private function continueVerifiedRegistration(Request $request, array $session): RedirectResponse
+    {
+        $draft = $request->session()->pull('staff_registration_draft');
+        $verified = $this->registration->activeRequest($session);
+
+        if (is_array($draft) && $verified !== null && $draft['email'] === $verified->email) {
+            return $this->finishRegistration($request, $session, $draft['details']);
+        }
+
+        return redirect()->route('registration.complete');
+    }
+
+    private function registrationFormUrl(Request $request): string
+    {
+        return $request->boolean('embedded_registration') ? route('about').'#staff-registration' : route('register');
+    }
+
+    private function validatedDetails(Request $request): array
+    {
         $validated = $request->validate([
-            'name' => $this->nameRules(),
+            'first_name' => ['required', 'string', 'max:120'],
+            'last_name' => ['required', 'string', 'max:120'],
+            'requested_staff_role' => ['nullable', 'in:caseworker,project_director'],
+            'staff_registration_acknowledged' => ['accepted'],
             'password' => $this->passwordRules(),
-            'phone_number' => config('services.brevo.sms_enabled') ? ['nullable', 'string', 'max:40'] : ['prohibited'],
+            'phone_number' => ['nullable', 'string', 'max:40'],
         ]);
 
+        $validated['name'] = $validated['first_name'].' '.$validated['last_name'];
+
+        if (! empty($validated['phone_number'])) {
+            $validated['phone_number'] = PhoneNumber::normalize($validated['phone_number']);
+        }
+
+        return $validated;
+    }
+
+    private function finishRegistration(Request $request, array $session, array $validated): RedirectResponse
+    {
         $this->registration->complete($session, $validated);
         $request->session()->forget(EmailRegistrationService::SESSION_KEY);
         $request->session()->regenerate();

@@ -22,6 +22,7 @@ class StaffEmailChallenge
         $id = Str::random(48);
         $challenge = [
             'user' => $user->getKey(), 'email' => $user->email,
+            'initial_verification' => $user->needsStaffEmailEnrollment(),
             'credential' => hash('sha256', $user->getAuthPassword()),
             'deadline' => now()->addMinutes(10)->timestamp, 'attempts' => 0,
         ];
@@ -54,6 +55,16 @@ class StaffEmailChallenge
                 $challenge['attempts']++;
                 Cache::put($this->key($id), $challenge, $challenge['deadline'] - now()->timestamp);
                 throw ValidationException::withMessages(['code' => 'The code is incorrect. Try again.']);
+            }
+
+            if ($challenge['initial_verification'] ?? false) {
+                $updated = User::query()->whereKey($user->id)->where('email', $challenge['email'])
+                    ->where('password', $user->getAuthPassword())->whereNull('email_verified_at')
+                    ->where('approval_status', '!=', 'rejected')->update(['email_verified_at' => now()]);
+                if ($updated !== 1) {
+                    throw ValidationException::withMessages(['code' => 'Verification ended. Return to sign in to start again.']);
+                }
+                $user->refresh();
             }
 
             Cache::forget($this->key($id));
@@ -114,7 +125,8 @@ class StaffEmailChallenge
     private function user(array $challenge): User
     {
         $user = User::find($challenge['user']);
-        if (! $user?->canAccessStaff() || ! $user->hasVerifiedEmail() || $user->email !== $challenge['email']
+        $eligible = ($challenge['initial_verification'] ?? false) ? $user?->needsStaffEmailEnrollment() : $user?->canAccessStaff();
+        if (! $eligible || $user->email !== $challenge['email']
             || ! hash_equals($challenge['credential'], hash('sha256', $user->getAuthPassword()))) {
             throw ValidationException::withMessages(['code' => 'Verification ended. Return to sign in to start again.']);
         }

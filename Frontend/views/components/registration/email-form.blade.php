@@ -1,8 +1,8 @@
 {{-- Shared ang email request form sa standalone page at embedded dialog para pareho ang verification step. --}}
 @props(['embedded' => false])
 <div data-registration-email data-has-requested="{{ session('status') ? 'true' : 'false' }}">
-    <p class="registration-eyebrow">Join the RLCP team</p>
-    <h2 class="registration-title">Become a Caseworker</h2>
+    <img class="registration-form-logo" src="{{ asset('images/branding/rlc-logo.png') }}" alt="RLCP" width="56" height="56">
+    <h2 class="registration-title registration-title--center">Create Your Account</h2>
     <p class="registration-lead">Verify your email to begin registration.</p>
     <form method="POST" action="{{ route('registration.request') }}" data-registration-form aria-busy="false">
         @csrf
@@ -39,6 +39,6 @@
     @if (session('registration_code_challenge'))
         <p class="registration-login"><a href="{{ route('registration.code') }}">Enter verification code</a></p>
     @endif
-    <p class="registration-review-note">Creating an account does not grant staff access. Every Caseworker account requires Director approval.</p>
+    <p class="registration-review-note">Creating an account does not grant staff access. Every staff account requires administrator approval.</p>
     <p class="registration-login">Already have an account? <a href="{{ $embedded ? route('login') : route('about').'#staff-login' }}" @if ($embedded) data-staff-login-open @endif>Log In</a></p>
 </div>

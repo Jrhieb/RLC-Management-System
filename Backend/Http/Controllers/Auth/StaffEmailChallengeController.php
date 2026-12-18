@@ -14,7 +14,7 @@ class StaffEmailChallengeController extends Controller
 {
     public function show(Request $request): Response|RedirectResponse
     {
-        abort_unless(config('fortify.staff_email_challenge'), 404);
+        abort_unless(config('fortify.staff_email_challenge') || $request->session()->has(StaffEmailChallenge::SESSION_KEY), 404);
         if (! $request->session()->has(StaffEmailChallenge::SESSION_KEY)) {
             return redirect()->route('login');
         }
@@ -25,7 +25,7 @@ class StaffEmailChallengeController extends Controller
 
     public function verify(Request $request, StaffEmailChallenge $challenge): LoginResponse
     {
-        abort_unless(config('fortify.staff_email_challenge'), 404);
+        abort_unless(config('fortify.staff_email_challenge') || $request->session()->has(StaffEmailChallenge::SESSION_KEY), 404);
         $validated = $request->validate(['code' => ['required', 'string', 'digits:6']]);
         $user = $challenge->verify($request, $validated['code']);
 
@@ -39,7 +39,7 @@ class StaffEmailChallengeController extends Controller
 
     public function resend(Request $request, StaffEmailChallenge $challenge): RedirectResponse
     {
-        abort_unless(config('fortify.staff_email_challenge'), 404);
+        abort_unless(config('fortify.staff_email_challenge') || $request->session()->has(StaffEmailChallenge::SESSION_KEY), 404);
         $challenge->resend($request);
 
         return redirect()->route('staff-email.challenge')->with('status', 'A new sign-in code was sent.');

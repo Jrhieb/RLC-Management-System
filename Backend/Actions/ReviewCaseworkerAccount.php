@@ -30,6 +30,7 @@ class ReviewCaseworkerAccount
         $validated = Validator::make($input, [
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'confirmed' => ['accepted'],
+            'assigned_role' => ['required_if:decision,approve', 'nullable', Rule::in(['caseworker', 'project_director'])],
             'rejection_reason' => ['required_if:decision,reject', 'nullable', 'string', 'max:2000'],
         ])->validate();
 
@@ -39,6 +40,7 @@ class ReviewCaseworkerAccount
             $reviewed = User::query()->whereKey($account->getKey())
                 ->where('role', 'caseworker')->where('approval_status', 'pending')
                 ->update([
+                    'role' => $validated['decision'] === 'approve' ? $validated['assigned_role'] : 'caseworker',
                     'approval_status' => $validated['decision'] === 'approve' ? 'approved' : 'rejected',
                     'approval_reviewed_by' => $reviewer->getKey(),
                     'approval_reviewed_at' => now(),
