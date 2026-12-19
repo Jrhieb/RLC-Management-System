@@ -30,12 +30,12 @@
         <section class="landing-hero" aria-labelledby="landing-title">
             <div class="public-container landing-hero__inner">
                 <div class="landing-hero__copy">
+                    <p class="landing-hero__tagline">Driven by faith. Powered by innovation.</p>
                     <h1 id="landing-title">Risen Lord Church <span>Management System</span></h1>
-                    <p class="landing-hero__tagline">DRIVEN BY FAITH. POWERED BY INNOVATION.</p>
-                    <p class="landing-hero__description">A centralized digital platform that simplifies beneficiary management, streamlines program monitoring, and supports efficient assistance tracking and reporting.</p>
+                    <p class="landing-hero__description">Discover our community programs, explore church activities, and apply for beneficiary assistance in Daraga, Albay.</p>
                     <div class="public-actions">
+                        <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
                         <a class="public-button landing-secondary" href="{{ route('programs') }}">Explore Our Programs</a>
-                        <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application</a>
                     </div>
                 </div>
                 <div class="landing-hero__art">
@@ -45,59 +45,126 @@
         </section>
 
         <section class="public-section public-container" id="how-we-help" aria-labelledby="help-title">
-            <h2 id="help-title">How We Help</h2>
-            <div class="landing-programs">
+            @php
+                $programs = [
+                    ['learning', 'Education & Learning', 'At Vacation Bible School in Anislag, children explored Bible stories through a treasure hunt. Older students can take part in leadership camps.', '484810440_1064942369007995_1951277791144367540_n.jpg'],
+                    ['heart', 'Health & Well-being', 'A free dental care workshop for mothers and a jogging group at Sawangan Park give families and young adults practical ways to care for their health.', '475819601_1032137408955158_7026391996698759231_n.jpg'],
+                    ['church', 'Faith & Community', 'From Sunday worship to youth fellowship and mission trips to Burias Island, people find ways to pray together, make friends, and serve others.', '471772935_122219736140015911_6425249909733377481_n.jpg'],
+                ];
+                $impact = Illuminate\Support\Facades\Cache::store('file')->get('public-impact', []);
+                $figures = ['Years of fellowship' => '32+', 'Areas of support' => count($programs)]
+                    + ($impact ?: ['Community stories shared' => count(config('about-posts'))]);
+            @endphp
+            <div class="landing-support">
+                <div>
+                    <p class="support-place"><x-public.icon name="pin" /> Daraga, Albay</p>
+                    <h2 id="help-title">How We Help</h2>
+                    <p class="support-intro">See how our church supports children and families, from their first Bible lessons to serving their neighbors.</p>
+                    @foreach ($programs as [$icon, $title, $description])
+                        <details class="support-row" name="home-support" data-topic="{{ $icon }}">
+                            <summary><x-public.icon :name="$icon" />{{ $title }}<span aria-hidden="true"></span></summary>
+                            <p>{{ $description }}</p>
+                        </details>
+                    @endforeach
+                </div>
+                <div class="support-gallery" aria-hidden="true">
+                    <img class="support-art" src="{{ asset('images/Image assets/729161181_1012679638170258_3389181057336795605_n.jpg') }}" alt="" width="600" height="540" loading="lazy">
+                    @foreach ($programs as [$icon, , , $photo])
+                        <img class="support-art" data-art="{{ $icon }}" src="{{ asset('images/Image assets/'.$photo) }}" alt="" width="600" height="540" loading="lazy">
+                    @endforeach
+                </div>
+            </div>
+            <section class="landing-impact" aria-labelledby="impact-title">
+                <h3 id="impact-title">Our Impact</h3>
+                <dl>
+                    @foreach ($figures as $label => $value)
+                        <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+                    @endforeach
+                </dl>
+            </section>
+        </section>
+
+        <nav class="home-shortcuts" aria-label="Quick actions">
+            <a href="{{ route('public.contact') }}">Contact RLCP</a>
+            <a class="public-button public-button--red" href="{{ route('program-application') }}">Apply now</a>
+        </nav>
+        <section class="staff-showcase" id="mobile-dashboard" aria-labelledby="mobile-dashboard-title">
+            <header class="public-container">
+                <h2 id="mobile-dashboard-title">The staff dashboard in your pocket</h2>
+                <p>From a family visit to a church activity, RLCP staff can check records, take attendance, and track assistance from their phones.</p>
+                <a class="staff-access" href="{{ route('login') }}" data-staff-login-open>
+                    Staff login <span><x-public.icon name="arrow" /></span>
+                </a>
+            </header>
+            <div class="public-container staff-scene">
+                <img src="{{ asset('images/homepage/staff-dashboard-phone.png') }}" width="1091" height="1442"
+                    alt="A hand holding a phone showing the RLCP staff dashboard" loading="lazy" decoding="async">
                 @foreach ([
-                    ['Education & Learning', 'Support for children as they learn and develop.', 'education-learning'],
-                    ['Health & Well-being', 'Activities that support children and families in everyday life.', 'health-wellbeing'],
-                    ['Faith & Community', 'Opportunities for worship, fellowship, and service.', 'faith-community'],
-                ] as [$title, $description, $anchor])
-                    <a class="landing-program" href="{{ route('about') }}#{{ $anchor }}">
-                        <h3>{{ $title }}</h3>
-                        <p>{{ $description }}</p>
-                        <x-public.icon name="arrow" />
-                    </a>
+                    ['community', 'Beneficiary records', 'Find a family by name or beneficiary ID.', 'How to apply', '#application-guide'],
+                    ['calendar', 'Activity attendance', 'Check in participants and review attendance.', 'View activities', route('public.activities.index').'#activity-list'],
+                    ['clipboard', 'Assistance tracking', 'Review what each family received and when.', 'Explore programs', route('programs')],
+                ] as [$icon, $title, $description, $label, $href])
+                    <article class="staff-feature staff-feature--{{ $icon }}">
+                        <span><x-public.icon :name="$icon" /></span>
+                        <div>
+                            <h3>{{ $title }}</h3>
+                            <p>{{ $description }}</p>
+                            <a href="{{ $href }}">{{ $label }} <x-public.icon name="arrow" /></a>
+                        </div>
+                    </article>
                 @endforeach
             </div>
         </section>
 
-        <section class="public-section landing-stories" aria-labelledby="landing-stories-title">
-            <div class="public-container" data-landing-slider>
-                <div class="landing-section-heading">
-                    <h2 id="landing-stories-title">Stories &amp; Activities</h2>
-                    <a class="public-button landing-secondary" href="{{ route('public.activities.index') }}#activity-list">View All Activities</a>
+        <section id="application-guide" class="public-section public-container" aria-labelledby="application-help-title">
+            <div class="home-guide">
+                <div>
+                    <p class="support-place">Beneficiary program</p>
+                    <h2 id="application-help-title">How to Apply</h2>
+                    <ol>
+                        <li>Prepare the child and guardian information.</li>
+                        <li>Enter your household and contact details.</li>
+                        <li>Answer 10 questions about your household.</li>
+                        <li>Review your answers and submit the application.</li>
+                    </ol>
+                    <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
                 </div>
-                @php($stories = array_slice(config('about-posts'), 0, 3))
-                <ul class="landing-slides" id="landing-slides" data-landing-slides>
-                    @foreach ($stories as $story)
-                        <li>
-                            <img src="{{ asset('images/about-posts/'.$story['image']) }}" alt="" width="{{ $story['width'] }}" height="{{ $story['height'] }}" loading="lazy" decoding="async">
-                            <div class="landing-slide__copy">
-                                <h3>{{ $story['title'] }}</h3>
-                                <p>{{ $story['summary'] }}</p>
-                            </div>
-                        </li>
+                <details class="home-checklist" open>
+                    <summary>Preparation checklist</summary>
+                    <p>Check off what you have ready. This list resets when you reload the page.</p>
+                    @foreach (['Child’s name, sex, and date of birth', 'Guardian’s name and relationship to the child', 'Mobile number and preferred contact method', 'Full address, barangay, and city or municipality'] as $item)
+                        <label><input type="checkbox" autocomplete="off">{{ $item }}</label>
                     @endforeach
-                </ul>
-                <div class="landing-slider-controls" data-landing-controls hidden>
-                    <button type="button" data-landing-direction="-1" aria-controls="landing-slides" aria-label="Previous story">&larr;</button>
-                    @foreach ($stories as $story)
-                        <button type="button" data-landing-slide="{{ $loop->index }}" aria-controls="landing-slides" aria-label="{{ $story['title'] }}">{{ $loop->iteration }}</button>
-                    @endforeach
-                    <button type="button" data-landing-direction="1" aria-controls="landing-slides" aria-label="Next story">&rarr;</button>
-                </div>
+                    <output hidden></output>
+                    <progress hidden aria-label="Preparation progress"></progress>
+                </details>
             </div>
         </section>
 
-        <section class="public-section public-container landing-help" aria-labelledby="application-help-title">
+        <section class="public-container home-faq" aria-labelledby="faq-title">
             <div>
-                <h2 id="application-help-title">Application Help</h2>
-                <p>Apply for the Beneficiary Program or contact RLCP if you need help with an application.</p>
+                <h2 id="faq-title">Frequently Asked Questions</h2>
+                <input type="search" aria-label="Search questions" placeholder="Search questions" hidden maxlength="100">
             </div>
-            <div class="public-actions">
-                <a class="public-button public-button--gold" href="{{ route('program-application') }}">Start an Application</a>
-                <a class="public-button landing-secondary" href="{{ route('public.contact') }}">Contact RLCP</a>
+            <div>
+                @foreach ([
+                    'Who can apply?' => 'Families seeking support for a child can submit household information for RLCP to review. Submitting an application does not guarantee assistance.',
+                    'What should I prepare?' => 'Have the child and guardian details, your mobile number, and full address ready. You will also answer questions about your household.',
+                    'Is guardian consent required?' => 'For applicants under 18, a parent or legally authorized guardian must consent to the processing of the child’s information.',
+                    'Do I need to list every household member?' => 'No. You can skip the household member list. Monthly income is also optional.',
+                    'How can I get help with an application?' => 'Use Contact RLCP below to reach the church team with your questions.',
+                ] as $question => $answer)
+                    <details class="support-row">
+                        <summary>{{ $question }}<span aria-hidden="true"></span></summary>
+                        <p>{{ $answer }}</p>
+                    </details>
+                @endforeach
+                <p role="status" hidden>No matching questions. Try another search or contact RLCP.</p>
             </div>
+        </section>
+        <section class="public-container landing-help" aria-labelledby="home-contact">
+            <div><h2 id="home-contact">Need help applying?</h2><p>Talk to our team in Daraga, Albay.</p></div>
+            <a class="public-button public-button--gold" href="{{ route('public.contact') }}">Contact RLCP <x-public.icon name="arrow" /></a>
         </section>
     </main>
     <x-public.footer />

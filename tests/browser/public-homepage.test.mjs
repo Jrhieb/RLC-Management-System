@@ -29,6 +29,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
     const pending = new Map();
     const errors = [];
     const requests = [];
+    const cancelled = new Set();
+    const expiredRequests = [];
     let browser, socket, nextId = 0, browserError = "";
     function command(method, params = {}) {
         return new Promise((resolve, reject) => {
@@ -40,7 +42,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
     }
     async function evaluate(expression) {
         const result = await command("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-        if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+        if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
         return result.result.value;
     }
     async function until(expression) {
@@ -137,8 +139,16 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await new Promise((resolve, reject) => { socket.addEventListener("open", resolve, { once: true }); socket.addEventListener("error", reject, { once: true }); });
         socket.addEventListener("message", (event) => {
             const message = JSON.parse(event.data);
+            if (message.method === "Network.loadingFailed" && message.params.canceled) {
+                cancelled.add(message.params.requestId);
+            }
             if (message.method === "Fetch.requestPaused") {
                 intercept(message.params).catch(async (error) => {
+                    // Chromium may cancel in-flight image requests when a test navigates away.
+                    if (error.message === "Invalid InterceptionId." && message.params.networkId) {
+                        expiredRequests.push(message.params);
+                        return;
+                    }
                     errors.push(error.message);
                     await command("Fetch.failRequest", { requestId: message.params.requestId, errorReason: "BlockedByClient" }).catch(() => {});
                 });
@@ -152,6 +162,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             if (message.error) item.reject(new Error(message.error.message)); else item.resolve(message.result);
         });
         await command("Page.enable");
+        await command("Network.enable");
         await command("Runtime.enable");
         await command("Log.enable");
         await command("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
@@ -201,11 +212,11 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Tab");
             await key("Tab");
             await key("Enter");
-            await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
+            await until("location.pathname === '/community/activities' && document.body?.dataset.publicInitialized === 'true'");
             await navigate("#contact");
             await until("document.body.dataset.publicInitialized === 'true'");
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href$=\"/contact\"]').click()");
-            await until("location.pathname === '/contact' && document.body.dataset.publicInitialized === 'true'");
+            await until("location.pathname === '/contact' && document.body?.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('h1').click()");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
@@ -371,7 +382,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("Home hero and activity slider work on desktop and mobile", async () => {
+        await t.test("Home hero and dashboard preview work on desktop and mobile", async () => {
             await viewport(1440);
             await navigate("", "/");
             assert.equal(await evaluate("document.querySelector('h1').textContent"), "Risen Lord Church Management System");
@@ -381,34 +392,41 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-hero')).backgroundColor"), "rgb(33, 25, 22)");
             await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
 
-            await evaluate("document.querySelector('[data-landing-direction=\"1\"]').click()");
-            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
-            await evaluate("document.querySelector('[data-landing-slides]').focus()");
-            await key("ArrowRight");
-            await until("document.querySelector('[data-landing-slide=\"2\"]').getAttribute('aria-current') === 'true'");
-            await evaluate("document.querySelector('[data-landing-slide=\"0\"]').click()");
-            await until("document.querySelector('[data-landing-slide=\"0\"]').getAttribute('aria-current') === 'true' && document.querySelector('[data-landing-slides]').scrollLeft < 2");
-
             await viewport(390, 844);
             assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
-            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-            assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-landing-slides]')).scrollBehavior"), "auto");
-            await evaluate("document.querySelector('[data-landing-slides]').scrollBy({left: 400})");
-            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
-            await command("Emulation.setEmulatedMedia", { features: [] });
             await command("Emulation.setScriptExecutionDisabled", { value: true });
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
-            assert.equal(await evaluate("document.querySelector('[data-landing-controls]').hidden"), true);
-            assert.equal(await evaluate("document.querySelectorAll('[data-landing-slides] li').length"), 3);
+            assert.equal(await evaluate("document.querySelector('.landing-stories')"), null);
+            assert.equal(await evaluate("!!document.querySelector('.staff-showcase')"), true);
             await command("Emulation.setScriptExecutionDisabled", { value: false });
+            await viewport(1440);
+            await navigate();
+        });
+
+        await t.test("Home programs, preparation and FAQ stay usable across widths", async () => {
+            await navigate("", "/");
+            for (const width of [320, 390, 768, 1024, 1366, 1920]) {
+                await viewport(width);
+                assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+                assert.equal(await evaluate("document.querySelector('.public-nav-apply').getBoundingClientRect().right <= innerWidth"), true);
+            }
+            await viewport(390, 844);
+            for (const topic of ["learning", "heart", "church"]) {
+                await evaluate(`document.querySelector('[data-topic="${topic}"] summary').click()`);
+                await until(`[...document.querySelectorAll('.support-art')].filter(i => getComputedStyle(i).visibility === 'visible').map(i => i.dataset.art).join() === '${topic}'`);
+            }
+            await evaluate("document.querySelectorAll('.home-checklist input').forEach(box => box.click())");
+            assert.equal(await evaluate("document.querySelector('.home-checklist progress').position"), 1);
+            await evaluate("document.querySelector('.home-faq input').value = 'consent'; document.querySelector('.home-faq input').dispatchEvent(new Event('input'))");
+            assert.equal(await evaluate("document.querySelectorAll('.home-faq details:not([hidden])').length"), 1);
             await viewport(1440);
             await navigate();
         });
 
         await t.test("About preserves section anchors", async () => {
             await navigate("#care", "/about");
-            await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
+            await until("location.pathname === '/about' && document.body?.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('main > section:first-child h1').id"), "hero-title");
             assert.equal(await evaluate("location.hash"), "#care");
             await command("Page.reload", { ignoreCache: true });
@@ -462,7 +480,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await t.test("Programs navigation, article previews and responsive layouts work without submissions", async () => {
             await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Programs').focus()");
             await key("Enter");
-            await until("location.pathname === '/programs' && document.body.dataset.publicInitialized === 'true'");
+            await until("location.pathname === '/programs' && document.body?.dataset.publicInitialized === 'true'");
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Programs");
@@ -651,6 +669,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             assert.equal(await evaluate(snapshot), before);
             assert.equal(await evaluate("document.body.hasAttribute('data-public-initialized')"), false);
         });
+        assert.deepEqual(expiredRequests.filter(request => !cancelled.has(request.networkId)).map(request => request.request.url), [],
+            "Only requests cancelled by Chromium can expire during navigation");
         assert.deepEqual(errors, [], "No page errors or unexpected network requests");
         assert.ok(requests.every((request) => request.method === "GET"));
         await writeFile(path.join(screenshots, "browser-results.json"), JSON.stringify({ viewportWidths: [1440, 1024, 768, 390, 320], consoleErrors: errors, requestCount: requests.length, source: "Isolated PHP public render; all browser requests intercepted; no live application access", screenshots: ["desktop.png", "tablet.png", "mobile.png", "desktop-dark.png", "application-desktop.png", "application-tablet.png", "application-mobile.png", "application-dark.png", "about-desktop.png", "about-tablet.png", "about-mobile.png", "about-dark.png", "programs-desktop.png", "programs-tablet.png", "programs-mobile.png", "programs-dark.png", "programs-article-mobile.png", "activities-desktop.png", "activities-tablet.png", "activities-mobile.png", "activities-dark.png"] }, null, 2) + "\n");

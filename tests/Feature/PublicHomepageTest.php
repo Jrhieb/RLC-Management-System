@@ -49,20 +49,28 @@ class PublicHomepageTest extends TestCase
         ]]);
     }
 
-    public function test_home_displays_the_public_landing_page_and_curated_stories(): void
+    public function test_home_displays_the_public_landing_page_without_the_story_slider(): void
     {
         $response = $this->get(route('home'))->assertOk()->assertViewIs('public.home')
             ->assertSeeTextInOrder([
+                'Driven by faith. Powered by innovation.',
                 'Risen Lord Church Management System',
-                'DRIVEN BY FAITH. POWERED BY INNOVATION.',
-                'A centralized digital platform that simplifies beneficiary management, streamlines program monitoring, and supports efficient assistance tracking and reporting.',
                 'How We Help',
-                '32 Years of Faithfulness',
-                'Momentum Youth Fellowship',
-                'Liwayway Camp 2026',
-                'Application Help',
+                'Education & Learning',
+                'Health & Well-being',
+                'Faith & Community',
+                'Our Impact',
+                'The staff dashboard in your pocket',
+                'Beneficiary records',
+                'Activity attendance',
+                'Assistance tracking',
+                'How to Apply',
+                'Preparation checklist',
+                'Frequently Asked Questions',
             ])
+            ->assertDontSeeText('Stories & Activities')
             ->assertSee('management-system-devices.png')
+            ->assertSee('staff-dashboard-phone.png')
             ->assertSee('id="staff-login-dialog"', false);
 
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
