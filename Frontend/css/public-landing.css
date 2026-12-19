@@ -2,7 +2,7 @@
 .rlcp-public .landing-hero {
     display: grid;
     align-items: center;
-    min-height: clamp(540px, 53vw, 780px);
+    min-height: clamp(500px, 46vw, 688px);
     background: #fbf5f3 url('/images/homepage/management-system-pattern.png') center / cover no-repeat;
     color: #181818;
 }
@@ -11,7 +11,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
     align-items: center;
     gap: clamp(20px, 3vw, 48px);
-    padding-block: 128px 54px;
+    padding-block: 112px 36px;
 }
 .rlcp-public .landing-hero__art img {
     width: 100%;
@@ -92,7 +92,7 @@
     .rlcp-public .landing-support { grid-template-columns: 1fr; gap: 24px; }
     .rlcp-public .support-art { height: clamp(210px, 60vw, 340px); object-fit: cover; object-position: center 55%; }
 }
-.rlcp-public .landing-impact { display: flex; align-items: center; gap: 24px; border-top: 1px solid var(--public-border); margin-top: 38px; padding-top: 32px; }
+.rlcp-public .landing-impact { display: flex; align-items: center; gap: 24px; border-top: 1px solid var(--public-border); margin-top: 24px; padding-top: 32px; }
 .rlcp-public .landing-impact h3 { font-size: 1.5rem; }
 .rlcp-public .landing-impact dl { flex: 1; display: flex; margin: 0; }
 .rlcp-public .landing-impact dl div { flex: 1; display: flex; flex-direction: column-reverse; justify-content: end; text-align: center; padding: 0 10px; border-left: 1px solid var(--public-border); }
@@ -107,8 +107,8 @@
 
 @media (max-width: 800px) {
     .rlcp-public .landing-hero { min-height: auto; }
-    .rlcp-public .landing-hero__inner { grid-template-columns: minmax(0, 1fr); padding-block: 34px 30px; }
-    .rlcp-public.has-public-menu .landing-hero__inner { padding-top: 120px; }
+    .rlcp-public .landing-hero__inner { grid-template-columns: minmax(0, 1fr); padding-block: 28px 24px; }
+    .rlcp-public.has-public-menu .landing-hero__inner { padding-top: 104px; }
     .rlcp-public .landing-hero__art { width: min(100%, 540px); justify-self: center; }
     .rlcp-public .landing-hero h1 { font-size: clamp(2rem, 7vw, 3.25rem); }
     .rlcp-public .landing-hero .public-actions {
@@ -124,6 +124,7 @@
 }
 
 /* Home-only navigation and visual hierarchy. */
+.rlcp-public.public-landing-page .public-section { padding-block: clamp(28px, 4vw, 52px); }
 .public-landing-page.has-public-menu.public-nav-scrolled .public-header { padding-block: 5px; }
 .public-landing-page .landing-hero__tagline { margin: 0 0 16px; color: var(--public-accent-text); text-transform: uppercase; }
 .public-landing-page .landing-hero__tagline::before { content: ""; display: inline-block; width: 28px; height: 3px; background: var(--public-gold); vertical-align: middle; margin-right: 10px; }
@@ -161,7 +162,7 @@
 .public-landing-page .home-checklist input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--public-red); }
 .public-landing-page .home-checklist output { display: block; margin-top: 18px; font-weight: 700; font-size: .92rem; }
 .public-landing-page .home-checklist progress { width: 100%; accent-color: var(--public-red); }
-.public-landing-page .home-faq { padding-block: clamp(42px, 6vw, 80px); border-top: 1px solid var(--public-border); }
+.public-landing-page .home-faq { padding-block: clamp(28px, 4vw, 52px); border-top: 1px solid var(--public-border); }
 .public-landing-page .home-faq input { margin-top: 22px; }
 .public-landing-page .home-faq summary { justify-content: space-between; font-size: 1.1rem; }
 .public-landing-page .home-faq details p { margin-left: 0; }
@@ -221,7 +222,7 @@
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: clamp(32px, 6vw, 96px);
+    height: clamp(24px, 5vw, 72px);
     background: linear-gradient(to bottom, transparent, var(--public-surface));
     pointer-events: none;
 }
@@ -231,7 +232,7 @@
 }
 .public-landing-page .staff-showcase {
     scroll-margin-top: 100px;
-    padding-top: clamp(32px, 5vw, 72px);
+    padding-top: clamp(20px, 3vw, 40px);
     background: var(--public-surface);
     overflow: hidden;
 }
@@ -267,7 +268,7 @@
 .public-landing-page .staff-scene {
     position: relative;
     isolation: isolate;
-    margin-top: 28px;
+    margin-top: clamp(16px, 2vw, 24px);
     aspect-ratio: 2.32;
 }
 .public-landing-page .staff-scene::before {
