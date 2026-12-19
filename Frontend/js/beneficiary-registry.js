@@ -342,11 +342,14 @@ export function mountRegistry(root) {
             }
 
             // Keep the Alpine selection owner, search field, and toolbar mounted.
+            const folderScroll = root.querySelector("[data-registry-folders]")?.scrollLeft;
             window.Alpine.mutateDom(() => {
                 const previous = root.querySelector("[data-registry-results]");
                 window.Alpine.destroyTree(previous);
                 previous.replaceWith(next);
                 root.querySelector("[data-registry-caseload-heading]").replaceWith(heading);
+                const folders = heading.querySelector("[data-registry-folders]");
+                if (folders && folderScroll !== undefined) folders.scrollLeft = folderScroll;
                 const grid = new URL(url).searchParams.get("view") === "grid";
                 form.elements.namedItem("view").value = grid ? "grid" : "";
                 model().mode = grid ? "cards" : "list";
@@ -371,6 +374,14 @@ export function mountRegistry(root) {
             const tab = root.querySelector("[data-registry-tab]");
             const firstPage = new URL(url);
             firstPage.searchParams.delete("page");
+            for (const statusTab of root.querySelectorAll("[data-registry-status-tab]")) {
+                const status = statusTab.dataset.registryStatusTab;
+                const statusUrl = new URL(firstPage);
+                statusUrl.searchParams.set("status", status);
+                statusTab.href = statusUrl.href;
+                if (firstPage.searchParams.get("status") === status) statusTab.setAttribute("aria-current", "page");
+                else statusTab.removeAttribute("aria-current");
+            }
             const caseloadTab = root.querySelector("[data-caseload-tab]");
             if (caseloadTab) {
                 firstPage.searchParams.delete("caseworker");
@@ -437,6 +448,19 @@ export function mountRegistry(root) {
         search.change(url.href);
     });
     listen(root.querySelector("[data-registry-retry]"), "click", () => search.change(search.url));
+    const folders = root.querySelector("[data-registry-folders]");
+    const selectedFolder = folders?.querySelector('[aria-current="true"]');
+    if (selectedFolder && selectedFolder.getBoundingClientRect().right > folders.getBoundingClientRect().right) {
+        folders.scrollLeft = selectedFolder.getBoundingClientRect().left - folders.getBoundingClientRect().left;
+    }
+    root.addEventListener("wheel", (event) => {
+        const strip = event.target.closest("[data-registry-folders]");
+        if (!strip || event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+        const before = strip.scrollLeft;
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
+        strip.scrollLeft += event.deltaY * scale;
+        if (strip.scrollLeft !== before) event.preventDefault();
+    }, { passive: false, signal: lifetime.signal });
     listen(root, "click", (event) => {
         const link = event.target.closest(".rlcr-page-links a, [data-registry-navigation]");
         if (

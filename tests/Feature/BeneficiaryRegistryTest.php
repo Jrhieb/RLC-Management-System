@@ -100,7 +100,7 @@ class BeneficiaryRegistryTest extends TestCase
         foreach ($xpath->query('//table[@class="rlcr-table"]/thead/tr/th') as $column) {
             $columns[] = trim($column->textContent);
         }
-        $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Registered date', 'Status', 'Actions'], $columns);
+        $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Registered date', 'Status', 'NFC card', 'Actions'], $columns);
         $this->assertCount(2, $xpath->query('//table[@class="rlcr-table"]/tbody/tr/td[1]/input[@type="checkbox"]'));
         $this->assertCount(1, $xpath->query('//a[@data-flux-sidebar-item and @aria-label="Beneficiary Registry" and @aria-current="page"]'));
         $this->assertCount(1, $xpath->query('//div[@class="rlcr-avatar"]/span[normalize-space(.)="CC"]'));

@@ -41,22 +41,22 @@ class BeneficiaryPolicy
 
     public function viewArchived(User $user): bool
     {
-        return $user->isProjectDirector();
+        return $this->create($user);
     }
 
     public function delete(User $user, Beneficiary $beneficiary): bool
     {
-        return $user->isProjectDirector() && ! $beneficiary->trashed();
+        return $this->viewArchived($user) && ! $beneficiary->trashed();
     }
 
     public function assignCaseworker(User $user, ?Beneficiary $beneficiary = null): bool
     {
-        return $user->isProjectDirector() && ($beneficiary === null || ! $beneficiary->trashed());
+        return $this->create($user) && ($beneficiary === null || ! $beneficiary->trashed());
     }
 
     public function restore(User $user, Beneficiary $beneficiary): bool
     {
-        return $user->isProjectDirector() && $beneficiary->trashed() && $beneficiary->retention_disposed_at === null;
+        return $this->viewArchived($user) && $beneficiary->trashed() && $beneficiary->retention_disposed_at === null;
     }
 
     public function forceDelete(User $user, Beneficiary $beneficiary): bool

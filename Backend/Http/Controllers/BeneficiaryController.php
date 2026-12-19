@@ -49,9 +49,9 @@ class BeneficiaryController extends Controller
         $registryCaseworkers = User::query()->where('role', 'caseworker')
             ->when(! $canManageCaseloads, fn ($query) => $query->whereKey($user->id))
             ->select(['id', 'name', 'email', 'role', 'email_verified_at', 'approval_status'])
-            ->when($tab === 'caseloads', fn ($query) => $query->withCount([
+            ->withCount([
                 'assignedBeneficiaries' => fn ($beneficiaries) => $beneficiaries->visibleTo($user),
-            ]))
+            ])
             ->orderBy('name')
             ->orderBy('id')
             ->get();
@@ -72,11 +72,9 @@ class BeneficiaryController extends Controller
         }
 
         $beneficiaries = null;
-        $unassignedCount = 0;
-        if ($tab === 'caseloads') {
-            $unassignedCount = $canManageCaseloads
-                ? Beneficiary::query()->visibleTo($user)->whereNull('caseworker_id')->count() : 0;
-        } else {
+        $unassignedCount = $canManageCaseloads
+            ? Beneficiary::query()->visibleTo($user)->whereNull('caseworker_id')->count() : 0;
+        if ($tab === 'beneficiaries') {
             $beneficiaries = Beneficiary::query()
                 ->visibleTo($user)
                 ->with('caseworker:id,name,email')

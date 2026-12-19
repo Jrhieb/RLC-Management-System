@@ -170,6 +170,13 @@
                     <a data-registry-tab href="{{ route('beneficiaries.index', array_diff_key($registryFilters, ['caseworker' => true])) }}" @if ($tab === 'beneficiaries' && $caseloadName === null) aria-current="page" @endif>All Beneficiaries</a>
                     <a data-caseload-tab href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" @if ($tab === 'caseloads' || $caseloadName !== null) aria-current="page" @endif>Caseworker Caseloads</a>
                     @endif
+                    @foreach (['active' => 'Active', 'inactive' => 'Inactive'] as $statusValue => $statusLabel)
+                        <a data-registry-status-tab="{{ $statusValue }}" href="{{ route($registryRoute, array_replace($registryFilters, ['status' => $statusValue])) }}"
+                           @if ($status === $statusValue && $tab === 'beneficiaries') aria-current="page" @endif>{{ $statusLabel }}</a>
+                    @endforeach
+                    @if ($canArchive)
+                        <a href="{{ route('beneficiaries.archived') }}">Archived</a>
+                    @endif
                 </nav>
                 <span class="rlcr-sort">Name: A&ndash;Z</span>
             </div>
@@ -179,6 +186,32 @@
                 @else
                 @fragment('registry-caseload')
                 <div data-registry-caseload-heading>
+                @if (! $isMyCaseload && ($registryCaseworkers->isNotEmpty() || $canAssign))
+                    <nav aria-label="Caseworker folders" class="rlcr-folder-strip" data-registry-folders>
+                        @foreach ($registryCaseworkers as $account)
+                            <a class="rlcr-folder-link"
+                               @if ($caseworkerFilter === (string) $account->id) aria-current="true" @endif
+                               href="{{ $canAssign ? route('beneficiaries.index', array_replace($registryFilters, ['caseworker' => $account->id])) : route('my-caseload.index', array_replace($registryFilters, ['from' => 'registry'])) }}">
+                                <flux:icon.folder variant="mini" aria-hidden="true" />
+                                <span class="min-w-0 break-words">
+                                    <span class="block font-semibold">{{ $account->name }}</span>
+                                    <span class="block text-xs opacity-75">{{ number_format($account->assigned_beneficiaries_count) }} {{ Str::plural('beneficiary', $account->assigned_beneficiaries_count) }}</span>
+                                </span>
+                            </a>
+                        @endforeach
+                        @if ($canAssign)
+                            <a class="rlcr-folder-link"
+                               @if ($caseworkerFilter === 'unassigned') aria-current="true" @endif
+                               href="{{ route('beneficiaries.index', array_replace($registryFilters, ['caseworker' => 'unassigned'])) }}">
+                                <flux:icon.folder variant="mini" aria-hidden="true" />
+                                <span>
+                                    <span class="block font-semibold">Unassigned</span>
+                                    <span class="block text-xs opacity-75">{{ number_format($unassignedCount) }} {{ Str::plural('beneficiary', $unassignedCount) }}</span>
+                                </span>
+                            </a>
+                        @endif
+                    </nav>
+                @endif
                 @if ($caseloadName !== null)
                     <div class="rlcr-caseload-heading" data-selected-caseload>
                         <div>
@@ -342,6 +375,7 @@
                                     <th scope="col">Caseworker</th>
                                     <th scope="col">Registered date</th>
                                     <th scope="col">Status</th>
+                                    <th scope="col">NFC card</th>
                                     <th scope="col" class="rlcr-actions-heading">Actions</th>
                                 </tr>
                             </thead>
@@ -373,6 +407,7 @@
                                         </td>
                                         <td data-label="Registered date" class="rlcr-date-cell">{{ $beneficiary->registered_at?->format('m/d/Y') ?? 'Not recorded' }}</td>
                                         <td data-label="Status"><x-registry-beneficiary-status :status="$beneficiary->status" /></td>
+                                        <td data-label="NFC card">{{ filled($beneficiary->nfc_uid) ? 'Linked' : 'Not linked' }}</td>
                                         <td class="rlcr-row-actions">
                                             <x-registry-menu :label="'Actions for '.$beneficiary->full_name" :id="'rlcr-actions-'.$beneficiary->id">
                                                 @can('view', $beneficiary)
