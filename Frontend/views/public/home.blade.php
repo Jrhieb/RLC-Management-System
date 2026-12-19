@@ -44,6 +44,39 @@
             </div>
         </section>
 
+        <section class="staff-showcase" id="mobile-dashboard" aria-labelledby="mobile-dashboard-title">
+            <header class="public-container">
+                <h2 id="mobile-dashboard-title">The staff dashboard in your pocket</h2>
+                <p>From a family visit to a church activity, RLCP staff can check records, take attendance, and track assistance from their phones.</p>
+                <a class="staff-access" href="{{ route('login') }}" data-staff-login-open>
+                    Staff login <span><x-public.icon name="arrow" /></span>
+                </a>
+            </header>
+            <div class="public-container staff-scene">
+                <img src="{{ asset('images/homepage/staff-dashboard-phone.png') }}" width="1091" height="1442"
+                    alt="A hand holding a phone showing the RLCP staff dashboard" loading="lazy" decoding="async">
+                @foreach ([
+                    ['community', 'Beneficiary records', 'Find a family by name or beneficiary ID.', 'How to apply', '#application-guide'],
+                    ['calendar', 'Activity attendance', 'Check in participants and review attendance.', 'View activities', route('public.activities.index').'#activity-list'],
+                    ['clipboard', 'Assistance tracking', 'Review what each family received and when.', 'Explore programs', route('programs')],
+                ] as [$icon, $title, $description, $label, $href])
+                    <article class="staff-feature staff-feature--{{ $icon }}">
+                        <span><x-public.icon :name="$icon" /></span>
+                        <div>
+                            <h3>{{ $title }}</h3>
+                            <p>{{ $description }}</p>
+                            <a href="{{ $href }}">{{ $label }} <x-public.icon name="arrow" /></a>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+
+        <nav class="home-shortcuts" aria-label="Quick actions">
+            <a href="{{ route('public.contact') }}">Contact RLCP</a>
+            <a class="public-button public-button--red" href="{{ route('program-application') }}">Apply now</a>
+        </nav>
+
         <section class="public-section public-container" id="how-we-help" aria-labelledby="help-title">
             @php
                 $programs = [
@@ -82,38 +115,6 @@
                     @endforeach
                 </dl>
             </section>
-        </section>
-
-        <nav class="home-shortcuts" aria-label="Quick actions">
-            <a href="{{ route('public.contact') }}">Contact RLCP</a>
-            <a class="public-button public-button--red" href="{{ route('program-application') }}">Apply now</a>
-        </nav>
-        <section class="staff-showcase" id="mobile-dashboard" aria-labelledby="mobile-dashboard-title">
-            <header class="public-container">
-                <h2 id="mobile-dashboard-title">The staff dashboard in your pocket</h2>
-                <p>From a family visit to a church activity, RLCP staff can check records, take attendance, and track assistance from their phones.</p>
-                <a class="staff-access" href="{{ route('login') }}" data-staff-login-open>
-                    Staff login <span><x-public.icon name="arrow" /></span>
-                </a>
-            </header>
-            <div class="public-container staff-scene">
-                <img src="{{ asset('images/homepage/staff-dashboard-phone.png') }}" width="1091" height="1442"
-                    alt="A hand holding a phone showing the RLCP staff dashboard" loading="lazy" decoding="async">
-                @foreach ([
-                    ['community', 'Beneficiary records', 'Find a family by name or beneficiary ID.', 'How to apply', '#application-guide'],
-                    ['calendar', 'Activity attendance', 'Check in participants and review attendance.', 'View activities', route('public.activities.index').'#activity-list'],
-                    ['clipboard', 'Assistance tracking', 'Review what each family received and when.', 'Explore programs', route('programs')],
-                ] as [$icon, $title, $description, $label, $href])
-                    <article class="staff-feature staff-feature--{{ $icon }}">
-                        <span><x-public.icon :name="$icon" /></span>
-                        <div>
-                            <h3>{{ $title }}</h3>
-                            <p>{{ $description }}</p>
-                            <a href="{{ $href }}">{{ $label }} <x-public.icon name="arrow" /></a>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
         </section>
 
         <section id="application-guide" class="public-section public-container" aria-labelledby="application-help-title">
