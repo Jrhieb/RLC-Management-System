@@ -5,6 +5,7 @@
  */
 
 use App\Jobs\DeliverPpiGuardianNotice;
+use App\Models\ActivityAttendance;
 use App\Models\Beneficiary;
 use App\Models\PpiGuardianNotice;
 use App\Services\BeneficiaryProfilePhoto;
@@ -12,6 +13,7 @@ use App\Services\RetentionDisposal;
 use App\Services\RetentionReceiptLedger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
@@ -198,3 +200,19 @@ Artisan::command('retention:reapply-disposals {source : Independently preserved 
 
     return 0;
 })->purpose('Reapply preserved disposal receipts after restoring a database backup');
+
+// Keep public requests independent of operational tables. Publish only rounded totals.
+Artisan::command('impact:refresh', function () {
+    $attendance = ActivityAttendance::query()
+        ->whereHas('activity', fn ($query) => $query->where('workflow_status', 'complete'))
+        ->selectRaw('count(distinct beneficiary_id) as participants, count(distinct program_activity_id) as activities')
+        ->first();
+
+    $figures = [];
+    foreach (['Participants reached' => $attendance->participants, 'Activities with attendance' => $attendance->activities] as $label => $count) {
+        if ($count >= 10) {
+            $figures[$label] = number_format(intdiv($count, 10) * 10).'+';
+        }
+    }
+    Cache::store('file')->put('public-impact', $figures, now()->addDays(2));
+})->purpose('Update public totals for completed activities')->daily();
