@@ -214,9 +214,24 @@
 }
 
 /* Mobile dashboard showcase */
+.public-landing-page .landing-hero:has(+ .staff-showcase) {
+    position: relative;
+}
+.public-landing-page .landing-hero:has(+ .staff-showcase)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: clamp(32px, 6vw, 96px);
+    background: linear-gradient(to bottom, transparent, var(--public-surface));
+    pointer-events: none;
+}
+.public-landing-page .landing-hero:has(+ .staff-showcase) .landing-hero__inner {
+    position: relative;
+    z-index: 1;
+}
 .public-landing-page .staff-showcase {
     scroll-margin-top: 100px;
-    padding-top: 0;
+    padding-top: clamp(32px, 5vw, 72px);
     background: var(--public-surface);
     overflow: hidden;
 }
