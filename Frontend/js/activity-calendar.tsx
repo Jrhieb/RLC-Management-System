@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { type ColumnDef, useTable } from "@tanstack/react-table";
 import { TZDate } from "@date-fns/tz";
 import { addDays, addMinutes, addMonths, startOfMonth, endOfMonth } from "date-fns";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Columns3, Dumbbell, HeartHandshake, List, MoreHorizontal, Plus, Search, Sparkles, Users } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/reui/badge";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { EventCalendar } from "@/components/reui/event-calendar/event-calendar";
 import { EventCalendarContent } from "@/components/reui/event-calendar/event-calendar-content";
 import { EventCalendarNav } from "@/components/reui/event-calendar/event-calendar-nav";
@@ -16,19 +23,26 @@ import { manilaDate, manilaTime, workspaceRequest } from "./activity-workspace-a
 
 const zone = "Asia/Manila";
 const areas = [
-    { value: "physical", label: "Physical", color: "var(--activity-physical)" },
-    { value: "cognitive", label: "Cognitive", color: "var(--activity-cognitive)" },
-    { value: "socio_emotional", label: "Socio-emotional", color: "var(--activity-social)" },
-    { value: "spiritual", label: "Spiritual", color: "var(--activity-spiritual)" },
+    { value: "physical", label: "Physical", color: "var(--activity-physical)", icon: Dumbbell, description: "Health, fitness, and active development." },
+    { value: "cognitive", label: "Cognitive", color: "var(--activity-cognitive)", icon: BookOpen, description: "Learning, skills, and knowledge building." },
+    { value: "socio_emotional", label: "Socio-emotional", color: "var(--activity-social)", icon: HeartHandshake, description: "Social, emotional, and relationship skills." },
+    { value: "spiritual", label: "Spiritual", color: "var(--activity-spiritual)", icon: Sparkles, description: "Values, reflection, and faith-based activities." },
 ];
 const views: { value: CalendarView; label: string }[] = [
     { value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "day", label: "Day" },
     { value: "days", label: "N-Day" }, { value: "agenda", label: "Agenda" }, { value: "resource", label: "Resource" },
 ];
 const statuses = [
-    { value: "to_do", label: "To Do" }, { value: "in_progress", label: "In Progress" },
-    { value: "in_review", label: "In Review" }, { value: "complete", label: "Complete" },
-];
+    { value: "to_do", label: "To Do", variant: "primary-light" },
+    { value: "in_progress", label: "In Progress", variant: "info-light" },
+    { value: "in_review", label: "In Review", variant: "warning-light" },
+    { value: "complete", label: "Complete", variant: "success-light" },
+] satisfies { value: string; label: string; variant: "primary-light" | "info-light" | "warning-light" | "success-light" }[];
+
+const sections = [["list", "List", List], ["calendar", "Calendar", CalendarDays], ["board", "Board", Columns3]] as const;
+const scheduleFormat = new Intl.DateTimeFormat("en-PH", { timeZone: zone, month: "short", day: "numeric", year: "numeric" });
+const timeFormat = new Intl.DateTimeFormat("en-PH", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true });
+const monthFormat = new Intl.DateTimeFormat("en-PH", { timeZone: zone, month: "long", year: "numeric" });
 
 type Activity = { id: number; title: string; date: string; startTime: string | null; endTime: string | null; area: string; location: string | null; description: string | null; frequency: string | null; url: string; status: string; hasAttendance: boolean };
 type Result = { activities: Activity[]; canArchive: boolean };
@@ -47,10 +61,73 @@ function toDraft(activity: Activity): Draft {
     };
 }
 
+function ActivitySchedule({ activity }: { activity: Activity }) {
+    return <div className="flex flex-col gap-0.5 tabular-nums">
+        <time dateTime={activity.date}>{scheduleFormat.format(toInstant(activity.date))}</time>
+        {activity.startTime && <time className="text-xs text-muted-foreground" dateTime={activity.startTime}>
+            {timeFormat.format(toInstant(activity.date, activity.startTime))}
+            {activity.endTime && ` – ${timeFormat.format(toInstant(activity.date, activity.endTime))}`}
+        </time>}
+    </div>;
+}
+
+function ActivityStatus({ status }: { status: string }) {
+    const entry = statuses.find(item => item.value === status);
+    return entry ? <Badge variant={entry.variant}>{entry.label}</Badge> : null;
+}
+
+function ActivityList({ activities, archived, actions, loading, emptyMessage }: {
+    activities: Activity[];
+    archived: boolean;
+    actions: (activity: Activity) => ReactNode;
+    loading: boolean;
+    emptyMessage: ReactNode;
+}) {
+    const columns: ColumnDef<DataGridFeatures, Activity>[] = [
+        {
+            id: "activity", accessorKey: "title", header: "Activity",
+            cell: ({ row }) => <div className="flex min-w-0 flex-col items-start gap-1 whitespace-normal">
+                <a className="break-words font-semibold underline-offset-4 hover:underline" href={row.original.url}>{row.original.title}</a>
+                <span className="text-xs text-muted-foreground">{areas.find(area => area.value === row.original.area)?.label}</span>
+                <div className="flex flex-col items-start gap-1 text-xs sm:hidden">
+                    <ActivitySchedule activity={row.original} />
+                    {archived ? <Badge variant="outline">Archived</Badge> : <ActivityStatus status={row.original.status} />}
+                </div>
+                <div className="sm:hidden">{actions(row.original)}</div>
+            </div>,
+            meta: { skeleton: <Skeleton className="h-8 w-32" /> },
+        },
+        {
+            id: "schedule", header: "Schedule (PHT)", cell: ({ row }) => <ActivitySchedule activity={row.original} />,
+            meta: { headerClassName: "hidden sm:table-cell", cellClassName: "hidden sm:table-cell", skeleton: <Skeleton className="h-8 w-24" /> },
+        },
+        {
+            id: "location", header: "Location", accessorKey: "location",
+            cell: ({ row }) => <span className="whitespace-normal break-words">{row.original.location || "Unassigned"}</span>,
+            meta: { headerClassName: "hidden lg:table-cell", cellClassName: "hidden lg:table-cell", skeleton: <Skeleton className="h-4 w-24" /> },
+        },
+        {
+            id: "status", header: "Status",
+            cell: ({ row }) => archived ? <Badge variant="outline">Archived</Badge> : <ActivityStatus status={row.original.status} />,
+            meta: { headerClassName: "hidden sm:table-cell", cellClassName: "hidden sm:table-cell", skeleton: <Skeleton className="h-5 w-16" /> },
+        },
+        {
+            id: "actions", header: "Actions", cell: ({ row }) => actions(row.original),
+            meta: { headerClassName: "hidden sm:table-cell", cellClassName: "hidden sm:table-cell", skeleton: <Skeleton className="h-7 w-24" /> },
+        },
+    ];
+    const table = useTable({ features: dataGridFeatures, columns, data: activities, getRowId: activity => String(activity.id) });
+
+    return <DataGrid table={table} recordCount={activities.length} isLoading={loading} emptyMessage={emptyMessage}
+        tableLayout={{ dense: true, rowBorder: true, headerBackground: true }}>
+        <div className="min-w-0 overflow-auto"><DataGridTable /></div>
+    </DataGrid>;
+}
+
 export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const [date, setDate] = useState<Date>(() => new TZDate(new Date(), zone));
     const [view, setView] = useState<CalendarView>("month");
-    const [tab, setTab] = useState("calendar");
+    const [tab, setTab] = useState<string>("list");
     const [result, setResult] = useState<Result>({ activities: [], canArchive: false });
     const [draft, setDraft] = useState<Draft>();
     const [archiveCandidate, setArchiveCandidate] = useState<Activity>();
@@ -69,6 +146,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const archived = tab === "archived";
     const month = manilaDate(date).slice(0, 7);
     const base = node.dataset.url || "";
+    const canCreate = node.dataset.canCreate?.trim() === "true";
     const endpoint = (id: number, action: string) => (node.dataset.activityUrl || "").replace("/0/", "/" + id + "/").replace(/schedule$/, action);
     const refresh = () => setRevision(value => value + 1);
     const filtered = useMemo(() => result.activities.filter(activity =>
@@ -221,41 +299,67 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const hasFilters = Boolean(search || fromDate || toDate || status !== "all" || area !== "all");
     const editedActivity = result.activities.find(activity => activity.id === draft?.id);
     const resetFilters = () => { setSearch(""); setStatus("all"); setArea("all"); setFromDate(""); setToDate(""); };
-    const actions = (activity: Activity) => <div className="flex flex-wrap gap-2">
-        {!archived && <Button type="button" size="sm" variant="outline" onClick={() => edit(activity)}>Edit</Button>}
-        {result.canArchive && <Button type="button" size="sm" variant="outline" onClick={() => setArchiveCandidate(activity)}>{archived ? "Restore" : "Archive"}</Button>}
-        {result.canArchive && !activity.hasAttendance && <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => setDeleteCandidate(activity)}>Delete</Button>}
+    const actions = (activity: Activity) => <div className="flex flex-wrap items-center gap-1">
+        {!archived && node.dataset.attendanceUrl && <Button asChild size="sm" variant="link">
+            <a href={`${node.dataset.attendanceUrl}?${new URLSearchParams({ activity_id: String(activity.id), month: activity.date.slice(0, 7) })}`} aria-label={`Attendance for ${activity.title}`}><Users aria-hidden="true" /> Attendance</a>
+        </Button>}
+        {(!archived || result.canArchive) && <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button type="button" size="icon-sm" variant="outline" aria-label={`Actions for ${activity.title}`}><MoreHorizontal aria-hidden="true" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="rlcp-scheduling">
+                {!archived && <DropdownMenuItem onSelect={() => edit(activity)}>Edit</DropdownMenuItem>}
+                {result.canArchive && <DropdownMenuItem onSelect={() => setArchiveCandidate(activity)}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>}
+                {result.canArchive && !activity.hasAttendance && <DropdownMenuItem className="text-destructive" onSelect={() => setDeleteCandidate(activity)}>Delete</DropdownMenuItem>}
+            </DropdownMenuContent>
+        </DropdownMenu>}
     </div>;
+
+    const filters = <div className="grid min-w-0 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap" role="group" aria-label="Activity filters">
+            <label className="col-span-2 flex min-w-0 items-center gap-2 lg:flex-1">
+                <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <Input type="search" aria-label="Search activities" placeholder="Search by title or location" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            <WorkspaceSelect label="Filter by status" value={status} options={[{ value: "all", label: "All statuses" }, ...statuses]} onChange={setStatus} />
+            <WorkspaceSelect label="Filter by development area" value={area} options={[{ value: "all", label: "All areas" }, ...areas]} onChange={setArea} />
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button type="button" size="sm" variant="outline"><CalendarDays aria-hidden="true" />
+                        {fromDate || toDate ? `${fromDate || "Any date"} – ${toDate || "Any date"}` : "Date range"}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="rlcp-scheduling grid gap-3">
+                    <label className="grid gap-1 text-sm">From<Input type="date" max={toDate || undefined} value={fromDate} onChange={event => { setFromDate(event.target.value); if (event.target.value) setDate(toInstant(event.target.value)); }} /></label>
+                    <label className="grid gap-1 text-sm">Through<Input type="date" min={fromDate || undefined} value={toDate} onChange={event => setToDate(event.target.value)} /></label>
+                </PopoverContent>
+            </Popover>
+            {hasFilters && <Button type="button" size="sm" variant="ghost" onClick={resetFilters}>Clear filters</Button>}
+        </div>;
 
     return <section className="flex min-w-0 flex-col gap-4" aria-label="Activity scheduling">
         <header>
-            <h1 className="text-3xl font-bold tracking-tight">Activities</h1>
-            <p className="text-sm text-muted-foreground">Plan, schedule, and manage program activities.</p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Activities</h1>
         </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2" aria-label="Activities sections">
-                {[["calendar", "Calendar"], ["list", "Activity List"], ["board", "Board"], ["archived", "Archived"]].map(([value, label]) =>
-                    <Button key={value} type="button" size="sm" variant={tab === value ? "default" : "outline"} aria-pressed={tab === value} onClick={() => switchTab(value)}>{label}</Button>)}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity views">
+            <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
+                {sections.map(([value, label, Icon]) => <Button key={value} type="button" size="sm"
+                    variant={tab === value ? "default" : "ghost"} aria-pressed={tab === value} onClick={() => switchTab(value)}><Icon aria-hidden="true" /> {label}</Button>)}
             </div>
-            <Button type="button" onClick={() => create()}>Create Activity</Button>
-        </div>
-        <div className="flex flex-wrap items-end gap-3" aria-label="Activity filters">
-            <label className="flex flex-col gap-1 text-sm">Search activities<Input type="search" placeholder="Title or location" value={search} onChange={event => setSearch(event.target.value)} /></label>
-            <WorkspaceSelect label="Filter by status" value={status} options={[{ value: "all", label: "All statuses" }, ...statuses]} onChange={setStatus} />
-            <WorkspaceSelect label="Filter by development area" value={area} options={[{ value: "all", label: "All areas" }, ...areas]} onChange={setArea} />
-            <label className="flex flex-col gap-1 text-sm">From<Input type="date" max={toDate || undefined} value={fromDate} onChange={event => { setFromDate(event.target.value); if (event.target.value) setDate(toInstant(event.target.value)); }} /></label>
-            <label className="flex flex-col gap-1 text-sm">Through<Input type="date" min={fromDate || undefined} value={toDate} onChange={event => setToDate(event.target.value)} /></label>
-            {hasFilters && <Button type="button" size="sm" variant="ghost" onClick={resetFilters}>Clear filters</Button>}
+            <Button type="button" size="sm" variant={archived ? "default" : "link"} aria-pressed={archived} onClick={() => switchTab("archived")}>Archived</Button>
+            </div>
+            {canCreate && <Button type="button" className="ml-auto" onClick={() => create()}><Plus aria-hidden="true" /> Add Activity</Button>}
         </div>
         {error && <div role="alert" className="flex items-center gap-2">{error}<Button size="sm" type="button" onClick={refresh}>Retry</Button></div>}
         <div className="activity-view min-w-0">
         {tab === "calendar" ? <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
             <div className="rlc-panel min-w-0 p-3">
+                <div className="mb-3">{filters}</div>
                 <EventCalendar<Activity> timeZone={zone} events={events} date={date} onDateChange={setDate}
                     view={view} onViewChange={setView} dayCount={3} resources={resources}
                     onEventClick={occurrence => { if (occurrence.event.data) edit(occurrence.event.data); }}
-                    onSelectSlot={create}
-                    onSlotClick={slot => create({ start: slot.date, end: slot.end || addMinutes(slot.date, 60), allDay: slot.allDay, resourceId: slot.resourceId })}
+                    onSelectSlot={canCreate ? create : undefined}
+                    onSlotClick={canCreate ? slot => create({ start: slot.date, end: slot.end || addMinutes(slot.date, 60), allDay: slot.allDay, resourceId: slot.resourceId }) : undefined}
                     onEventUpdate={update => {
                         const found = update.event.data;
                         if (!found || found.hasAttendance || saving) return false;
@@ -277,23 +381,48 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                 </EventCalendar>
             </div>
             <aside className="rlc-panel flex flex-col gap-4 p-4">
-                <h2 className="font-semibold">Activity types</h2>
-                <ul className="flex flex-col gap-2 text-sm">{areas.map(area => <li key={area.value} className="flex items-center gap-2">
-                    <span className="size-2 rounded-full" style={{ backgroundColor: area.color }} aria-hidden="true" />{area.label}
-                </li>)}</ul>
-                <h2 className="font-semibold">Upcoming activities</h2>
-                {loading ? <Skeleton className="h-16 w-full" /> : upcoming.length ? <ul className="flex flex-col gap-3">{upcoming.map(activity => <li key={activity.id}>
-                    <a href={activity.url} className="font-medium hover:underline">{activity.title}</a><p className="text-xs text-muted-foreground">{activity.date} {activity.startTime}</p>
-                </li>)}</ul> : <p className="text-sm text-muted-foreground">No upcoming activities in this period.</p>}
+                <section className="grid gap-2">
+                    <h2 className="font-semibold">Upcoming activities</h2>
+                    {loading ? <Skeleton className="h-16 w-full" /> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map(activity => {
+                        const category = areas.find(area => area.value === activity.area);
+                        const Icon = category?.icon ?? CalendarDays;
+                        const day = toInstant(activity.date);
+                        return <li key={activity.id} className="flex items-start gap-2 py-2">
+                            <time dateTime={activity.date} aria-label={scheduleFormat.format(day)} className="grid min-w-10 shrink-0 place-items-center rounded-md border border-border px-1 py-1 leading-tight">
+                                <span className="text-xs uppercase text-muted-foreground">{day.toLocaleString("en-PH", { month: "short", timeZone: zone })}</span>
+                                <span className="text-sm font-semibold tabular-nums">{day.getDate()}</span>
+                            </time>
+                            <Icon className="mt-1 size-4 shrink-0" aria-hidden="true" />
+                            <div className="grid min-w-0 gap-1">
+                                <a href={activity.url} className="break-words text-sm font-medium hover:underline">{activity.title}</a>
+                                <p className="text-xs text-muted-foreground">{activity.startTime ? timeFormat.format(toInstant(activity.date, activity.startTime)) : "Time not set"}</p>
+                                {category && <div><Badge variant="outline"><span className="size-1.5 rounded-full" style={{ backgroundColor: category.color }} aria-hidden="true" />{category.label}</Badge></div>}
+                            </div>
+                        </li>;
+                    })}</ul> : <p className="text-sm text-muted-foreground">No upcoming activities in this period.</p>}
+                </section>
+                <section className="grid gap-2 border-t border-border pt-4">
+                    <h2 className="font-semibold">Activity types</h2>
+                    <ul className="grid gap-2">{areas.map(area => <li key={area.value} className="flex items-start gap-2 text-xs">
+                        <span className="mt-1 size-2 shrink-0 rounded-full" style={{ backgroundColor: area.color }} aria-hidden="true" />
+                        <div><strong className="font-semibold">{area.label}</strong> <span className="text-muted-foreground">{area.description}</span></div>
+                    </li>)}</ul>
+                </section>
             </aside>
         </div> : <div className="rlc-panel flex flex-col gap-3 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={() => setDate(addMonths(date, -1))}>Previous month</Button>
-                <span>{month}</span>
-                <Button type="button" size="sm" variant="outline" onClick={() => setDate(addMonths(date, 1))}>Next month</Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5">
+                    <h2 className="text-lg font-semibold tracking-tight">{monthFormat.format(date)}</h2>
+                    {!loading && <p className="text-xs tabular-nums text-muted-foreground" role="status">{listed.length} {listed.length === 1 ? "activity" : "activities"}</p>}
+                </div>
+                <div className="flex items-center gap-1">
+                    <Button type="button" size="icon-sm" variant="outline" aria-label="Previous month" onClick={() => setDate(addMonths(date, -1))}><ArrowLeft aria-hidden="true" /></Button>
+                    <Button type="button" size="icon-sm" variant="outline" aria-label="Next month" onClick={() => setDate(addMonths(date, 1))}><ArrowRight aria-hidden="true" /></Button>
+                </div>
             </div>
-            {loading ? <div role="status"><span className="sr-only">Loading activities…</span><Skeleton className="h-28 w-full" /></div> :
-                tab === "board" ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{statuses.map(column => {
+            {filters}
+            {tab === "board" ? loading ? <div role="status"><span className="sr-only">Loading activities…</span><Skeleton className="h-28 w-full" /></div> :
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{statuses.map(column => {
                     const cards = listed.filter(activity => activity.status === column.value);
                     return <section key={column.value} className="flex min-w-0 flex-col gap-3 border bg-muted/30 p-3"
                         onDragOver={event => { if (draggedId !== undefined && !saving) event.preventDefault(); }}
@@ -303,7 +432,10 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                             setDraggedId(undefined);
                             if (activity) void changeStatus(activity, column.value);
                         }}>
-                        <h2 className="text-sm font-semibold">{column.label} <span className="text-muted-foreground">({cards.length})</span></h2>
+                        <h2 className="flex items-center gap-2 text-sm font-semibold">
+                            <Badge variant={column.variant}>{column.label}</Badge>
+                            <span className="tabular-nums text-muted-foreground">({cards.length})</span>
+                        </h2>
                         {!cards.length && <p className="text-sm text-muted-foreground">No activities</p>}
                         {cards.map(activity => <article key={activity.id} draggable={!saving}
                             onDragStart={event => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(activity.id)); setDraggedId(activity.id); }}
@@ -315,11 +447,13 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                             {actions(activity)}
                         </article>)}
                     </section>;
-                })}</div> : listed.length ? <ul className="divide-y">{listed.map(activity => <li key={activity.id}
-                    style={archived ? undefined : { viewTransitionName: "activity-" + activity.id }} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <div><a className="font-semibold hover:underline" href={activity.url}>{activity.title}</a><p className="text-xs text-muted-foreground">{activity.date} {activity.startTime} · {activity.location || "Unassigned location"} · {statuses.find(item => item.value === activity.status)?.label}</p></div>
-                    {actions(activity)}
-                </li>)}</ul> : <p className="text-sm">No {archived ? "archived " : ""}activities match this month and filters.</p>}
+                })}</div> : <ActivityList activities={listed} archived={archived} actions={actions} loading={loading}
+                    emptyMessage={<div className="flex min-h-[clamp(14rem,42dvh,28rem)] flex-col items-center justify-center gap-2">
+                        <p className="text-sm text-muted-foreground">{error ? "Activities could not load." : `No ${archived ? "archived " : ""}activities match this month.`}</p>
+                        {!error && (hasFilters
+                            ? <Button type="button" size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>
+                            : !archived && canCreate && <Button type="button" size="sm" variant="outline" onClick={() => create()}>Add Activity</Button>)}
+                    </div>} />}
         </div>}
         </div>
         <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open && !saving) setDraft(undefined); }}>
