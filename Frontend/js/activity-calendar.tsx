@@ -4,7 +4,7 @@ import { type ColumnDef, useTable } from "@tanstack/react-table";
 import { TZDate } from "@date-fns/tz";
 import { addDays, addMinutes, addMonths, startOfMonth, endOfMonth } from "date-fns";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Columns3, Dumbbell, HeartHandshake, List, MoreHorizontal, Plus, Search, Sparkles, Users } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/reui/badge";
 import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
@@ -87,13 +87,15 @@ function ActivityList({ activities, archived, actions, loading, emptyMessage }: 
         {
             id: "activity", accessorKey: "title", header: "Activity",
             cell: ({ row }) => <div className="flex min-w-0 flex-col items-start gap-1 whitespace-normal">
-                <a className="break-words font-semibold underline-offset-4 hover:underline" href={row.original.url}>{row.original.title}</a>
+                <div className="flex w-full items-start justify-between gap-2">
+                    <a className="min-w-0 break-words font-semibold underline-offset-4 hover:underline" href={row.original.url}>{row.original.title}</a>
+                    <div className="shrink-0 sm:hidden">{actions(row.original)}</div>
+                </div>
                 <span className="text-xs text-muted-foreground">{areas.find(area => area.value === row.original.area)?.label}</span>
                 <div className="flex flex-col items-start gap-1 text-xs sm:hidden">
                     <ActivitySchedule activity={row.original} />
                     {archived ? <Badge variant="outline">Archived</Badge> : <ActivityStatus status={row.original.status} />}
                 </div>
-                <div className="sm:hidden">{actions(row.original)}</div>
             </div>,
             meta: { skeleton: <Skeleton className="h-8 w-32" /> },
         },
@@ -112,7 +114,7 @@ function ActivityList({ activities, archived, actions, loading, emptyMessage }: 
             meta: { headerClassName: "hidden sm:table-cell", cellClassName: "hidden sm:table-cell", skeleton: <Skeleton className="h-5 w-16" /> },
         },
         {
-            id: "actions", header: "Actions", cell: ({ row }) => actions(row.original),
+            id: "actions", header: "Actions", cell: ({ row }) => <div className="flex justify-end">{actions(row.original)}</div>,
             meta: { headerClassName: "hidden sm:table-cell", cellClassName: "hidden sm:table-cell", skeleton: <Skeleton className="h-7 w-24" /> },
         },
     ];
@@ -299,21 +301,32 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const hasFilters = Boolean(search || fromDate || toDate || status !== "all" || area !== "all");
     const editedActivity = result.activities.find(activity => activity.id === draft?.id);
     const resetFilters = () => { setSearch(""); setStatus("all"); setArea("all"); setFromDate(""); setToDate(""); };
-    const actions = (activity: Activity) => <div className="flex flex-wrap items-center gap-1">
-        {!archived && node.dataset.attendanceUrl && <Button asChild size="sm" variant="link">
-            <a href={`${node.dataset.attendanceUrl}?${new URLSearchParams({ activity_id: String(activity.id), month: activity.date.slice(0, 7) })}`} aria-label={`Attendance for ${activity.title}`}><Users aria-hidden="true" /> Attendance</a>
-        </Button>}
-        {(!archived || result.canArchive) && <DropdownMenu>
+    const actions = (activity: Activity, inEditor = false) => (!archived || result.canArchive) && <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button type="button" size="icon-sm" variant="outline" aria-label={`Actions for ${activity.title}`}><MoreHorizontal aria-hidden="true" /></Button>
+                <Button type="button" size="icon-sm" variant="ghost" disabled={saving} aria-label={`Actions for ${activity.title}`}><MoreHorizontal aria-hidden="true" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rlcp-scheduling">
-                {!archived && <DropdownMenuItem onSelect={() => edit(activity)}>Edit</DropdownMenuItem>}
-                {result.canArchive && <DropdownMenuItem onSelect={() => setArchiveCandidate(activity)}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>}
-                {result.canArchive && !activity.hasAttendance && <DropdownMenuItem className="text-destructive" onSelect={() => setDeleteCandidate(activity)}>Delete</DropdownMenuItem>}
+                {!archived && node.dataset.attendanceUrl && <DropdownMenuItem asChild>
+                    <a href={`${node.dataset.attendanceUrl}?${new URLSearchParams({ activity_id: String(activity.id), month: activity.date.slice(0, 7) })}`}><Users aria-hidden="true" /> Attendance</a>
+                </DropdownMenuItem>}
+                {!archived && !inEditor && <>
+                    <DropdownMenuItem onSelect={() => edit(activity)}>Edit</DropdownMenuItem>
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Change status</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="rlcp-scheduling">
+                            <DropdownMenuRadioGroup value={activity.status} onValueChange={next => void changeStatus(activity, next)}>
+                                {statuses.map(option => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                </>}
+                {result.canArchive && <>
+                    {!archived && <DropdownMenuSeparator />}
+                    <DropdownMenuItem onSelect={() => { if (inEditor) setDraft(undefined); setArchiveCandidate(activity); }}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>
+                    {!activity.hasAttendance && <DropdownMenuItem className="text-destructive" onSelect={() => { if (inEditor) setDraft(undefined); setDeleteCandidate(activity); }}>Delete</DropdownMenuItem>}
+                </>}
             </DropdownMenuContent>
-        </DropdownMenu>}
-    </div>;
+        </DropdownMenu>;
 
     const filters = <div className="grid min-w-0 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap" role="group" aria-label="Activity filters">
             <label className="col-span-2 flex min-w-0 items-center gap-2 lg:flex-1">
@@ -441,10 +454,11 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                             onDragStart={event => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(activity.id)); setDraggedId(activity.id); }}
                             onDragEnd={() => setDraggedId(undefined)}
                             style={{ viewTransitionName: "activity-" + activity.id }} className="flex min-w-0 flex-col gap-2 border bg-card p-3 text-sm">
-                            <a className="break-words font-semibold hover:underline" href={activity.url}>{activity.title}</a>
+                            <div className="flex items-start justify-between gap-2">
+                                <a className="min-w-0 break-words font-semibold hover:underline" href={activity.url}>{activity.title}</a>
+                                <div className="shrink-0">{actions(activity)}</div>
+                            </div>
                             <p className="text-xs text-muted-foreground">{activity.date} {activity.startTime} · {activity.location || "Unassigned location"}</p>
-                            <WorkspaceSelect label={`Status for ${activity.title}`} value={activity.status} options={statuses} disabled={saving} onChange={next => void changeStatus(activity, next)} />
-                            {actions(activity)}
                         </article>)}
                     </section>;
                 })}</div> : <ActivityList activities={listed} archived={archived} actions={actions} loading={loading}
@@ -484,10 +498,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                     {formError && <p role="alert" className="text-destructive">{formError}</p>}
                     {editedActivity && <div className="flex flex-wrap items-center gap-2">
                         <a className="text-sm underline" href={editedActivity.url}>View activity details</a>
-                        {result.canArchive && <Button type="button" size="sm" variant="outline" disabled={saving}
-                            onClick={() => { setDraft(undefined); setArchiveCandidate(editedActivity); }}>Archive</Button>}
-                        {result.canArchive && !editedActivity.hasAttendance && <Button type="button" size="sm" variant="outline" disabled={saving}
-                            className="text-destructive" onClick={() => { setDraft(undefined); setDeleteCandidate(editedActivity); }}>Delete</Button>}
+                        <div className="ml-auto">{actions(editedActivity, true)}</div>
                     </div>}
                     <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setDraft(undefined)}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save Changes"}</Button></DialogFooter>
                 </form>
