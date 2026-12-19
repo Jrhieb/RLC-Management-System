@@ -157,7 +157,9 @@ class AccountApprovalAccessTest extends TestCase
         $director = User::factory()->create(['role' => 'project_director']);
         $record = $this->record();
         $this->actingAs($user)->get(route('beneficiaries.index'))->assertRedirect(route('account.status'));
-        $this->actingAs($director)->post(route('account-requests.review', $user), ['decision' => 'approve', 'confirmed' => '1'])
+        $this->actingAs($director)->post(route('account-requests.review', $user), [
+            'decision' => 'approve', 'confirmed' => '1', 'assigned_role' => 'caseworker',
+        ])
             ->assertRedirect(route('account-requests.index'));
         $this->actingAs($user->fresh());
         $this->get(route('account.status'))->assertRedirect(route('dashboard'));

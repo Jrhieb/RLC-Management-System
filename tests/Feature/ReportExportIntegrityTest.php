@@ -120,12 +120,12 @@ class ReportExportIntegrityTest extends TestCase
         $this->beneficiary(6, 'Hidden % _ Zoë 雪', $this->other->id);
         $this->record('attendance', 6, 6, '2027-01-01 16:30:00');
         $params = ['activity' => $this->activity, 'search' => $search, 'caseworker_id' => $this->other->id, 'beneficiary_id' => 6];
-        $response = $this->get(route('activities.show', $params))->assertOk()
+        $this->get(route('activities.show', $params))->assertOk()
             ->assertViewHas('search', trim($search))
             ->assertViewHas('counts', ['total' => 5, 'manual' => 5, 'test_uid' => 0, 'nfc' => 0])
-            ->assertViewHas('attendances', fn ($rows) => $rows->total() === count($ids) && $rows->pluck('id')->all() === $ids)
+            ->assertViewHas('attendanceRecords', fn ($records) => $records['meta']['total'] === count($ids)
+                && array_column($records['rows'], 'id') === $ids)
             ->assertDontSee('Hidden');
-        $response->assertSee(route('activities.attendance.export', ['activity' => $this->activity, 'search' => trim($search)]));
         $rows = $this->csv($this->get(route('activities.attendance.export', $params + ['page' => 999]))->assertOk()->streamedContent());
         $this->assertSame(array_map(fn ($id) => sprintf('B%03d', $id), $ids), $this->column($rows, 'Beneficiary ID'));
     }

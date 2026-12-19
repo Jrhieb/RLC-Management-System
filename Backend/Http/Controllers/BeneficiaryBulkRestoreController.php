@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Beneficiary;
+use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use App\Services\BeneficiaryProfilePhoto;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -53,6 +53,7 @@ class BeneficiaryBulkRestoreController extends Controller
         Gate::authorize('viewArchived', Beneficiary::class);
         $record = Beneficiary::onlyTrashed()->findOrFail($beneficiary);
         Gate::authorize('restore', $record);
+
         return $profilePhoto->response($record);
     }
 }
