@@ -25,6 +25,9 @@ class ActivityCalendarController extends Controller
         abort_if(CarbonImmutable::parse($range['from'])->addDays(125)->lt($range['to']), 422);
 
         $activities = ProgramActivity::query()->whereBetween('activity_date', [$range['from'], $range['to']])
+            ->withExists('attendances')
+            ->addSelect(['attendance_sheet_entries_exists' => DB::table('activity_attendance_sheet_entries')
+                ->select('program_activity_id')->whereColumn('program_activity_id', 'program_activities.id')->limit(1)])
             ->when($request->boolean('archived'), fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->orderBy('activity_date')->orderBy('start_time')->orderBy('id')->get();
 
@@ -40,6 +43,8 @@ class ActivityCalendarController extends Controller
                 'location' => $activity->location,
                 'description' => $activity->description,
                 'frequency' => $activity->schedule_frequency,
+                'status' => $activity->workflow_status,
+                'hasAttendance' => (bool) ($activity->attendances_exists || $activity->attendance_sheet_entries_exists || $activity->attendance_closed_at),
                 'url' => route('activities.show', $activity),
             ]),
         ])->header('Cache-Control', 'private, no-store');
@@ -56,6 +61,7 @@ class ActivityCalendarController extends Controller
             'development_area' => ['required', Rule::in(['physical', 'cognitive', 'socio_emotional', 'spiritual'])],
             'location' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'workflow_status' => ['sometimes', 'required', Rule::in(ProgramActivity::WORKFLOW_STATUSES)],
             'frequency' => [$activity ? 'prohibited' : 'nullable', Rule::in(['daily', 'weekly', 'monthly'])],
             'occurrences' => ['nullable', 'required_with:frequency', 'integer', 'min:2', 'max:52'],
             'scope' => ['nullable', Rule::in(['event', 'future'])],
@@ -93,7 +99,11 @@ class ActivityCalendarController extends Controller
 
             $shift = (int) CarbonImmutable::parse($current->activity_date->toDateString(), 'Asia/Manila')->diffInDays($start);
             foreach ($records as $record) {
-                if ($record->archived_at || $record->attendance_closed_at || $record->attendances()->exists()) {
+                $protected = $record->hasAttendanceHistory();
+                $scheduleChanged = $shift !== 0
+                    || (array_key_exists('start_time', $data) && $data['start_time'] !== ($record->start_time ? substr($record->start_time, 0, 5) : null))
+                    || (array_key_exists('end_time', $data) && $data['end_time'] !== ($record->end_time ? substr($record->end_time, 0, 5) : null));
+                if ($record->archived_at || ($protected && ($scheduleChanged || $scope === 'future'))) {
                     throw ValidationException::withMessages([
                         'activity_date' => 'This edit includes an archived activity or an activity with attendance.',
                     ]);
@@ -116,5 +126,36 @@ class ActivityCalendarController extends Controller
         }, 3);
 
         return response()->json(['saved' => true]);
+    }
+
+    public function status(Request $request, ProgramActivity $activity): JsonResponse
+    {
+        Gate::authorize('update', $activity);
+        $data = $request->validate(['workflow_status' => ['required', Rule::in(ProgramActivity::WORKFLOW_STATUSES)]]);
+
+        DB::transaction(function () use ($activity, $data): void {
+            $record = ProgramActivity::query()->lockForUpdate()->findOrFail($activity->id);
+            abort_if($record->archived_at, 409, 'Restore this activity before changing its status.');
+            $record->update($data);
+        }, 3);
+
+        return response()->json(['saved' => true]);
+    }
+
+    public function destroy(Request $request, ProgramActivity $activity): JsonResponse
+    {
+        abort_unless($request->user()->isProjectDirector(), 403);
+
+        DB::transaction(function () use ($activity): void {
+            $record = ProgramActivity::query()->lockForUpdate()->findOrFail($activity->id);
+            abort_if(
+                $record->hasAttendanceHistory(),
+                409,
+                'This activity has attendance history. Archive it to keep those records.',
+            );
+            $record->delete();
+        }, 3);
+
+        return response()->json(['deleted' => true]);
     }
 }

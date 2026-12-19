@@ -468,6 +468,7 @@ function EventCalendarEvent<TData = unknown>({
       // A background tint alone conveys selection, so the chip is a real toggle
       // wherever it is interactive (agenda rows never select, previews are inert).
       aria-pressed={interactive ? isSelected : undefined}
+      data-calendar-event-id={preview ? undefined : event.id}
       aria-hidden={preview || undefined}
       tabIndex={preview ? -1 : undefined}
       // merged, not spread: every tint, ring and dot reads --ec-event-color,

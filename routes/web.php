@@ -231,6 +231,8 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('activities/calendar', [ActivityCalendarController::class, 'save'])->name('activities.calendar.store');
     Route::patch('activities/{activity}/schedule', [ActivityCalendarController::class, 'save'])->name('activities.calendar.update');
     Route::patch('activities/{activity}/archive', [ActivityCalendarController::class, 'archive'])->name('activities.calendar.archive');
+    Route::patch('activities/{activity}/status', [ActivityCalendarController::class, 'status'])->name('activities.calendar.status');
+    Route::delete('activities/{activity}/remove', [ActivityCalendarController::class, 'destroy'])->name('activities.calendar.destroy');
 
     Route::get('activities/create', [ProgramActivityController::class, 'create'])
         ->name('activities.create');

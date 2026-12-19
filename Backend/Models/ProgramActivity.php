@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,6 +15,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ProgramActivity extends Model
 {
+    public const WORKFLOW_STATUSES = ['to_do', 'in_progress', 'in_review', 'complete'];
+
+    protected $attributes = ['workflow_status' => 'to_do'];
+
     protected $fillable = [
         'title',
         'activity_date',
@@ -22,6 +27,7 @@ class ProgramActivity extends Model
         'development_area',
         'location',
         'description',
+        'workflow_status',
     ];
 
     protected function casts(): array
@@ -69,6 +75,12 @@ class ProgramActivity extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(ActivityAttendance::class);
+    }
+
+    public function hasAttendanceHistory(): bool
+    {
+        return $this->attendance_closed_at !== null || $this->attendances()->exists()
+            || DB::table('activity_attendance_sheet_entries')->where('program_activity_id', $this->id)->exists();
     }
 
     /** @return BelongsTo<User, $this> */

@@ -62,6 +62,33 @@ class AttendanceWorkspaceTest extends TestCase
         $this->getJson(route('attendance.index', ['activity_id' => 999999]))->assertUnprocessable();
     }
 
+    public function test_activity_workflow_is_persisted_and_delete_preserves_attendance(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $activity = $this->activity();
+        $protected = $this->activity();
+        $this->attendance($protected, $this->beneficiary([]), 'nfc', $director);
+
+        $this->actingAs($worker)->patchJson(route('activities.calendar.status', $activity), [
+            'workflow_status' => 'in_review',
+        ])->assertOk();
+        $this->patchJson(route('activities.calendar.status', $activity), [
+            'workflow_status' => 'unknown',
+        ])->assertUnprocessable();
+        $this->deleteJson(route('activities.calendar.destroy', $activity))->assertForbidden();
+
+        $this->actingAs($director)->getJson(route('activities.calendar.index', [
+            'from' => '2026-10-01', 'to' => '2026-10-31',
+        ]))->assertOk()
+            ->assertJsonFragment(['id' => $activity->id, 'status' => 'in_review'])
+            ->assertJsonFragment(['id' => $protected->id, 'hasAttendance' => true]);
+        $this->deleteJson(route('activities.calendar.destroy', $protected))->assertConflict();
+        $this->deleteJson(route('activities.calendar.destroy', $activity))->assertOk();
+        $this->assertModelExists($protected);
+        $this->assertModelMissing($activity);
+    }
+
     public function test_three_week_grid_filters_by_assignment_and_includes_the_end_of_the_month(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);

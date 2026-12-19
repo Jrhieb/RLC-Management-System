@@ -40,7 +40,8 @@ if [ "${RENDER_EXTERNAL_HOSTNAME:-}" = "rlc-staging-i6sc.onrender.com" ]; then
     php artisan migrate --force --no-interaction --isolated=75 \
         --path=database/migrations/2026_12_11_153205_add_attendance_sheets.php \
         --path=database/migrations/2026_12_13_124431_add_caseworker_review_status_to_beneficiary_applications_table.php \
-        --path=database/migrations/2026_12_18_081749_add_schedule_fields_to_program_activities_table.php
+        --path=database/migrations/2026_12_18_081749_add_schedule_fields_to_program_activities_table.php \
+        --path=database/migrations/2026_12_19_140000_add_workflow_status_to_program_activities.php
 fi
 
 php artisan optimize --no-interaction
