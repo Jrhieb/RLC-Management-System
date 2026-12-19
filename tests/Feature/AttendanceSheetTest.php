@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityAttendance;
+use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AttendanceSheetTest extends TestCase
@@ -20,7 +22,7 @@ class AttendanceSheetTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_closing_snapshots_absences_and_preserves_check_ins_and_corrections(): void
+    public function test_closing_keeps_unmarked_rows_and_preserves_check_ins_and_corrections(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
         $this->actingAs($director);
@@ -34,13 +36,19 @@ class AttendanceSheetTest extends TestCase
         $close = route('attendance.close', $activity);
         $manual = route('activities.attendance.store', $activity);
 
-        $this->get(route('attendance.index'))->assertOk()->assertSee('Activity folders')->assertSee($sheet);
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertDontSee('Activity folders')->assertDontSee('Program / Activity')
+            ->assertSee('aria-label="Open NFC scanner"', false)
+            ->assertSee('data-scanner-date', false)
+            ->assertSee('data-activity-date="'.$activity->activity_date->toDateString().'"', false);
+        $this->get(route('attendance.index', ['activity_id' => $activity->id, 'scanner' => 1]))->assertOk()
+            ->assertSee('data-reopen-scanner="1"', false)->assertSee($sheet);
         $this->postJson($manual, ['beneficiary_id' => $checkedIn->beneficiary_id])->assertCreated();
         $this->get($sheet)->assertOk()->assertSee('1 present')->assertSee('1 not checked in')
             ->assertDontSee($inactive->full_name);
 
         $this->post($close)->assertRedirect($sheet);
-        $this->get($sheet)->assertOk()->assertSee('1 present')->assertSee('1 absent')
+        $this->get($sheet)->assertOk()->assertSee('1 present')->assertSee('1 unmarked')
             ->assertDontSee('Open check-in workspace');
         $this->postJson($manual, ['beneficiary_id' => $missing->beneficiary_id])
             ->assertUnprocessable()->assertJsonValidationErrors('beneficiary_id');
@@ -66,6 +74,65 @@ class AttendanceSheetTest extends TestCase
         $this->get($sheet.'?search=ATT-02')->assertOk()->assertSee('Missing person')->assertDontSee('Present person');
     }
 
+    public function test_grid_corrections_can_be_undone_and_history_respects_assignment(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $activity = $this->activity($director);
+        $person = $this->person('Assigned person', 'ATT-01', $worker);
+        $outside = $this->person('Outside caseload', 'ATT-02', $director);
+        $this->actingAs($director)->post(route('attendance.close', $activity))->assertRedirect();
+
+        $edit = route('attendance.sheet.update', [$activity, $person->id]);
+        $person->forceFill(['photo_path' => 'beneficiaries/synthetic.jpg'])->save();
+        AssistanceTransaction::create([
+            'beneficiary_id' => $person->id, 'submission_token' => (string) Str::uuid(),
+            'category' => 'education', 'item_name' => 'School kit',
+            'quantity' => 2, 'released_at' => now('UTC'), 'recorded_by' => $director->id,
+        ]);
+        $history = route('attendance.beneficiary.history', $person->id);
+        $response = $this->actingAs($worker)->patchJson($edit, ['status' => 'absent', 'expected' => 'pending'])
+            ->assertOk()->assertJsonPath('status', 'absent');
+        $this->getJson($history)->assertOk()->assertJsonPath('statuses.0.staff', $worker->name)
+            ->assertJsonPath('statuses.0.status', 'absent')->assertJsonCount(0, 'checkIns')
+            ->assertJsonPath('profile.photoUrl', route('beneficiaries.photo', $person, absolute: false))
+            ->assertJsonPath('profile.caseworker', $worker->name)
+            ->assertJsonPath('assistance.0.item', 'School kit')->assertJsonPath('assistance.0.quantity', 2);
+        $this->getJson(route('attendance.beneficiary.history', $outside->id))->assertNotFound();
+        $this->patchJson($edit, ['status' => 'present', 'expected' => 'pending'])->assertConflict();
+        $this->patchJson($edit, [
+            'status' => 'pending', 'expected' => 'absent', 'status_version' => $response->json('version'),
+        ])->assertOk()->assertJsonPath('status', 'pending');
+        $this->assertDatabaseCount('activity_attendances', 0);
+    }
+
+    public function test_activity_details_follow_assignment_and_finalized_marks_and_rename_preserves_attendance(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $activity = $this->activity($director);
+        $assigned = $this->person('Assigned present', 'ATT-01', $worker);
+        $external = $this->person('Outside present', 'ATT-02', $director);
+        $details = route('attendance.activity.details', $activity);
+        $checkIn = route('activities.attendance.store', $activity);
+
+        $this->actingAs($director)->postJson($checkIn, ['beneficiary_id' => $assigned->beneficiary_id])->assertCreated();
+        $this->postJson($checkIn, ['beneficiary_id' => $external->beneficiary_id])->assertCreated();
+
+        $this->actingAs($worker)->getJson($details)->assertOk()
+            ->assertJsonPath('present.total', 1)->assertJsonPath('present.data.0.reference', 'ATT-01');
+        $this->patchJson($details, ['title' => 'Updated activity'])->assertOk()->assertJsonPath('title', 'Updated activity');
+        $this->assertSame($activity->activity_date->toDateString(), $activity->fresh()->activity_date->toDateString());
+        $this->assertDatabaseCount('activity_attendances', 2);
+
+        $this->actingAs($director)->post(route('attendance.close', $activity))->assertRedirect();
+        $this->patchJson(route('attendance.sheet.update', [$activity, $assigned->id]), [
+            'status' => 'absent', 'expected' => 'present',
+        ])->assertOk();
+        $this->actingAs($worker)->getJson($details)->assertOk()
+            ->assertJsonPath('status', 'Finalized')->assertJsonPath('present.total', 0);
+    }
+
     public function test_caseworkers_can_correct_only_their_visible_rows_and_cannot_close_attendance(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
@@ -81,7 +148,7 @@ class AttendanceSheetTest extends TestCase
         $this->patch($ownRow, ['status' => 'present'])->assertConflict();
         $this->actingAs($director)->post($close)->assertRedirect($sheet);
 
-        $this->actingAs($worker)->get($sheet)->assertOk()->assertSee('1 absent')->assertSee($assigned->full_name)
+        $this->actingAs($worker)->get($sheet)->assertOk()->assertSee('1 unmarked')->assertSee($assigned->full_name)
             ->assertDontSee($unassigned->full_name);
         $this->patch(route('attendance.sheet.update', [$activity, $unassigned->id]), ['status' => 'present'])->assertNotFound();
         $this->from($sheet)->patch($ownRow, ['status' => 'present'])->assertRedirect($sheet);
@@ -113,7 +180,7 @@ class AttendanceSheetTest extends TestCase
         $this->assertStringContainsString($open->title, $matrix);
         $this->assertStringContainsString($assigned->full_name, $matrix);
         $this->assertStringContainsString('data-status="present"', $matrix);
-        $this->assertStringContainsString('data-status="absent"', $matrix);
+        $this->assertStringContainsString('data-status="pending"', $matrix);
         $this->assertStringNotContainsString($outside->full_name, $matrix);
         $this->assertStringNotContainsString($nextMonth->title, $matrix);
     }

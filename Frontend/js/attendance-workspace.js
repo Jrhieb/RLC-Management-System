@@ -186,6 +186,9 @@ export function createWorkspace(root) {
     };
     const lifetime = new AbortController();
     const selector = find('[data-activity-selector]');
+    const scannerDate = find('[data-scanner-date]');
+    const activityForm = find('[data-activity-form]');
+    const dateStatus = find('[data-scanner-date-status]');
     const uidInput = find('[name="nfc_uid"]');
     const manualInput = find('[name="beneficiary_id"]');
     const card = find('[data-profile-card]');
@@ -199,16 +202,9 @@ export function createWorkspace(root) {
     let phoneScan;
     const scannerPanel = find('[data-scanner-panel]');
     const panelTrigger = find('[data-open-scanner-panel]');
-    const phoneDialog = find('[data-phone-dialog]');
+    const scanContent = find('[data-scan-content]');
     const matrix = find('[data-attendance-matrix]');
-    const dockedScanner = globalThis.matchMedia?.('(min-width: 1100px)');
-    const openScanner = () => {
-        if (scannerPanel) {
-            phoneDialog.show();
-        } else {
-            phoneDialog.showModal();
-        }
-    };
+    const scanContentVisible = () => Boolean(scanContent && !scanContent.hidden);
     const phoneStatus = find('[data-phone-status]');
     const phoneResult = find('[data-phone-result]');
     const phoneRetry = find('[data-phone-retry]');
@@ -218,14 +214,13 @@ export function createWorkspace(root) {
     const stopButton = find('[data-stop-scanning]');
     const beneficiarySearch = find('[data-scan-beneficiary-search]');
     const beneficiaryQuery = beneficiarySearch?.querySelector('input');
+    const beneficiarySearchButton = beneficiarySearch?.querySelector('button');
     const beneficiaryCheckin = find('[data-scan-beneficiary-checkin]');
     const beneficiaryMatches = beneficiaryCheckin?.querySelector('select');
     const searchStatus = find('[data-scan-search-status]');
     let beneficiaryRequest;
     let scannerHelp = '';
     let phoneReady = false;
-    const uidForm = find('[data-uid-form]');
-    const uidFormHome = uidForm?.parentElement;
     let search = config.search || '';
     let page = Number(new URL(location.href).searchParams.get('page')) || 1;
     let refreshRequest;
@@ -246,16 +241,21 @@ export function createWorkspace(root) {
         if (lifetime.signal.aborted) return;
         const pending = queue.items.length;
         if (phoneRetry) phoneRetry.hidden = !queue.paused;
-        if (phoneDialog?.open) {
-            phoneStatus.textContent = queue.paused ? 'Check-in paused. Retry to continue.'
+        if (scanContentVisible()) {
+            phoneStatus.textContent = !selected() ? 'Select an activity to enable scanning and beneficiary search.'
+                : !config.canRecord ? (config.attendanceClosed ? 'Attendance is closed.' : config.checkInPaused ? 'Check-in will resume when the director opens scanning.' : 'Check-in is unavailable for this activity.')
+                : queue.paused ? 'Check-in paused. Retry to continue.'
                 : pending ? 'Check-in in progress\u2026'
                 : scannerHelp || (scanning ? 'Waiting for card\u2026 Tap the connected reader.' : phoneReady ? 'Waiting for card\u2026 Tap the card against your phone.'
                     : scannerPanel && !phoneScan ? 'Start scanning to use NFC, or search by name or beneficiary ID.'
                         : 'Turn on NFC and allow access if prompted.');
-            beneficiaryCheckin.querySelector('button').disabled = queue.paused || pending > 0 || !selected();
+            const disabled = !config.canRecord || !selected() || queue.paused || pending > 0;
+            beneficiaryQuery.disabled = disabled;
+            beneficiarySearchButton.disabled = disabled;
+            beneficiaryCheckin.querySelector('button').disabled = disabled;
         }
         selector.disabled = pending > 0;
-        find('[data-activity-confirm]').disabled = pending > 0;
+        if (scannerDate) scannerDate.disabled = pending > 0;
         const readerActive = scanning || Boolean(phoneScan);
         startButton.disabled = !config.canRecord || !selected() || readerActive || queue.paused;
         stopButton.disabled = !readerActive;
@@ -272,13 +272,13 @@ export function createWorkspace(root) {
         if (manualInput) manualInput.disabled = queue.paused || !selected();
         if (find('[data-retry-panel]')) find('[data-retry-panel]').hidden = !queue.paused;
         const status = find('[data-scanner-status]');
-        if (!config.activity) status.textContent = 'Select and confirm an activity to enable scanning.';
+        if (!config.activity) status.textContent = 'Select an activity to enable scanning.';
         else if (config.checkInPaused && !config.attendanceClosed) status.textContent = 'Check-in will resume when the director opens scanning.';
         else if (!config.canRecord) status.textContent = config.attendanceClosed
             ? 'Attendance is closed. Use the attendance sheet to correct a status.'
             : 'You do not have permission to record attendance.';
         else if (queue.paused) status.textContent = 'Submission paused. Resolve the error and retry the retained submission.';
-        else if (!selected()) status.textContent = 'Confirm the new activity with Use Activity before recording check-ins.';
+        else if (!selected()) status.textContent = 'Select an activity to enable scanning.';
         else if (scanning && feedback.current) status.textContent = feedback.current.message;
         else if (scanning && queue.running && pending) status.textContent = 'Checking card…';
         else status.textContent = (scanning
@@ -402,14 +402,6 @@ export function createWorkspace(root) {
         return url;
     }
 
-    function updateExport() {
-        const link = find('[data-attendance-export]');
-        if (!link) return;
-        const url = new URL(config.exportUrl, location.href);
-        if (search) url.searchParams.set('search', search);
-        link.href = url.href;
-    }
-
     // Kinakansela ang lumang refresh para ang pinakabagong activity response lang ang ma-apply sa records.
     async function refreshRecords() {
         if (!config.activity || lifetime.signal.aborted) return;
@@ -439,13 +431,8 @@ export function createWorkspace(root) {
                 matrix.innerHTML = data.matrix_html;
                 matrix.querySelector('.rlca-matrix-scroll')?.scrollTo(scrollLeft, scrollTop);
             }
-            for (const [key, value] of Object.entries(data.counts)) {
-                const count = find('[data-attendance-count="' + key + '"]');
-                if (count) count.textContent = Number(value).toLocaleString();
-            }
             refreshButton.hidden = true;
             showNotice('');
-            updateExport();
             document.dispatchEvent(new CustomEvent('rlcp:attendance-updated'));
         } catch {
             if (version === refreshVersion && root.isConnected) {
@@ -460,7 +447,7 @@ export function createWorkspace(root) {
 
     // Kailangang confirmed ang server result bago ipakita ang successful o duplicate check-in.
     async function process(job) {
-        if (job.modal && phoneDialog?.open) {
+        if (job.modal && scanContentVisible()) {
             scanVisual.dataset.scanVisual = 'pending';
             phoneResult.textContent = '';
             find('[data-phone-person]').hidden = true;
@@ -512,7 +499,7 @@ export function createWorkspace(root) {
             return { retry: true };
         }
         feedback.show(job, data.result, data.result === 'created' ? 'Checked in successfully' : 'Already checked in', data);
-        if (job.modal && phoneDialog?.open) {
+        if (job.modal && scanContentVisible()) {
             card.hidden = true;
             scanVisual.dataset.scanVisual = data.result;
             phoneResult.textContent = data.result === 'created' ? 'Attendance recorded' : 'Already checked in';
@@ -540,7 +527,7 @@ export function createWorkspace(root) {
 
     const queue = new AttendanceScanQueue(async (job) => {
         const result = await process(job);
-        if (job.modal && phoneDialog?.open) {
+        if (job.modal && scanContentVisible()) {
             const current = feedback.current;
             if (current?.result === 'error' || result?.retry) {
                 scanVisual.dataset.scanVisual = 'error';
@@ -558,7 +545,7 @@ export function createWorkspace(root) {
             showNotice(kind === 'uid' ? 'Enter a Test UID.' : 'Enter a beneficiary ID.');
             return false;
         }
-        queue.enqueue({ kind, value: String(value), modal: modal || (kind === 'uid' && Boolean(phoneDialog?.open)), reader: kind === 'uid' && Boolean(phoneDialog?.open), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
+        queue.enqueue({ kind, value: String(value), modal: modal || (kind === 'uid' && scanContentVisible()), reader: kind === 'uid' && scanContentVisible(), url: kind === 'uid' ? config.uidUrl : config.manualUrl, activity: config.activity });
         return true;
     }
 
@@ -567,10 +554,7 @@ export function createWorkspace(root) {
         phoneScan = undefined;
         phoneReady = false;
         beneficiaryRequest?.abort();
-        if (phoneDialog?.open) phoneDialog.close();
-        if (uidFormHome && uidForm?.parentElement !== uidFormHome) {
-            uidFormHome.insertBefore(uidForm, phoneDialog.nextSibling);
-        }
+        if (scanContent) scanContent.hidden = true;
     }
 
     function resetBeneficiarySearch() {
@@ -583,7 +567,7 @@ export function createWorkspace(root) {
     listen(beneficiaryQuery, 'input', resetBeneficiarySearch);
     listen(beneficiarySearch, 'submit', async (event) => {
         event.preventDefault();
-        if (!selected() || !beneficiaryQuery.value.trim()) return;
+        if (!config.canRecord || !selected() || queue.paused || queue.items.length || !beneficiaryQuery.value.trim()) return;
         resetBeneficiarySearch();
         const request = new AbortController();
         beneficiaryRequest = request;
@@ -594,7 +578,7 @@ export function createWorkspace(root) {
             const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: request.signal });
             if (!response.ok) throw new Error('Search failed');
             const { results } = await response.json();
-            if (request.signal.aborted || !phoneDialog.open) return;
+            if (request.signal.aborted || !scanContentVisible()) return;
             if (!results.length) {
                 searchStatus.textContent = 'No active beneficiaries found.';
                 return;
@@ -622,8 +606,8 @@ export function createWorkspace(root) {
     });
 
     listen(startButton, 'click', () => {
-        if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused || (!scannerPanel && phoneDialog?.open)) return;
-        if (!phoneDialog) {
+        if (!config.canRecord || !selected() || scanning || phoneScan || queue.paused) return;
+        if (!scanContent) {
             startExternalScanner();
             return;
         }
@@ -635,7 +619,7 @@ export function createWorkspace(root) {
         resetBeneficiarySearch();
         scannerHelp = '';
         nfcRetry.hidden = true;
-        if (!phoneDialog.open) openScanner();
+        scanContent.hidden = false;
         if (globalThis.isSecureContext && typeof globalThis.NDEFReader === 'function') {
             void startPhoneScan();
         } else {
@@ -645,7 +629,7 @@ export function createWorkspace(root) {
     });
 
     async function startPhoneScan() {
-        if (!phoneDialog.open || phoneScan || queue.paused || queue.items.length || !selected()) return;
+        if (!config.canRecord || !scanContentVisible() || phoneScan || queue.paused || queue.items.length || !selected()) return;
         scanning = false;
         scannerHelp = '';
         nfcRetry.hidden = true;
@@ -690,14 +674,6 @@ export function createWorkspace(root) {
         }
     }
     listen(nfcRetry, 'click', startPhoneScan);
-    listen(find('[data-phone-stop]'), 'click', stopPhoneScan);
-    listen(phoneDialog, 'close', () => {
-        if (phoneDialog.open) return;
-        scanning = false;
-        stopPhoneScan();
-        controls(queue);
-        if (!scannerPanel || scannerPanel.open) startButton.focus();
-    });
     listen(phoneRetry, 'click', () => queue.resume());
     listen(find('[data-phone-photo]'), 'error', (event) => { event.currentTarget.hidden = true; });
     listen(window, 'pagehide', stopPhoneScan);
@@ -706,15 +682,6 @@ export function createWorkspace(root) {
         if (!config.canRecord || !selected() || queue.paused) return;
         sound.initialize();
         scanning = true;
-        if (phoneDialog && uidForm) {
-            if (!phoneDialog.open) {
-                phoneResult.textContent = '';
-                find('[data-phone-person]').hidden = true;
-                find('[data-phone-profile]').hidden = true;
-                openScanner();
-            }
-            phoneDialog.append(uidForm);
-        }
         controls(queue);
         find('[data-scan-announcement]').textContent = find('[data-scanner-status]').textContent;
         uidInput?.focus();
@@ -731,33 +698,55 @@ export function createWorkspace(root) {
         if (scannerPanel?.open) {
             nfcRetry.hidden = true;
             scanVisual.dataset.scanVisual = 'waiting';
-            openScanner();
+            scanContent.hidden = false;
         }
         controls(queue);
-        if (scannerPanel?.open) startButton.focus();
+        startButton.focus();
+    });
+    function filterScannerActivities() {
+        if (!scannerDate || !selector) return;
+        let available = false;
+        for (const option of selector.options) {
+            if (!option.value) continue;
+            const matches = option.dataset.activityDate === scannerDate.value;
+            option.hidden = !matches;
+            option.disabled = !matches;
+            available ||= matches;
+        }
+        if (selector.selectedOptions[0]?.disabled) selector.value = '';
+        if (dateStatus) dateStatus.hidden = !scannerDate.value || available;
+    }
+
+    filterScannerActivities();
+    listen(scannerDate, 'change', () => {
+        filterScannerActivities();
+        stopPhoneScan();
+        scanning = false;
+        if (scanContent) scanContent.hidden = false;
+        controls(queue);
     });
     listen(selector, 'change', () => {
         stopPhoneScan();
         scanning = false;
+        if (scanContent) scanContent.hidden = false;
         controls(queue);
+        if (!queue.items.length && selector.value && !selected()) activityForm.requestSubmit();
     });
-    listen(find('[data-activity-form]'), 'submit', (event) => {
+    listen(activityForm, 'submit', (event) => {
         if (queue.items.length) event.preventDefault();
     });
-    if (scannerPanel && config.activity) {
+    if (scannerPanel && panelTrigger) {
         const showPanel = () => {
             if (scannerPanel.open) {
                 scannerPanel.close();
                 return;
             }
-            if (dockedScanner?.matches) {
-                scannerPanel.show();
-            } else {
-                scannerPanel.showModal();
-            }
-            if (phoneDialog && !phoneDialog.open) openScanner();
+            scannerPanel.showModal();
+            if (scanContent) scanContent.hidden = false;
             panelTrigger.setAttribute('aria-expanded', 'true');
-            panelTrigger.textContent = 'Hide scan panel';
+            panelTrigger.setAttribute('aria-label', 'Close NFC scanner');
+            panelTrigger.title = 'Close NFC scanner';
+            if (!config.activity) scannerDate?.focus({ preventScroll: true });
             controls(queue);
         };
         listen(panelTrigger, 'click', showPanel);
@@ -774,17 +763,11 @@ export function createWorkspace(root) {
             scannerHelp = '';
             controls(queue);
             panelTrigger.setAttribute('aria-expanded', 'false');
-            panelTrigger.textContent = 'Scan panel';
+            panelTrigger.setAttribute('aria-label', 'Open NFC scanner');
+            panelTrigger.title = 'Open NFC scanner';
             panelTrigger.focus();
         });
-        listen(dockedScanner, 'change', () => {
-            if (!scannerPanel.open) return;
-            const focused = document.activeElement;
-            scannerPanel.close();
-            showPanel();
-            if (scannerPanel.contains(focused)) focused.focus({ preventScroll: true });
-        });
-        showPanel();
+        if (scannerPanel.dataset.reopenScanner === '1') showPanel();
     }
     listen(find('[data-scanning-control]'), 'submit', (event) => {
         if (queue.items.length) {
@@ -800,7 +783,7 @@ export function createWorkspace(root) {
     });
     listen(find('[data-uid-form]'), 'submit', (event) => {
         event.preventDefault();
-        if (phoneDialog?.open && uidInput.value.trim() && !queue.paused) {
+        if (scanContentVisible() && uidInput.value.trim() && !queue.paused) {
             find('[data-phone-person]').hidden = true;
             find('[data-phone-profile]').hidden = true;
             phoneResult.textContent = '';
@@ -824,7 +807,6 @@ export function createWorkspace(root) {
         event.preventDefault();
         search = searchInput.value.trim();
         page = 1;
-        updateExport();
         refreshRecords();
     });
     listen(find('[data-clear-search]'), 'click', (event) => {
@@ -832,7 +814,6 @@ export function createWorkspace(root) {
         searchInput.value = '';
         search = '';
         page = 1;
-        updateExport();
         refreshRecords();
     });
     listen(find('[data-attendance-records]'), 'click', (event) => {

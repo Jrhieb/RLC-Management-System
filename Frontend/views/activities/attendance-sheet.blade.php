@@ -24,7 +24,7 @@
                             <form method="POST" action="{{ route('attendance.close', $activity) }}" class="space-y-4">
                                 @csrf
                                 <h2 class="text-lg font-semibold">Close attendance?</h2>
-                                <p>Active beneficiaries without a check-in will be marked absent. Staff can still correct statuses afterward.</p>
+                                <p>Beneficiaries without a check-in remain unmarked. Staff can record a status after closing.</p>
                                 <div class="flex flex-wrap gap-2">
                                     <flux:modal.close>
                                         <flux:button type="button">Cancel</flux:button>
@@ -51,7 +51,7 @@
                     <h2 id="sheet-title">Beneficiary roster</h2>
                     <p class="rlca-muted">
                         {{ number_format($totals['present'] ?? 0) }} present &middot;
-                        {{ number_format($totals[$closed ? 'absent' : 'pending'] ?? 0) }} {{ $closed ? 'absent' : 'not checked in' }}
+                        {{ number_format($totals[$closed ? 'absent' : 'pending'] ?? 0) }} {{ $closed ? 'absent' : 'not checked in' }} @if ($closed) · {{ number_format($totals['pending'] ?? 0) }} unmarked @endif
                     </p>
                 </div>
                 <form method="GET" action="{{ route('attendance.sheet', $activity) }}" class="rlca-sheet-search">
@@ -81,6 +81,7 @@
                                             @method('PATCH')
                                             <label class="sr-only" for="attendance-status-{{ $row->id }}">Status for {{ $row->full_name }} ({{ $row->beneficiary_id }})</label>
                                             <select id="attendance-status-{{ $row->id }}" name="status" data-status="{{ $row->attendance_status }}">
+                                                <option value="pending" @selected($row->attendance_status === 'pending')>Unmarked</option>
                                                 <option value="present" @selected($row->attendance_status === 'present')>Present</option>
                                                 <option value="absent" @selected($row->attendance_status === 'absent')>Absent</option>
                                             </select>

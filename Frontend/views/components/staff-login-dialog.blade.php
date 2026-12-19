@@ -22,6 +22,7 @@
             @endif
             <form method="POST" action="{{ route('login.store') }}" class="staff-login-form">
                 @csrf
+                <input type="hidden" name="login_return_to" value="{{ request()->getRequestUri() }}">
                 <label for="staff-login-email">Email address</label>
                 <input id="staff-login-email" name="email" type="email" autocomplete="username" placeholder="you@example.com" value="{{ old('email') }}" @if ($errors->has('email') && ! $invalidCredentials) aria-invalid="true" aria-describedby="staff-login-email-error" @endif required>
                 @if ($errors->has('email') && ! $invalidCredentials)

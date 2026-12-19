@@ -15,7 +15,6 @@
             'manualUrl' => $activity ? route('activities.attendance.store', $activity) : null,
             'beneficiarySearchUrl' => route('beneficiaries.suggestions', absolute: false),
             'recordsUrl' => route('attendance.index'),
-            'exportUrl' => $activity ? route('activities.attendance.export', $activity) : null,
             'search' => $search,
         ];
     @endphp
@@ -32,18 +31,19 @@
                 <p class="rlca-muted">Review the monthly roster and record activity check-ins.</p>
             </div>
             <div class="rlca-header-actions">
+                <div class="flex items-center gap-3">
                 <a href="{{ route('activities.index') }}" class="rlca-management-link">Manage Activities</a>
+                <button type="button" class="grid size-11 shrink-0 cursor-pointer place-items-center text-inherit opacity-70 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px]" data-open-scanner-panel
+                    aria-label="Open NFC scanner" title="Open NFC scanner"
+                    aria-controls="attendance-scanner-panel" aria-expanded="false">
+                    <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M15 5v14m-7-9 2 2-2 2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+                </div>
                 <div class="rlca-page-buttons">
                     @if ($activity)
                         <a href="{{ route('attendance.sheet', $activity) }}" class="rlc-button" wire:navigate>Attendance sheet</a>
-                        <a href="{{ route('activities.attendance.export', ['activity' => $activity, 'search' => $search]) }}" class="rlc-button" data-attendance-export>
-                            <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                            Export CSV
-                        </a>
-                    @endif
-                    @if ($activity)
-                        <button type="button" class="rlc-button rlc-button-primary" data-open-scanner-panel
-                            aria-controls="attendance-scanner-panel" aria-expanded="false">Scan panel</button>
                     @endif
                 </div>
             </div>
@@ -54,132 +54,17 @@
         @endif
         <p class="rlca-notice" data-workspace-notice role="status" hidden></p>
 
-        @unless ($activity)
-            <details class="rlca-folder-section">
-                <summary>Activity folders</summary>
-                <ul class="rlca-folder-grid">
-                    @forelse ($activities as $option)
-                        <li>
-                            <a class="rlca-folder" href="{{ route('attendance.sheet', $option) }}" wire:navigate>
-                                <span class="rlca-folder-cover">
-                                    <flux:icon.folder class="size-9" />
-                                </span>
-                                <span class="rlca-folder-details">
-                                    <strong>{{ $option->title }}</strong>
-                                    <span>{{ $option->activity_date->format('M j, Y') }} &middot; {{ $option->attendance_closed_at ? 'Closed' : 'Open' }}</span>
-                                </span>
-                            </a>
-                        </li>
-                    @empty
-                        <li class="rlca-muted">No activities yet.</li>
-                    @endforelse
-                </ul>
-            </details>
-        @endunless
-
-        <div class="rlca-counts" aria-label="Selected activity check-in totals" @if (! $activity) hidden @endif>
-            @foreach (['total' => 'Total check-ins', 'manual' => 'Manual', 'test_uid' => 'Test UID', 'nfc' => 'NFC'] as $key => $label)
-                <section class="rlc-panel rlca-count-card" data-count-card="{{ $key }}">
-                    <div class="rlca-stat-main">
-                        <span class="rlca-stat-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                @switch($key)
-                                    @case('total')
-                                        <rect x="4" y="3" width="16" height="18" rx="3" /><path d="m8 12 3 3 5-6" />
-                                        @break
-                                    @case('manual')
-                                        <path d="m16 3 5 5-12 12H4v-5Zm-3 3 5 5" />
-                                        @break
-                                    @case('test_uid')
-                                        <rect x="3" y="5" width="18" height="14" rx="3" /><path d="M7 10h4m-4 4h2m6-4h2m-2 4h2" />
-                                        @break
-                                    @default
-                                        <path d="M5 5v14m5-14v14m0-14 8 14V5M3 8v8m18-8v8" />
-                                @endswitch
-                            </svg>
-                        </span>
-                        <div class="rlca-stat-value">
-                            <p class="rlca-muted">{{ $label }}</p>
-                            <strong data-attendance-count="{{ $key }}">{{ $counts[$key] ?? '—' }}</strong>
-                        </div>
-                    </div>
-                    <p class="rlca-stat-caption">
-                        {{ $activity ? match ($key) { 'total' => 'For selected activity', 'manual' => 'Beneficiary ID entries', 'test_uid' => 'Test UID submissions', default => 'Recorded NFC check-ins' } : 'Select an activity' }}
-                    </p>
-                </section>
-            @endforeach
-        </div>
-
-        <section class="rlc-panel rlca-activity" aria-labelledby="attendance-activity-heading">
-            <h2 id="attendance-activity-heading" class="sr-only">Activity and beneficiary filters</h2>
-            <div class="rlca-filter-bar">
-                <form method="GET" action="{{ route('attendance.index') }}" class="rlca-form" data-activity-form>
-                    <div>
-                        <label for="attendance-activity">Program / Activity · Date · Location</label>
-                        <select id="attendance-activity" name="activity_id" required data-activity-selector>
-                            <option value="">Choose an activity</option>
-                            @foreach ($activities as $option)
-                                <option value="{{ $option->id }}" @selected($activity && $option->id === $activity->id)>
-                                    {{ $option->title }} · {{ $option->activity_date->format('M d, Y') }} · {{ $option->location ?: 'Location not specified' }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <button type="submit" class="rlc-button rlc-button-primary" data-activity-confirm>Use Activity</button>
-                </form>
-                @if ($activity)
-                    <form method="GET" action="{{ route('attendance.index') }}" class="rlca-form" data-attendance-search>
-                        <input type="hidden" name="activity_id" value="{{ $activity->id }}" />
-                        <div>
-                            <label for="attendance-search">Search Beneficiary</label>
-                            <div class="rlca-search-field">
-                                <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" stroke-linecap="round" /></svg>
-                                <input id="attendance-search" type="search" name="search" value="{{ $search }}" maxlength="100" placeholder="Search by name or ID..." />
-                            </div>
-                        </div>
-                        <button type="submit" class="rlc-button">Search</button>
-                        <a href="{{ route('attendance.index', ['activity_id' => $activity->id]) }}" class="rlc-button" data-clear-search>Clear</a>
-                    </form>
-                @endif
-            </div>
-            @error('activity_id') <p class="rlca-error">{{ $message }}</p> @enderror
-            @error('search') <p class="rlca-error">{{ $message }}</p> @enderror
-
-            @if ($activity)
-                <div class="rlca-selected">
-                    <div class="rlca-selected-summary">
-                        <div>
-                            <span class="rlca-tag">Receiving check-ins</span>
-                            <h3>{{ $activity->title }}</h3>
-                            <p class="rlca-muted">{{ $activity->activity_date->format('M d, Y') }} · {{ $activity->location ?: 'Location not specified' }}</p>
-                        </div>
-                        <div class="rlca-selected-actions">
-                            <details class="rlca-activity-details">
-                                <summary>Activity Details</summary>
-                                <p class="rlca-muted">
-                                    {{ ucwords(str_replace('_', ' ', $activity->development_area)) }}
-                                    @if ($activity->start_time) · Starts {{ \Carbon\Carbon::parse($activity->start_time)->format('g:i A') }} PHT @endif
-                                    @if ($activity->creator) · Created by {{ $activity->creator->name }} @endif
-                                </p>
-                                @if ($activity->description)
-                                    <p class="rlca-description">{{ $activity->description }}</p>
-                                @endif
-                            </details>
-                            @can('update', $activity)
-                                <a href="{{ route('activities.edit', $activity) }}" class="rlca-management-link">Edit Activity</a>
-                            @endcan
-                        </div>
-                    </div>
-                </div>
-            @else
-                <p class="rlca-empty">Choose an activity from the sheet or picker to enable check-ins.</p>
-            @endif
-        </section>
-
         <div class="rlca-sheet-layout">
             @vite('Frontend/js/activity-workspaces.tsx')
             <div data-reui-attendance class="rlcp-scheduling"
                 data-url="{{ route('attendance.index') }}"
+                @can('create', \App\Models\ProgramActivity::class)
+                    data-activity-create-url="{{ route('activities.calendar.store') }}"
+                @endcan
+                data-history-url="{{ route('attendance.beneficiary.history', 0) }}"
+                data-activity-details-url="{{ route('attendance.activity.details', 0) }}"
+                data-correction-url="{{ route('attendance.sheet.update', ['activity' => 0, 'beneficiaryId' => 0]) }}"
+                data-csrf="{{ csrf_token() }}"
                 data-month="{{ $month->format('Y-m') }}"
                 data-activity="{{ $activity?->id }}"
                 data-activities="{{ json_encode($activities->map(fn ($entry) => [
@@ -188,38 +73,44 @@
             <div class="rlcp-workspace-fallback" data-attendance-matrix>
                 @include('activities.partials.attendance-matrix')
             </div>
-        <dialog id="attendance-scanner-panel" data-scanner-panel class="rlca-scanner-panel" aria-labelledby="attendance-uid-heading">
+        <dialog id="attendance-scanner-panel" data-scanner-panel data-reopen-scanner="{{ request()->boolean('scanner') ? '1' : '0' }}" class="rlca-scanner-panel" aria-labelledby="attendance-uid-heading">
             <header class="rlca-sidebar-heading">
                 <div class="rlca-sidebar-title">
                     <h2 id="attendance-uid-heading">Scan attendance</h2>
-                    <button type="button" class="rlc-button min-h-11 min-w-11" data-close-scanner-panel aria-label="Close scan panel">
-                        <flux:icon.x-mark class="size-5" />
+                    <button type="button" class="grid size-11 shrink-0 cursor-pointer place-items-center text-inherit opacity-70 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px]" data-close-scanner-panel aria-label="Close scan panel">
+                        <flux:icon.x-mark class="size-3.5" aria-hidden="true" />
                     </button>
                 </div>
-                @if ($activity)
-                    <p class="rlca-muted">{{ $activity->title }} · {{ $activity->activity_date->format('M j, Y') }}</p>
-                    <p class="rlca-tag">{{ $activity->attendance_closed_at ? 'Attendance finalized' : ($activity->attendance_check_in_paused ? 'Check-in paused' : 'Check-in open') }}</p>
-                @endif
             </header>
             <div class="rlca-sidebar-body">
-                @if ($activity && ! $activity->archived_at && ! $activity->attendance_closed_at)
-                        @can('closeAttendance', $activity)
-                            <form method="POST" action="{{ route('attendance.scanning.update', $activity) }}" data-scanning-control>
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="open" value="{{ $activity->attendance_check_in_paused ? '1' : '0' }}">
-                                <flux:button type="submit" size="sm">
-                                    {{ $activity->attendance_check_in_paused ? 'Open scanning' : 'Close scanning' }}
-                                </flux:button>
-                            </form>
-                        @endcan
-                @endif
+                <form method="GET" action="{{ route('attendance.index') }}" class="grid gap-3" data-activity-form>
+                    <input type="hidden" name="scanner" value="1">
+                    <div class="grid gap-1">
+                        <label for="attendance-date" class="text-sm font-medium">Attendance date</label>
+                        <input id="attendance-date" type="date" name="attendance_date" data-scanner-date required
+                            value="{{ $activity?->activity_date?->toDateString() ?? now('Asia/Manila')->toDateString() }}">
+                    </div>
+                    <div class="grid gap-1">
+                        <label for="attendance-activity" class="text-sm font-medium">Activity</label>
+                        <select id="attendance-activity" name="activity_id" required data-activity-selector>
+                            <option value="">Choose an activity</option>
+                            @foreach ($activities as $option)
+                                <option value="{{ $option->id }}" data-activity-date="{{ $option->activity_date->toDateString() }}"
+                                    @selected($activity && $option->id === $activity->id)>
+                                    {{ $option->title }} · {{ $option->location ?: 'Location not specified' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="rlca-muted text-sm" role="status" data-scanner-date-status hidden>No activities are scheduled on this date.</p>
+                    </div>
+                </form>
+                @error('activity_id') <p class="rlca-error">{{ $message }}</p> @enderror
                 <div class="rlca-scan-controls">
                     <button type="button" class="rlc-button rlc-button-primary" data-start-scanning @disabled(! $canRecord)>Start scanning</button>
                     <button type="button" class="rlc-button rlc-button-secondary" data-stop-scanning disabled hidden>Stop scanning</button>
                     <label class="rlca-sound-toggle"><input type="checkbox" data-scan-mute /> Mute scan sounds</label>
                 </div>
-                <p @class(['rlca-scanner-status', 'sr-only' => $canRecord]) data-scanner-status role="status" aria-live="off">
+                <p class="rlca-scanner-status sr-only" data-scanner-status role="status" aria-live="off">
                     @if ($canRecord)
                         Ready to start scanning.
                     @elseif ($activity?->attendance_closed_at)
@@ -232,50 +123,50 @@
                 </p>
                 <span class="sr-only" data-scan-announcement role="status" aria-live="polite" aria-atomic="true"></span>
                 <span class="sr-only" data-scan-error-announcement role="alert" aria-live="assertive" aria-atomic="true"></span>
-                @if ($canRecord)
-                    <dialog data-phone-dialog aria-labelledby="attendance-uid-heading" class="rlca-scan-dialog">
-                        <div class="space-y-4">
-                            <div class="text-center" data-scan-visual="waiting">
-                                <svg data-scan-card class="mx-auto mb-3 size-20 text-(--rlc-violet)" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                                    <rect x="10" y="22" width="52" height="38" rx="7" />
-                                    <path d="M10 33h52M20 48h12M65 22c6 4 6 12 0 16M70 16c11 7 11 21 0 28" stroke-linecap="round" />
-                                </svg>
-                                <flux:icon.arrow-path class="rlca-scan-progress mx-auto mb-3 size-10 motion-safe:animate-spin" />
-                                <flux:icon.check-circle class="rlca-scan-success mx-auto mb-3 size-10" />
-                                <flux:icon.exclamation-circle class="rlca-scan-error mx-auto mb-3 size-10" />
-                                <p data-phone-status role="status" class="text-sm font-semibold"></p>
-                            </div>
-                            <button type="button" class="rlc-button min-h-11" data-phone-nfc-retry hidden>Retry phone NFC</button>
-                            <p data-phone-result role="status" class="empty:hidden break-words font-semibold"></p>
-                            <div data-phone-person hidden class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                                <div class="flex items-start gap-3">
-                                    <img data-phone-photo alt="" class="size-12 shrink-0 rounded-full object-cover" hidden>
-                                    <div class="min-w-0 break-words">
-                                        <p data-phone-name class="font-semibold"></p>
-                                        <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
-                                        <p data-phone-card-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
-                                        <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
-                                    </div>
-                                </div>
-                            </div>
-                            <a data-phone-profile class="rounded-lg py-3 text-sm font-medium text-violet-700 underline underline-offset-4 not-hidden:block dark:text-violet-300" hidden>View profile</a>
-                            <button type="button" class="rlc-button rlc-button-primary min-h-11" data-phone-retry hidden>Retry Check-in</button>
-                            <form data-scan-beneficiary-search class="space-y-2">
-                                <label for="attendance-scan-beneficiary" class="block text-sm font-medium">Search by name or beneficiary ID</label>
-                                <div class="flex gap-2">
-                                    <input id="attendance-scan-beneficiary" type="search" maxlength="100" required autocomplete="off"
-                                           class="min-h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 dark:border-zinc-600" />
-                                    <button type="submit" class="rlc-button">Search</button>
-                                </div>
-                            </form>
-                            <p data-scan-search-status role="status" class="empty:hidden text-sm"></p>
-                            <form data-scan-beneficiary-checkin class="space-y-2" hidden>
-                                <label for="attendance-scan-match" class="block text-sm font-medium">Select beneficiary</label>
-                                <select id="attendance-scan-match" required class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-600 dark:bg-zinc-800"></select>
-                                <button type="submit" class="rlc-button rlc-button-primary min-h-11">Check in</button>
-                            </form>
+                <div data-scan-content class="rlca-scan-content" hidden>
+                    <div class="space-y-4">
+                        <div class="text-center" data-scan-visual="waiting">
+                            <svg data-scan-card class="mx-auto mb-3 size-20 text-(--rlc-violet)" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                                <rect x="10" y="22" width="52" height="38" rx="7" />
+                                <path d="M10 33h52M20 48h12M65 22c6 4 6 12 0 16M70 16c11 7 11 21 0 28" stroke-linecap="round" />
+                            </svg>
+                            <flux:icon.arrow-path class="rlca-scan-progress mx-auto mb-3 size-10 motion-safe:animate-spin" />
+                            <flux:icon.check-circle class="rlca-scan-success mx-auto mb-3 size-10" />
+                            <flux:icon.exclamation-circle class="rlca-scan-error mx-auto mb-3 size-10" />
+                            <p data-phone-status role="status" class="text-sm font-semibold"></p>
                         </div>
-                    </dialog>
+                        <button type="button" class="rlc-button min-h-11" data-phone-nfc-retry hidden>Retry phone NFC</button>
+                        <p data-phone-result role="status" class="empty:hidden break-words font-semibold"></p>
+                        <div data-phone-person hidden class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                            <div class="flex items-start gap-3">
+                                <img data-phone-photo alt="" class="size-12 shrink-0 rounded-full object-cover" hidden>
+                                <div class="min-w-0 break-words">
+                                    <p data-phone-name class="font-semibold"></p>
+                                    <p data-phone-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                    <p data-phone-card-id class="text-sm text-zinc-600 dark:text-zinc-300"></p>
+                                    <p data-phone-time class="text-sm tabular-nums text-zinc-600 dark:text-zinc-300"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <a data-phone-profile class="rounded-lg py-3 text-sm font-medium text-violet-700 underline underline-offset-4 not-hidden:block dark:text-violet-300" hidden>View profile</a>
+                        <button type="button" class="rlc-button rlc-button-primary min-h-11" data-phone-retry hidden>Retry Check-in</button>
+                        <form data-scan-beneficiary-search class="space-y-2">
+                            <label for="attendance-scan-beneficiary" class="block text-sm font-medium">Search by name or beneficiary ID</label>
+                            <div class="flex gap-2">
+                                <input id="attendance-scan-beneficiary" type="search" maxlength="100" required autocomplete="off" @disabled(! $canRecord)
+                                       class="min-h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 dark:border-zinc-600" />
+                                <button type="submit" class="rlc-button" @disabled(! $canRecord)>Search</button>
+                            </div>
+                        </form>
+                        <p data-scan-search-status role="status" class="empty:hidden text-sm"></p>
+                        <form data-scan-beneficiary-checkin class="space-y-2" hidden>
+                            <label for="attendance-scan-match" class="block text-sm font-medium">Select beneficiary</label>
+                            <select id="attendance-scan-match" required class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-600 dark:bg-zinc-800"></select>
+                            <button type="submit" class="rlc-button rlc-button-primary min-h-11">Check in</button>
+                        </form>
+                    </div>
+                </div>
+                @if ($canRecord)
                     <form method="POST" action="{{ route('activities.attendance.nfc', $activity) }}" data-uid-form>
                         @csrf
                         <fieldset class="sr-only" data-uid-fields disabled>
@@ -293,11 +184,57 @@
                     </div>
                     <p class="rlca-help">Stopping pauses new UID inputs. Already queued submissions will finish in order.</p>
                 @endif
+                @if ($activity)
+                    <details class="rlca-activity-details">
+                        <summary>Activity details</summary>
+                        <p class="rlca-muted">{{ $activity->title }} · {{ $activity->location ?: 'Location not specified' }}</p>
+                        <p class="rlca-muted">{{ $activity->attendance_closed_at ? 'Attendance finalized' : ($activity->attendance_check_in_paused ? 'Check-in paused' : 'Check-in open') }}</p>
+                        <p class="rlca-muted">
+                            {{ ucwords(str_replace('_', ' ', $activity->development_area)) }}
+                            @if ($activity->start_time) · Starts {{ \Carbon\Carbon::parse($activity->start_time)->format('g:i A') }} PHT @endif
+                            @if ($activity->creator) · Created by {{ $activity->creator->name }} @endif
+                        </p>
+                        @if ($activity->description)
+                            <p class="rlca-description">{{ $activity->description }}</p>
+                        @endif
+                        <a href="{{ route('attendance.sheet', $activity) }}" class="rlc-button" wire:navigate>Attendance sheet</a>
+                        @can('update', $activity)
+                            <a href="{{ route('activities.edit', $activity) }}" class="rlca-management-link">Edit Activity</a>
+                        @endcan
+                        @if (! $activity->archived_at && ! $activity->attendance_closed_at)
+                            @can('closeAttendance', $activity)
+                                <form method="POST" action="{{ route('attendance.scanning.update', $activity) }}" data-scanning-control>
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="open" value="{{ $activity->attendance_check_in_paused ? '1' : '0' }}">
+                                    <flux:button type="submit" size="sm">
+                                        {{ $activity->attendance_check_in_paused ? 'Open scanning' : 'Close scanning' }}
+                                    </flux:button>
+                                </form>
+                            @endcan
+                        @endif
+                    </details>
+                @endif
             </div>
         </dialog>
         </div>
 
-        <section class="rlc-panel rlca-records" aria-labelledby="attendance-records-heading">
+        <section class="rlc-panel rlca-records" aria-labelledby="attendance-records-heading" @if (! $activity) hidden @endif>
+            @if ($activity)
+                    <form method="GET" action="{{ route('attendance.index') }}" class="rlca-form" data-attendance-search>
+                        <input type="hidden" name="activity_id" value="{{ $activity->id }}" />
+                        <div>
+                            <label for="attendance-search">Search Beneficiary</label>
+                            <div class="rlca-search-field">
+                                <svg class="rlca-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" stroke-linecap="round" /></svg>
+                                <input id="attendance-search" type="search" name="search" value="{{ $search }}" maxlength="100" placeholder="Search by name or ID..." />
+                            </div>
+                        </div>
+                        <button type="submit" class="rlc-button">Search</button>
+                        <a href="{{ route('attendance.index', ['activity_id' => $activity->id]) }}" class="rlc-button" data-clear-search>Clear</a>
+                    </form>
+                @error('search') <p class="rlca-error">{{ $message }}</p> @enderror
+            @endif
             <div class="rlca-section-heading">
                 <div class="rlca-records-title">
                     <span class="rlca-section-icon" aria-hidden="true">

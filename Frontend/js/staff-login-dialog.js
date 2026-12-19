@@ -91,6 +91,7 @@ export function initializeStaffLogin(doc = document) {
 
     const loginSubmit = dialog.querySelector('[data-login-submit]');
     const loginForm = loginSubmit.form;
+    const loginReturn = dialog.querySelector('[name="login_return_to"]');
     const submitIdle = loginSubmit.querySelector('[data-login-submit-idle]');
     const submitPending = loginSubmit.querySelector('[data-login-submit-pending]');
     const setLoginPending = (pending) => {
@@ -104,6 +105,10 @@ export function initializeStaffLogin(doc = document) {
         if (loginSubmit.disabled) {
             event.preventDefault();
         } else if (!event.defaultPrevented) {
+            if (loginReturn) {
+                const { pathname, search, hash } = doc.defaultView.location;
+                loginReturn.value = pathname + search + hash;
+            }
             setLoginPending(true);
         }
     });

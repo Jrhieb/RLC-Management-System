@@ -45,12 +45,12 @@ class AttendanceWorkspaceTest extends TestCase
 
         $this->get(route('attendance.index'))->assertOk()->assertViewHas('activity', null)
             ->assertSee('Manage Activities')->assertSee(route('activities.index'))
-            ->assertSee($activity->title)->assertSee('Oct 05, 2026')->assertSee('Test venue')
+            ->assertSee($activity->title)->assertSee('data-activity-date="2026-10-05"', false)->assertSee('Test venue')
             ->assertSee('data-start-scanning disabled', false)
             ->assertDontSee('data-uid-form', false);
         $this->get(route('attendance.index', ['activity_id' => $activity->id]))
             ->assertOk()->assertViewHas('activity', fn ($selected) => $selected->is($activity))
-            ->assertSee('Receiving check-ins')->assertSee('Search by name or beneficiary ID')->assertSee('Retry phone NFC')->assertSee('data-uid-fields disabled', false)
+            ->assertSee('Check-in open')->assertSee('Search by name or beneficiary ID')->assertSee('Retry phone NFC')->assertSee('data-uid-fields disabled', false)
             ->assertSee('Mute scan sounds')->assertSee('data-scan-mute', false)
             ->assertSee('name="nfc_uid" inputmode="none"', false)
             ->assertSee('data-scan-announcement role="status" aria-live="polite"', false)
@@ -88,6 +88,56 @@ class AttendanceWorkspaceTest extends TestCase
         $this->actingAs($worker)->getJson(route('attendance.index', $filters))
             ->assertOk()->assertJsonPath('canFilterCaseworkers', false)->assertJsonCount(2, 'rows')
             ->assertJsonMissing(['name' => 'Ben Reyes']);
+    }
+
+    public function test_roster_appears_from_registration_week_into_future_months_without_activities(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $this->actingAs($director);
+        $person = $this->beneficiary(['registered_at' => '2027-01-07']);
+        $person->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['registered_at' => '2027-01-07'])->delete();
+        $grid = ['format' => 'grid', 'month' => '2027-01'];
+
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-01']))
+            ->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(0, 'rows');
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-03']))
+            ->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(1, 'rows')
+            ->assertJsonPath('rows.0.id', $person->id)->assertJsonPath('rows.0.registeredOn', '2027-01-07')
+            ->assertJsonPath('rows.0.statuses', []);
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-04']))->assertUnprocessable();
+
+        $person->update(['status' => 'inactive']);
+        $this->actingAs($worker)->getJson(route('attendance.index', [
+            'format' => 'grid', 'month' => '2027-02', 'week_start' => '2027-02-01',
+        ]))->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(1, 'rows')
+            ->assertJsonPath('rows.0.id', $person->id)->assertJsonPath('rows.0.active', false);
+        $this->get(route('attendance.index', ['month' => '2027-02']))->assertOk()
+            ->assertSee($person->full_name)->assertSee('No activities are scheduled this month.');
+    }
+
+    public function test_activities_created_on_the_same_date_have_separate_attendance_columns(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($director);
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSee('data-activity-create-url', false);
+
+        foreach (['Reading session', 'Art session'] as $title) {
+            $this->postJson(route('activities.calendar.store'), [
+                'title' => $title,
+                'activity_date' => '2026-12-08',
+                'development_area' => 'cognitive',
+            ])->assertCreated();
+        }
+
+        $this->getJson(route('attendance.index', ['month' => '2026-12', 'format' => 'grid']))
+            ->assertOk()->assertJsonCount(2, 'columns')
+            ->assertJsonPath('columns.0.title', 'Reading session')
+            ->assertJsonPath('columns.1.title', 'Art session')
+            ->assertJsonPath('columns.0.date', '2026-12-08')
+            ->assertJsonPath('columns.1.date', '2026-12-08');
     }
 
     public function test_calendar_preserves_attendance_when_edits_are_rejected_and_directors_archive_an_occurrence(): void

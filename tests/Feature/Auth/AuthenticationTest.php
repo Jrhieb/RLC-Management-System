@@ -66,6 +66,31 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_failed_login_returns_to_the_public_page_that_opened_the_dialog(): void
+    {
+        foreach (['/', '/programs?area=physical#development-areas', '/contact', '//example.test/programs', 'https://example.test/contact', '/dashboard', '/\\example.test/contact'] as $returnTo) {
+            $accepted = in_array($returnTo, ['/', '/programs?area=physical#development-areas', '/contact'], true);
+            $destination = $accepted ? url($returnTo) : route('about').'#staff-login';
+
+            $this->post(route('login.store'), [
+                'email' => 'unknown@example.test',
+                'password' => 'wrong-password',
+                'login_return_to' => $returnTo,
+            ])->assertRedirect($destination)
+                ->assertSessionHasErrors(['email' => __('auth.failed')])
+                ->assertSessionMissing('_old_input.password');
+
+            if ($accepted) {
+                $this->withCookie(config('session.cookie'), $this->app['session']->getId())
+                    ->get(strtok($destination, '#'))->assertOk()
+                    ->assertSee('data-open-on-load', false)
+                    ->assertSee('The login information you entered is incorrect.');
+            }
+
+            $this->app['cache']->store()->clear();
+        }
+    }
+
     public static function credentialFailures(): array
     {
         return ['wrong password' => [true], 'unknown email' => [false]];

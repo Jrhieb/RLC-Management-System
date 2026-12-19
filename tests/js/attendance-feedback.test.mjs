@@ -52,6 +52,7 @@ class Element {
             if (!options.signal?.aborted) listener(event);
         }
     }
+    dispatchEvent(event) { this.emit(event.type, event); return !event.defaultPrevented; }
     setAttribute(name, value) { this.attributes.set(name, value); }
     removeAttribute(name) { this.attributes.delete(name); if (name === 'src') this.src = ''; }
     getBoundingClientRect() { return { left: 100, top: 100, width: 370, height: 300 }; }
@@ -98,7 +99,7 @@ const result = (kind = 'created', overrides = {}) => response(kind === 'created'
     ...overrides,
 });
 
-function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader = undefined } = {}) {
+function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader = undefined, datePicker = false } = {}) {
     const clock = new Clock();
     const document = new Element();
     const window = new Element();
@@ -108,7 +109,7 @@ function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader
     const selectors = [
         '[data-activity-selector]', '[name="nfc_uid"]', '[name="beneficiary_id"]',
         '[data-profile-card]', '[data-card-header]', '[data-workspace-notice]', '[data-refresh-records]',
-        '[name="search"]', '[data-scan-mute]', '[data-activity-confirm]', '[data-start-scanning]',
+        '[name="search"]', '[data-scan-mute]', '[data-start-scanning]',
         '[data-stop-scanning]', '[data-uid-fields]', '[data-uid-submit]', '[data-manual-submit]',
         '[data-retry-panel]', '[data-scanner-status]', '[data-profile-photo]', '[data-profile-initials]',
         '[data-profile-name]', '[data-profile-time]', '[data-profile-time-label]', '[data-profile-activity]',
@@ -119,16 +120,31 @@ function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader
         '[data-card-toggle]', '[data-card-body]',
     ];
     const nodes = new Map(selectors.map((selector) => [selector, new Element()]));
+    if (datePicker) {
+        for (const name of ['scanner-panel', 'open-scanner-panel', 'close-scanner-panel', 'scanner-date', 'scanner-date-status']) {
+            nodes.set('[data-' + name + ']', new Element());
+        }
+        const panel = nodes.get('[data-scanner-panel]');
+        panel.show = panel.showModal = () => { panel.open = true; };
+        panel.close = () => { panel.open = false; panel.emit('close'); };
+        const selector = nodes.get('[data-activity-selector]');
+        selector.options = [
+            { value: '', dataset: {} },
+            { value: '7', dataset: { activityDate: '2026-10-22' } },
+            { value: '8', dataset: { activityDate: '2026-10-23' } },
+        ];
+        Object.defineProperty(selector, 'selectedOptions', {
+            get: () => selector.options.filter(option => option.value === selector.value),
+        });
+        nodes.get('[data-scanner-date]').value = '2026-10-22';
+    }
     if (matches) {
-        for (const name of ['phone-dialog', 'phone-status', 'phone-result', 'phone-retry', 'phone-nfc-retry',
+        for (const name of ['scan-content', 'phone-status', 'phone-result', 'phone-retry', 'phone-nfc-retry',
             'scan-visual', 'phone-person', 'phone-profile', 'phone-photo', 'phone-name', 'phone-id', 'phone-card-id',
-            'phone-time', 'phone-stop', 'scan-beneficiary-search', 'scan-beneficiary-checkin', 'scan-search-status']) {
+            'phone-time', 'scan-beneficiary-search', 'scan-beneficiary-checkin', 'scan-search-status']) {
             nodes.set(`[data-${name}]`, new Element());
         }
-        const dialog = nodes.get('[data-phone-dialog]');
-        dialog.showModal = () => { dialog.open = true; };
-        dialog.close = () => { dialog.open = false; dialog.emit('close'); };
-        dialog.append = () => {};
+        nodes.get('[data-scan-content]').hidden = true;
         const search = nodes.get('[data-scan-beneficiary-search]');
         const checkin = nodes.get('[data-scan-beneficiary-checkin]');
         const input = new Element();
@@ -151,8 +167,8 @@ function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader
     root.isConnected = true;
     root.querySelector = find;
     root.dataset.config = JSON.stringify({
-        canRecord: true,
-        activity: { id: 7, title: 'TEST NFC Activity', date: 'Oct 22, 2026', location: 'Synthetic venue' },
+        canRecord: !datePicker,
+        activity: datePicker ? null : { id: 7, title: 'TEST NFC Activity', date: 'Oct 22, 2026', location: 'Synthetic venue' },
         uidUrl: 'http://attendance.test/activities/7/attendance/nfc',
         manualUrl: 'http://attendance.test/activities/7/attendance',
         recordsUrl: 'http://attendance.test/attendance',
@@ -206,6 +222,54 @@ function workspace(t, replies, { audioBlocked = false, matches = null, nfcReader
         posts: () => requests.filter(({ options }) => options.method === 'POST'),
     };
 }
+
+test('changing the scanner activity submits that event without a confirmation button', (t) => {
+    const h = workspace(t, [], { datePicker: true, matches: [] });
+    const form = h.find('[data-activity-form]');
+    const selector = h.find('[data-activity-selector]');
+    const submissions = [];
+    form.requestSubmit = () => submissions.push(selector.value);
+
+    selector.value = '';
+    selector.emit('change');
+    assert.deepEqual(submissions, []);
+
+    selector.value = '7';
+    selector.emit('change');
+    assert.deepEqual(submissions, ['7']);
+    assert.equal(h.find('[data-start-scanning]').disabled, true);
+});
+
+test('scanner opens without an activity and filters options by date', (t) => {
+    const h = workspace(t, [], { datePicker: true, matches: [] });
+    const trigger = h.find('[data-open-scanner-panel]');
+    const panel = h.find('[data-scanner-panel]');
+    const date = h.find('[data-scanner-date]');
+    const selector = h.find('[data-activity-selector]');
+    const visibleActivities = () => selector.options.filter(option => option.value && !option.hidden).map(option => option.value);
+
+    trigger.emit('click');
+    assert.equal(panel.open, true);
+    assert.equal(trigger.attributes.get('aria-expanded'), 'true');
+    assert.equal(h.document.activeElement, date);
+    assert.equal(h.find('[data-start-scanning]').disabled, true);
+    assert.equal(h.find('[data-scan-content]').hidden, false);
+    assert.match(h.find('[data-phone-status]').textContent, /Select an activity/);
+    assert.equal(h.find('[data-scan-beneficiary-search]').querySelector('input').disabled, true);
+    assert.deepEqual(visibleActivities(), ['7']);
+    date.value = '2026-10-23';
+    date.emit('change');
+    assert.equal(selector.value, '');
+    assert.equal(panel.open, true);
+    assert.deepEqual(visibleActivities(), ['8']);
+    date.value = '2026-10-24';
+    date.emit('change');
+    assert.deepEqual(visibleActivities(), []);
+    assert.equal(h.find('[data-scanner-date-status]').hidden, false);
+    trigger.emit('click');
+    assert.equal(panel.open, false);
+    assert.equal(h.document.activeElement, trigger);
+});
 
 test('submitting shows Checking card without claiming success or changing the UID string', async (t) => {
     let finish;
@@ -561,7 +625,7 @@ test('manual entry and UID scans continue to share one ordered request queue', a
     assert.equal(h.document.activeElement, h.find('[name="nfc_uid"]'));
 });
 
-test('attendance modal searches by name, distinguishes duplicate names by ID, and submits only the selected beneficiary', async (t) => {
+test('inline scanner searches by name, distinguishes duplicate names by ID, and submits only the selected beneficiary', async (t) => {
     const matches = [
         { name: 'Alex Reyes', beneficiary_id: 'RLC-01' },
         { name: 'Alex Reyes', beneficiary_id: 'RLC-02' },
@@ -584,12 +648,12 @@ test('attendance modal searches by name, distinguishes duplicate names by ID, an
     await flush();
     assert.deepEqual(w.posts().map(({ options }) => JSON.parse(options.body)), [{ beneficiary_id: 'RLC-02' }]);
     assert.equal(w.find('[data-scan-visual]').dataset.scanVisual, 'created');
-    w.find('[data-phone-stop]').emit('click');
-    assert.equal(w.find('[data-phone-dialog]').open, false);
+    w.find('[data-stop-scanning]').emit('click');
+    assert.equal(w.find('[data-scan-content]').hidden, true);
     assert.equal(w.document.activeElement, w.find('[data-start-scanning]'));
 });
 
-test('denied NFC access keeps the modal open and lets staff retry the permission request', async (t) => {
+test('denied NFC access keeps the inline scanner visible and lets staff retry the permission request', async (t) => {
     let attempts = 0;
     class Reader extends EventTarget {
         async scan() {
@@ -599,7 +663,7 @@ test('denied NFC access keeps the modal open and lets staff retry the permission
     const w = workspace(t, [], { matches: [], nfcReader: Reader });
     w.start();
     await flush();
-    assert.equal(w.find('[data-phone-dialog]').open, true);
+    assert.equal(w.find('[data-scan-content]').hidden, false);
     assert.equal(w.find('[data-phone-nfc-retry]').hidden, false);
     assert.match(w.find('[data-phone-status]').textContent, /Turn on NFC and allow access/);
     w.find('[data-phone-nfc-retry]').emit('click');

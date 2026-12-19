@@ -235,15 +235,23 @@ class ProgramActivityController extends Controller
         $filters = $request->validate([
             'caseworker' => ['nullable', 'integer', 'min:1'],
             'week_page' => ['nullable', 'integer', 'between:1,2'],
+            'week_start' => ['nullable', 'date_format:Y-m-d'],
             'sort' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
         $director = $request->user()->isProjectDirector();
         $month = CarbonImmutable::parse(($requestedMonth ?? now('Asia/Manila')->format('Y-m')).'-01', 'Asia/Manila');
         $firstWeek = $month->startOfWeek(CarbonImmutable::SUNDAY)->addWeeks(3 * (($filters['week_page'] ?? 1) - 1));
         $windowEnd = $firstWeek->addWeeks(3);
+        if (isset($filters['week_start'])) {
+            $requestedWeek = CarbonImmutable::parse($filters['week_start'], 'Asia/Manila');
+            $firstWeek = $requestedWeek->startOfWeek(CarbonImmutable::SUNDAY);
+            abort_unless($requestedWeek->isSameMonth($month) && $requestedWeek->equalTo($month->max($firstWeek)), 422, 'Invalid attendance week.');
+            $windowEnd = $firstWeek->addWeek();
+        }
+        $rosterEnd = $month->addMonth()->min($windowEnd)->toDateString();
         $columns = ProgramActivity::query()
             ->where('activity_date', '>=', $month->max($firstWeek)->toDateString())
-            ->where('activity_date', '<', $month->addMonth()->min($windowEnd)->toDateString())
+            ->where('activity_date', '<', $rosterEnd)
             ->when($activity, fn ($query) => $query->whereKey($activity->id))
             ->orderBy('activity_date')->orderBy('id')
             ->get(['id', 'title', 'activity_date', 'attendance_closed_at']);
@@ -253,19 +261,19 @@ class ProgramActivityController extends Controller
         $closed = DB::table('activity_attendance_sheet_entries')->whereIn('program_activity_id', $closedIds);
         $roster = Beneficiary::withTrashed()->visibleTo($request->user())->matchingSearch($search)
             ->when($director && isset($filters['caseworker']), fn ($query) => $query->where('caseworker_id', $filters['caseworker']))
-            ->where(function ($query) use ($checkIns, $closed, $openIds): void {
+            ->where(function ($query) use ($checkIns, $closed, $rosterEnd): void {
                 $query->whereIn('id', (clone $checkIns)->select('beneficiary_id'))
-                    ->orWhereIn('id', (clone $closed)->select('beneficiary_id'));
-                if ($openIds !== []) {
-                    $query->orWhere(fn ($active) => $active->whereNull('deleted_at')->where('status', 'active'));
-                }
+                    ->orWhereIn('id', (clone $closed)->select('beneficiary_id'))
+                    ->orWhere(fn ($registered) => $registered->whereNull('deleted_at')->where('registered_at', '<', $rosterEnd));
             })
             ->orderByRaw("CASE WHEN sex = 'female' THEN 0 WHEN sex = 'male' THEN 1 ELSE 2 END")
             ->orderBy('full_name', $filters['sort'] ?? 'asc')->orderBy('id')
-            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'sex'], 'roster_page');
+            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'sex', 'registered_at', 'status', 'deleted_at'], 'roster_page');
         $ids = $roster->getCollection()->modelKeys();
         $present = $checkIns->whereIn('beneficiary_id', $ids)->get(['beneficiary_id', 'program_activity_id'])
             ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('program_activity_id')->mapWithKeys(fn ($id) => [$id => 'present'])->all());
+        $versions = (clone $closed)->whereIn('beneficiary_id', $ids)->get()
+            ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('corrected_at', 'program_activity_id')->all());
         $statuses = $closed->whereIn('beneficiary_id', $ids)->get()
             ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->pluck('status', 'program_activity_id')->all());
 
@@ -274,15 +282,19 @@ class ProgramActivityController extends Controller
                 'id' => $item->id,
                 'title' => $item->title,
                 'date' => $item->activity_date->toDateString(),
+                'closed' => $item->attendance_closed_at !== null,
                 'week' => $item->activity_date->toImmutable()->startOfWeek(CarbonImmutable::SUNDAY)->format('M j'),
             ]),
             'rows' => $roster->getCollection()->map(fn (Beneficiary $person) => [
                 'id' => $person->id,
                 'name' => $person->full_name,
                 'reference' => $person->beneficiary_id,
+                'registeredOn' => $person->registered_at?->toDateString(),
+                'active' => $person->status === 'active' && ! $person->trashed(),
                 'group' => match ($person->sex) {
                     'female' => 'Girls', 'male' => 'Boys', default => 'Unspecified'
                 },
+                'versions' => (object) $versions->get($person->id, []),
                 'statuses' => (object) array_replace($present->get($person->id, []), $statuses->get($person->id, [])),
             ]),
             'pages' => $roster->lastPage(),
@@ -297,6 +309,7 @@ class ProgramActivityController extends Controller
         $month = $requestedMonth
             ? CarbonImmutable::createFromFormat('!Y-m', $requestedMonth, 'Asia/Manila')
             : CarbonImmutable::parse($activity?->activity_date?->toDateString() ?? now('Asia/Manila')->toDateString(), 'Asia/Manila')->startOfMonth();
+        $rosterEnd = $month->addMonth()->toDateString();
         $columns = ProgramActivity::query()
             ->where('activity_date', '>=', $month->toDateString())
             ->where('activity_date', '<', $month->addMonth()->toDateString())
@@ -306,15 +319,12 @@ class ProgramActivityController extends Controller
         $checkIns = ActivityAttendance::query()->whereIn('program_activity_id', $openIds);
         $entries = DB::table('activity_attendance_sheet_entries')->whereIn('program_activity_id', $closedIds);
         $roster = Beneficiary::withTrashed()->visibleTo($request->user())->matchingSearch($search)
-            ->where(function ($query) use ($openIds, $checkIns, $entries): void {
+            ->where(function ($query) use ($checkIns, $entries, $rosterEnd): void {
                 $query->whereIn('id', (clone $checkIns)->select('beneficiary_id'))
-                    ->orWhereIn('id', (clone $entries)->select('beneficiary_id'));
-
-                if ($openIds !== []) {
-                    $query->orWhere(fn ($active) => $active->whereNull('deleted_at')->where('status', 'active'));
-                }
+                    ->orWhereIn('id', (clone $entries)->select('beneficiary_id'))
+                    ->orWhere(fn ($registered) => $registered->whereNull('deleted_at')->where('registered_at', '<', $rosterEnd));
             })->orderBy('full_name')->orderBy('id')
-            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'status', 'deleted_at'], 'roster_page')->withQueryString();
+            ->paginate(10, ['id', 'full_name', 'beneficiary_id', 'status', 'deleted_at', 'registered_at'], 'roster_page')->withQueryString();
         $visibleIds = $roster->getCollection()->modelKeys();
         $present = $checkIns->whereIn('beneficiary_id', $visibleIds)->get(['beneficiary_id', 'program_activity_id'])
             ->groupBy('beneficiary_id')->map(fn ($rows) => $rows->keyBy('program_activity_id'));
