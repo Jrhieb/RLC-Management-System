@@ -45,7 +45,7 @@
         </section>
 
         <section class="staff-showcase" id="mobile-dashboard" aria-labelledby="mobile-dashboard-title">
-            <header class="public-container">
+            <header class="public-container" data-public-reveal="lines">
                 <h2 id="mobile-dashboard-title">The staff dashboard in your pocket</h2>
                 <p>From a family visit to a church activity, RLCP staff can check records, take attendance, and track assistance from their phones.</p>
                 <a class="staff-access" href="{{ route('login') }}" data-staff-login-open>
@@ -89,7 +89,7 @@
                     + ($impact ?: ['Community stories shared' => count(config('about-posts'))]);
             @endphp
             <div class="landing-support">
-                <div>
+                <div data-public-reveal="lines">
                     <p class="support-place"><x-public.icon name="pin" /> Daraga, Albay</p>
                     <h2 id="help-title">How We Help</h2>
                     <p class="support-intro">See how our church supports children and families, from their first Bible lessons to serving their neighbors.</p>
@@ -119,7 +119,7 @@
 
         <section id="application-guide" class="public-section public-container" aria-labelledby="application-help-title">
             <div class="home-guide">
-                <div>
+                <div data-public-reveal="lines">
                     <p class="support-place">Beneficiary program</p>
                     <h2 id="application-help-title">How to Apply</h2>
                     <ol>
@@ -164,7 +164,7 @@
             </div>
         </section>
         <section class="public-container landing-help" aria-labelledby="home-contact">
-            <div><h2 id="home-contact">Need help applying?</h2><p>Talk to our team in Daraga, Albay.</p></div>
+            <div data-public-reveal="lines"><h2 id="home-contact">Need help applying?</h2><p>Talk to our team in Daraga, Albay.</p></div>
             <a class="public-button public-button--gold" href="{{ route('public.contact') }}">Contact RLCP <x-public.icon name="arrow" /></a>
         </section>
     </main>

@@ -195,6 +195,13 @@
     .public-landing-page .landing-hero h1 { font-size: clamp(1.9rem, 8vw, 2.55rem); }
 }
 @media (prefers-reduced-motion: no-preference) {
+    .public-landing-page [data-public-reveal="lines"].is-revealed > :is(h2, p):nth-child(-n+3) {
+        animation: home-text-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .public-landing-page [data-public-reveal="lines"].is-revealed > :is(h2, p):nth-child(2) { animation-delay: 45ms; }
+    .public-landing-page [data-public-reveal="lines"].is-revealed > :is(h2, p):nth-child(3) { animation-delay: 90ms; }
+    @keyframes home-text-reveal { from { opacity: 0; transform: translateY(6px); } }
+
     .public-landing-page .support-art { opacity: 0; transition: opacity .28s; }
     .public-landing-page .landing-support:not(:has(.support-row[open])) .support-art:first-child,
     .public-landing-page .landing-support:has([data-topic="learning"][open]) [data-art="learning"],
