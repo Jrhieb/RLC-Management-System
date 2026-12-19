@@ -1406,8 +1406,14 @@
     margin-block: .75rem;
     border: 1px solid var(--rlc-border);
     border-radius: .75rem;
-    background: var(--rlc-soft);
+    background: var(--rlc-surface);
     scrollbar-width: thin;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .rlc-registry .rlcr-folder-strip:not(:hover):not(:focus-visible):not(:has(:focus-visible)) {
+        scrollbar-width: none;
+    }
 }
 
 .rlc-registry.rlc-registry-index .rlcr-directory-results {
@@ -1425,7 +1431,7 @@
     border: 1px solid var(--rlc-border);
     border-radius: .5rem;
     padding: .375rem .625rem;
-    background: var(--rlc-surface);
+    background: var(--rlc-soft);
     font-size: .875rem;
     line-height: 1.25;
 }
@@ -1447,7 +1453,7 @@
 
 .rlc-registry .rlcr-folder-link:hover,
 .rlc-registry .rlcr-folder-link[aria-current="true"] {
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    background: color-mix(in srgb, currentColor 8%, var(--rlc-soft));
 }
 
 .rlc-registry .rlcr-folder-link[aria-current="true"] {
