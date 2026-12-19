@@ -1402,8 +1402,18 @@
     gap: .5rem;
     container-type: inline-size;
     overflow-x: auto;
-    padding-block: .25rem .5rem;
-    margin-block-end: .75rem;
+    padding: .625rem;
+    margin-block: .75rem;
+    border: 1px solid var(--rlc-border);
+    border-radius: .75rem;
+    background: var(--rlc-soft);
+    scrollbar-width: thin;
+}
+
+.rlc-registry.rlc-registry-index .rlcr-directory-results {
+    margin-block-start: .75rem;
+    border-top: 1px solid var(--rlc-border);
+    border-radius: .75rem;
 }
 
 .rlc-registry .rlcr-folder-link {
@@ -1414,12 +1424,25 @@
     min-inline-size: 0;
     border: 1px solid var(--rlc-border);
     border-radius: .5rem;
-    padding: .5rem .75rem;
+    padding: .375rem .625rem;
+    background: var(--rlc-surface);
     font-size: .875rem;
+    line-height: 1.25;
 }
 
 .rlc-registry .rlcr-folder-link svg {
     flex-shrink: 0;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: .25rem;
+    border-radius: .375rem;
+    color: #87531d;
+    background: #f9e9cd;
+}
+
+.dark .rlc-registry .rlcr-folder-link svg {
+    color: #f0c989;
+    background: #49351e;
 }
 
 .rlc-registry .rlcr-folder-link:hover,

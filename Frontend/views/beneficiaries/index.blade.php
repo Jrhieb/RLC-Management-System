@@ -180,9 +180,10 @@
                 </nav>
                 <span class="rlcr-sort">Name: A&ndash;Z</span>
             </div>
-            <div class="rlcr-directory">
                 @if ($tab === 'caseloads')
+                    <div class="rlcr-directory">
                     @include('beneficiaries.partials.caseworker-caseloads')
+                    </div>
                 @else
                 @fragment('registry-caseload')
                 <div data-registry-caseload-heading>
@@ -223,6 +224,7 @@
                 @endif
                 </div>
                 @endfragment
+                <div class="rlcr-directory rlcr-directory-results">
                 <div class="rlcr-filter-row">
                     <form method="GET" action="{{ route($registryRoute) }}" class="rlcr-search-form">
                         @if (isset($registryFilters['from']))
@@ -464,8 +466,8 @@
                 @endif
                 </div>
                 @endfragment
+                </div>
                 @endif
-            </div>
         </section>
 
         @include('beneficiaries.partials.record-dialogs')
