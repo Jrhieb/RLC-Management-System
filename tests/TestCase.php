@@ -16,6 +16,8 @@ use Tests\Support\TestIsolation;
 
 abstract class TestCase extends BaseTestCase
 {
+    // Dito naka-centralize ang test boot para bawat suite gumamit ng in-memory database at hiwalay na temporary storage.
+
     private ?string $temporaryStorage = null;
 
     public function createApplication(): Application

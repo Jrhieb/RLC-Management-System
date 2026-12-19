@@ -1,3 +1,4 @@
+# Hiwalay ang dependency, asset build at runtime stages para mabuo ang production image mula sa kailangan nitong files.
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
 WORKDIR /app
@@ -52,4 +53,4 @@ USER www-data
 
 EXPOSE 10000
 
-CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+CMD ["/bin/sh", "/app/docker-entrypoint.sh"]

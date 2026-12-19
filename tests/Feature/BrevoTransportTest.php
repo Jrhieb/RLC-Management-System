@@ -22,6 +22,8 @@ use Tests\TestCase;
 
 class BrevoTransportTest extends TestCase
 {
+    // Provider responses ang ginagawang fixture para ma-check ang delivery handling nang walang totoong email send.
+
     use RefreshDatabase;
 
     public function test_password_reset_email_contains_a_working_https_button(): void

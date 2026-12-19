@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Idinadagdag ang assignment at assessment metadata para masundan ang responsibilidad at review progress ng application.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

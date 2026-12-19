@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito pine-define ang storage disks para maihiwalay ang private files sa mga asset na puwedeng i-serve sa browser.
+ */
+
 return [
 
     /*

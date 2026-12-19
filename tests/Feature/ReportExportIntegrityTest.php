@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class ReportExportIntegrityTest extends TestCase
 {
+    // Iisang role at date scope ang expected sa page, CSV, at PDF kahit iba-iba ang format at pagination rules.
+
     use RefreshDatabase;
 
     private User $actor;
@@ -78,6 +80,23 @@ class ReportExportIntegrityTest extends TestCase
         }
     }
 
+    public function test_export_limit_is_shared_across_export_formats_and_scoped_to_each_user(): void
+    {
+        $report = ['type' => 'attendance'];
+
+        for ($attempt = 0; $attempt < 9; $attempt++) {
+            $this->get(route('reports.export', $report))->assertOk();
+        }
+
+        $this->get(route('activities.attendance.export', $this->activity))->assertOk();
+        $this->get(route('reports.pdf', $report))->assertTooManyRequests();
+        $this->get(route('reports.index'))->assertOk();
+
+        $this->actingAs($this->other)->get(route('reports.export', $report))->assertOk();
+        $this->travel(61)->seconds();
+        $this->actingAs($this->actor)->get(route('reports.export', $report))->assertOk();
+    }
+
     public static function dayBoundaries(): array
     {
         $month = ['2027-01-31 15:59:59', '2027-01-31 16:00:00', '2027-01-31 16:30:00', '2027-02-01 15:59:59', '2027-02-01 16:00:00'];
@@ -101,12 +120,12 @@ class ReportExportIntegrityTest extends TestCase
         $this->beneficiary(6, 'Hidden % _ Zoë 雪', $this->other->id);
         $this->record('attendance', 6, 6, '2027-01-01 16:30:00');
         $params = ['activity' => $this->activity, 'search' => $search, 'caseworker_id' => $this->other->id, 'beneficiary_id' => 6];
-        $response = $this->get(route('activities.show', $params))->assertOk()
+        $this->get(route('activities.show', $params))->assertOk()
             ->assertViewHas('search', trim($search))
             ->assertViewHas('counts', ['total' => 5, 'manual' => 5, 'test_uid' => 0, 'nfc' => 0])
-            ->assertViewHas('attendances', fn ($rows) => $rows->total() === count($ids) && $rows->pluck('id')->all() === $ids)
+            ->assertViewHas('attendanceRecords', fn ($records) => $records['meta']['total'] === count($ids)
+                && array_column($records['rows'], 'id') === $ids)
             ->assertDontSee('Hidden');
-        $response->assertSee(route('activities.attendance.export', ['activity' => $this->activity, 'search' => trim($search)]));
         $rows = $this->csv($this->get(route('activities.attendance.export', $params + ['page' => 999]))->assertOk()->streamedContent());
         $this->assertSame(array_map(fn ($id) => sprintf('B%03d', $id), $ids), $this->column($rows, 'Beneficiary ID'));
     }

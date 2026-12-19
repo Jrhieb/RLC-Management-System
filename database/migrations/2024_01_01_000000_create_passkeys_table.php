@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng storage para sa passkey credentials na naka-link sa account para sa authentication.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class PasswordConfirmationTest extends TestCase
 {
+    // Ang confirmation window ang control para sa sensitive actions, kaya kasama ang valid at rejected password cases.
+
     use RefreshDatabase;
 
     public function test_confirm_password_screen_can_be_rendered(): void

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Itinatala ang application email at delivery status para makita ng staff ang history ng mga ipinadalang notice.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

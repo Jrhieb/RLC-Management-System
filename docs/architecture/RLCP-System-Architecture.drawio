@@ -1,126 +1,125 @@
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="drawio" version="26.0.0">
+<mxfile host="Electron" pages="7">
   <diagram id="rlcp-1" name="Package Diagram of the Proposed System">
-    <mxGraphModel page="1" pageScale="1" pageWidth="3200" pageHeight="1200" background="#FFFFFF" grid="1" gridSize="10">
+    <mxGraphModel dx="2117" dy="1344" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="3200" pageHeight="1200" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="Package Diagram of the Proposed System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;strokeColor=none;fillColor=none;align=center;fontSize=32;fontStyle=1;fontColor=#A50021;" vertex="1" parent="1">
-          <mxGeometry x="30" y="20" width="3140" height="64" as="geometry" />
+        <mxCell id="title" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;strokeColor=none;fillColor=none;align=center;fontSize=32;fontStyle=1;fontColor=#A50021;" value="Package Diagram of the Proposed System" vertex="1">
+          <mxGeometry height="64" width="3140" x="30" y="20" as="geometry" />
         </mxCell>
-        <mxCell id="description" value="Packages organize the implementation. Dashed open arrows are UML dependencies; labels distinguish synchronous use from queued dispatch after commit." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="95" width="3120" height="65" as="geometry" />
+        <mxCell id="description" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Packages organize the implementation. Dashed open arrows are UML dependencies; labels distinguish synchronous use from queued dispatch after commit." vertex="1">
+          <mxGeometry height="65" width="3120" x="40" y="95" as="geometry" />
         </mxCell>
-        <mxCell id="p0-ui" value="resources/views · resources/js&#10;Blade layouts and feature views&#10;Browser forms and interactions" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="70.0" y="250.0" width="380" height="150" />
+        <mxCell id="p0-ui" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="resources/views · resources/js&#xa;Blade layouts and feature views&#xa;Browser forms and interactions" vertex="1">
+          <mxGeometry height="150" width="380" x="70" y="250" as="geometry" />
         </mxCell>
-        <mxCell id="p0-routes" value="Routes + middleware&#10;web.php; settings.php&#10;EnsureStaffAccess / EnsureAccountApproval" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="610.0" y="250.0" width="380" height="150" />
+        <mxCell id="p0-routes" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Routes + middleware&#xa;web.php; settings.php&#xa;EnsureStaffAccess / EnsureAccountApproval" vertex="1">
+          <mxGeometry height="150" width="380" x="610" y="250" as="geometry" />
         </mxCell>
-        <mxCell id="p0-http" value="Controllers / Livewire&#10;Beneficiary, Activity, Attendance, Assistance, Report controllers&#10;Profile / Security" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="610.0" y="480.0" width="380" height="170" />
+        <mxCell id="p0-http" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Controllers / Livewire&#xa;Beneficiary, Activity, Attendance, Assistance, Report controllers&#xa;Profile / Security" vertex="1">
+          <mxGeometry height="170" width="380" x="610" y="480" as="geometry" />
         </mxCell>
-        <mxCell id="p0-policies" value="Policies&#10;BeneficiaryPolicy&#10;ProgramActivityPolicy / UserPolicy" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="1150.0" y="480.0" width="380" height="170" />
+        <mxCell id="p0-policies" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Policies&#xa;BeneficiaryPolicy&#xa;ProgramActivityPolicy / UserPolicy" vertex="1">
+          <mxGeometry height="170" width="380" x="1150" y="480" as="geometry" />
         </mxCell>
-        <mxCell id="p0-helpers" value="Helpers / response&#10;NfcCardUid: normalize, validate&#10;ExportRows: cursor batching&#10;AttendanceCheckInResponse" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="70.0" y="480.0" width="380" height="170" />
+        <mxCell id="p0-helpers" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Helpers / response&#xa;NfcCardUid: normalize, validate&#xa;ExportRows: cursor batching&#xa;AttendanceCheckInResponse" vertex="1">
+          <mxGeometry height="170" width="380" x="70" y="480" as="geometry" />
         </mxCell>
-        <mxCell id="p0-models" value="Models + query scopes&#10;Beneficiary / User / ProgramActivity&#10;ActivityAttendance / AssistanceTransaction&#10;visibleTo(user)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="610.0" y="740.0" width="380" height="155" />
+        <mxCell id="p0-models" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Models + query scopes&#xa;Beneficiary / User / ProgramActivity&#xa;ActivityAttendance / AssistanceTransaction&#xa;visibleTo(user)" vertex="1">
+          <mxGeometry height="155" width="380" x="610" y="740" as="geometry" />
         </mxCell>
-        <mxCell id="p0-caseload" value="Services · caseload&#10;CaseworkerCaseload::summary&#10;Called by DashboardController" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="1150.0" y="740.0" width="380" height="155" />
+        <mxCell id="p0-caseload" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Services · caseload&#xa;CaseworkerCaseload::summary&#xa;Called by DashboardController" vertex="1">
+          <mxGeometry height="155" width="380" x="1150" y="740" as="geometry" />
         </mxCell>
-        <mxCell id="p0-edge-12" value="«use»&#10;requests" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-ui" target="p0-routes">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-13" value="«use»&#10;dispatches" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-routes" target="p0-http">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-14" value="«use»&#10;authorizes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-http" target="p0-policies">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-15" value="«use»&#10;uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-http" target="p0-helpers">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-16" value="«use»&#10;queries / writes directly" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-http" target="p0-models">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-17" value="«use»&#10;queries assigned rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-caseload" target="p0-models">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p0-edge-18" value="«use»&#10;dashboard summary" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;exitX=1;exitY=1;entryX=0.5;entryY=0;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p0-http" target="p0-caseload">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="panel0" value="A · Requests and domain operations" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=26;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="175" width="1500" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="p1-registration" value="Controllers · registration&#10;RegistrationController&#10;requestLink / verify / complete" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="1660.0" y="260.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-email" value="Services · registration&#10;EmailRegistrationService&#10;Manages request / link / session" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2200.0" y="260.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-jobs" value="Jobs (database queue)&#10;SendRegistrationVerification&#10;SkipRegistrationVerification" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2740.0" y="260.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-review" value="Controllers / Actions · review&#10;AccountRequestController&#10;ReviewCaseworkerAccount" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="1660.0" y="510.0" width="400" height="150" />
-        </mxCell>
-        <mxCell id="p1-notice" value="Services · notifications&#10;AccountNotificationService&#10;registrationCompleted / decisionSaved" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2200.0" y="510.0" width="400" height="150" />
-        </mxCell>
-        <mxCell id="p1-verifyMail" value="Mail · verification&#10;RegistrationVerificationMail&#10;Sent synchronously by the queued job" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2740.0" y="510.0" width="400" height="150" />
-        </mxCell>
-        <mxCell id="p1-models" value="Models&#10;RegistrationRequest / User&#10;AccountNotification&#10;Direct Eloquent / transaction writes" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="1660.0" y="770.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-decisionMail" value="Mail · decision&#10;AccountDecisionMail&#10;Queued after commit" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2200.0" y="770.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-provider" value="Notation&#10;«use»: synchronous dependency&#10;{queued}: asynchronous work&#10;Models / Services are repeated&#10;only to keep the two views readable." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=note;size=20;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="2740.0" y="770.0" width="400" height="130" />
-        </mxCell>
-        <mxCell id="p1-edge-14" value="«use»&#10;calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-registration" target="p1-email">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-15" value="{queued}&#10;dispatches&#10;after commit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-email" target="p1-jobs">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-16" value="«use»&#10;worker delivers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-jobs" target="p1-verifyMail">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-17" value="«use»&#10;registrationCompleted" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-email" target="p1-notice">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-18" value="«use»&#10;decisionSaved" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-review" target="p1-notice">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-19" value="{queued}&#10;queues after commit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-notice" target="p1-decisionMail">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-20" value="«use»&#10;conditional write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-review" target="p1-models">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="p1-edge-21" value="«use»&#10;stores notification" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;exitX=0;exitY=1;entryX=1;entryY=0;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="p1-notice" target="p1-models">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="panel1" value="B · Registration, review and messaging" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=26;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="1640" y="175" width="1500" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="evidence" value="Source: inventory.md AUTH / REG / ACC rules; routes, controllers, Livewire settings, services, jobs and mail. The two panels expand the same application." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1010" width="3100" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="render" value="«use»&#10;renders Blade / view data" source="p0-http" target="p0-ui" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;exitX=0;exitY=0.15;entryX=1;entryY=0.8;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
+        <mxCell id="p0-edge-12" edge="1" parent="1" source="p0-ui" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-routes" value="«use»&#xa;requests">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="header-rule" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="3120.0" height="2" as="geometry" />
+        <mxCell id="p0-edge-13" edge="1" parent="1" source="p0-routes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-http" value="«use»&#xa;dispatches">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="figure-caption" value="Figure 1. Package Diagram of the Proposed System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=24;align=center;fontStyle=2;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1120.0" width="3120.0" height="45" as="geometry" />
+        <mxCell id="p0-edge-14" edge="1" parent="1" source="p0-http" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-policies" value="«use»&#xa;authorizes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-edge-15" edge="1" parent="1" source="p0-http" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-helpers" value="«use»&#xa;uses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-edge-16" edge="1" parent="1" source="p0-http" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-models" value="«use»&#xa;queries / writes directly">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-edge-17" edge="1" parent="1" source="p0-caseload" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-models" value="«use»&#xa;queries assigned rows">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-edge-18" edge="1" parent="1" source="p0-http" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;exitX=1;exitY=1;entryX=0.5;entryY=0;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-caseload" value="«use»&#xa;dashboard summary">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="panel0" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=26;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="A · Requests and domain operations" vertex="1">
+          <mxGeometry height="45" width="1500" x="40" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-registration" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Controllers · registration&#xa;RegistrationController&#xa;requestLink / verify / complete" vertex="1">
+          <mxGeometry height="130" width="400" x="1660" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-email" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Services · registration&#xa;EmailRegistrationService&#xa;Manages request / link / session" vertex="1">
+          <mxGeometry height="130" width="400" x="2200" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-jobs" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Jobs (database queue)&#xa;SendRegistrationVerification&#xa;SkipRegistrationVerification" vertex="1">
+          <mxGeometry height="130" width="400" x="2740" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-review" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Controllers / Actions · review&#xa;AccountRequestController&#xa;ReviewCaseworkerAccount" vertex="1">
+          <mxGeometry height="150" width="400" x="1660" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-notice" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Services · notifications&#xa;AccountNotificationService&#xa;registrationCompleted / decisionSaved" vertex="1">
+          <mxGeometry height="150" width="400" x="2200" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-verifyMail" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Mail · verification&#xa;RegistrationVerificationMail&#xa;Sent synchronously by the queued job" vertex="1">
+          <mxGeometry height="150" width="400" x="2740" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-models" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Models&#xa;RegistrationRequest / User&#xa;AccountNotification&#xa;Direct Eloquent / transaction writes" vertex="1">
+          <mxGeometry height="130" width="400" x="1660" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-decisionMail" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=folder;tabWidth=110;tabHeight=25;tabPosition=left;spacingTop=20;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Mail · decision&#xa;AccountDecisionMail&#xa;Queued after commit" vertex="1">
+          <mxGeometry height="130" width="400" x="2200" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-provider" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=note;size=20;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Notation&#xa;«use»: synchronous dependency&#xa;{queued}: asynchronous work&#xa;Models / Services are repeated&#xa;only to keep the two views readable." vertex="1">
+          <mxGeometry height="130" width="400" x="2740" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-14" edge="1" parent="1" source="p1-registration" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-email" value="«use»&#xa;calls">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-15" edge="1" parent="1" source="p1-email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-jobs" value="{queued}&#xa;dispatches&#xa;after commit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-16" edge="1" parent="1" source="p1-jobs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-verifyMail" value="«use»&#xa;worker delivers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-17" edge="1" parent="1" source="p1-email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-notice" value="«use»&#xa;registrationCompleted">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-18" edge="1" parent="1" source="p1-review" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-notice" value="«use»&#xa;decisionSaved">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-19" edge="1" parent="1" source="p1-notice" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-decisionMail" value="{queued}&#xa;queues after commit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-20" edge="1" parent="1" source="p1-review" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-models" value="«use»&#xa;conditional write">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-21" edge="1" parent="1" source="p1-notice" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#252525;fontColor=#252525;fontSize=17;labelBackgroundColor=#FFFFFF;jettySize=25;exitX=0;exitY=1;entryX=1;entryY=0;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p1-models" value="«use»&#xa;stores notification">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="panel1" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=26;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="B · Registration, review and messaging" vertex="1">
+          <mxGeometry height="45" width="1500" x="1640" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="evidence" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Source: inventory.md AUTH / REG / ACC rules; routes, controllers, Livewire settings, services, jobs and mail. The two panels expand the same application." vertex="1">
+          <mxGeometry height="45" width="3100" x="40" y="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="render" edge="1" parent="1" source="p0-http" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;exitX=0;exitY=0.15;entryX=1;entryY=0.8;dashed=1;endArrow=open;endFill=0;strokeColor=#292929;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="p0-ui" value="«use»&#xa;renders Blade / view data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="header-rule" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" value="" vertex="1">
+          <mxGeometry height="2" width="3120" x="40" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="figure-caption" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=24;align=center;fontStyle=2;" value="Figure 1. Package Diagram of the Proposed System" vertex="1">
+          <mxGeometry height="45" width="3120" x="40" y="1120" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -136,7 +135,7 @@
         <mxCell id="description" value="Use cases describe user goals. Staff roles require verified email; Caseworkers also require approval. Beneficiaries are records, not users of the software." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40" y="95" width="2220" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="boundary" value="RLCP Beneficiary Management System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;container=1;pointerEvents=0;verticalAlign=top;spacingTop=20;fontSize=26;fontStyle=1;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
+        <mxCell id="boundary" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;container=1;pointerEvents=0;verticalAlign=top;spacingTop=20;fontSize=26;fontStyle=1;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="330" y="340" width="1640" height="1200" as="geometry" />
         </mxCell>
         <mxCell id="applicant" value="Staff Applicant" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=220;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
@@ -148,7 +147,7 @@
         <mxCell id="applicant-uc0-link" value="" source="applicant" target="applicant-uc0" parent="1" edge="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=none;edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;endArrow=open;labelBackgroundColor=#FFFFFF;fontSize=20;edgeStyle=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="applicant-uc1" value="Verify email and&#10;complete registration" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;ellipse;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="boundary">
+        <mxCell id="applicant-uc1" value="Verify email and&#xa;complete registration" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;ellipse;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="boundary">
           <mxGeometry x="120" y="290.0" width="330" height="105" as="geometry" />
         </mxCell>
         <mxCell id="applicant-uc1-link" value="" source="applicant" target="applicant-uc1" parent="1" edge="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=none;edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;endArrow=open;labelBackgroundColor=#FFFFFF;fontSize=20;edgeStyle=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
@@ -181,7 +180,7 @@
         <mxCell id="director-uc2-link" value="" source="director" target="director-uc2" parent="1" edge="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=none;edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;endArrow=open;labelBackgroundColor=#FFFFFF;fontSize=20;edgeStyle=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="caseworker" value="Approved&#10;Caseworker" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=220;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
+        <mxCell id="caseworker" value="Approved&#xa;Caseworker" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=220;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="2130" y="800" width="65" height="110" as="geometry" />
         </mxCell>
         <mxCell id="caseworker-uc0" value="View assigned caseload" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;ellipse;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="boundary">
@@ -223,11 +222,14 @@
         <mxCell id="shared2" value="View / export reports" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;ellipse;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="boundary">
           <mxGeometry x="570" y="870.0" width="330" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="director-shared" value="Director&#10;(same actor)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=180;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
+        <mxCell id="director-shared" value="Director&#xa;(same actor)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=180;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="910" y="170" width="60" height="95" as="geometry" />
         </mxCell>
-        <mxCell id="caseworker-shared" value="Approved Caseworker&#10;(same actor)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=220;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
+        <mxCell id="caseworker-shared" value="Approved Caseworker&#xa;(same actor)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;labelWidth=220;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="1150" y="170" width="60" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary-title" value="RLCP Beneficiary&#xa;Management System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;strokeColor=none;fillColor=none;fontStyle=1;fontSize=26;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="boundary">
+          <mxGeometry x="1120" y="20" width="480" height="90" as="geometry" />
         </mxCell>
         <mxCell id="shared-0-0" value="" source="director-shared" target="shared0" parent="1" edge="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=none;edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;endArrow=open;labelBackgroundColor=#FFFFFF;fontSize=20;endArrow=none;exitX=0;exitY=0.3;entryX=0;entryY=0.5;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
           <mxGeometry relative="1" as="geometry">
@@ -277,7 +279,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="permissions" value="Director may also update beneficiaries, manage NFC cards, record attendance and assistance across the organization.&#10;Caseworker beneficiary operations and reports are restricted to current assignments; attendance and assistance require active records.&#10;Shared actor symbols denote the same roles, not additional accounts. Source: User, BeneficiaryPolicy, ProgramActivityPolicy and inventory.md." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="permissions" value="Director may also update beneficiaries, manage NFC cards, record attendance and assistance across the organization.&#xa;Caseworker beneficiary operations and reports are restricted to current assignments; attendance and assistance require active records.&#xa;Shared actor symbols denote the same roles, not additional accounts. Source: User, BeneficiaryPolicy, ProgramActivityPolicy and inventory.md." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40" y="1590" width="2200" height="100" as="geometry" />
         </mxCell>
         <mxCell id="header-rule" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" vertex="1" parent="1">
@@ -303,67 +305,67 @@
         <mxCell id="user" value="User" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="880" y="650" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="user-attrs" value="+ id: int; name: string&#10;+ email: string {unique}&#10;+ role: string; approval_status: enum&#10;+ email_verified_at: datetime [0..1]&#10;+ approval_reviewed_by: int [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="user">
+        <mxCell id="user-attrs" value="+ id: int; name: string&#xa;+ email: string {unique}&#xa;+ role: string; approval_status: enum&#xa;+ email_verified_at: datetime [0..1]&#xa;+ approval_reviewed_by: int [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="user">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="user-methods" value="+ assignedBeneficiaries(): HasMany&#10;+ isEligibleCaseworker(): bool&#10;+ canAccessStaff(): bool" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="user">
+        <mxCell id="user-methods" value="+ assignedBeneficiaries(): HasMany&#xa;+ isEligibleCaseworker(): bool&#xa;+ canAccessStaff(): bool" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="user">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="ben" value="Beneficiary" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="80" y="650" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="ben-attrs" value="+ id: int; beneficiary_id: string {unique}&#10;+ full_name: string; status: string&#10;+ caseworker_id: int [0..1]&#10;+ nfc_uid: string [0..1] {unique}&#10;+ registered_at: date; deleted_at: datetime [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="ben">
+        <mxCell id="ben-attrs" value="+ id: int; beneficiary_id: string {unique}&#xa;+ full_name: string; status: string&#xa;+ caseworker_id: int [0..1]&#xa;+ nfc_uid: string [0..1] {unique}&#xa;+ registered_at: date; deleted_at: datetime [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="ben">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="ben-methods" value="+ caseworker(): BelongsTo&#10;+ scopeVisibleTo(query, user): Builder" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="ben">
+        <mxCell id="ben-methods" value="+ caseworker(): BelongsTo&#xa;+ scopeVisibleTo(query, user): Builder" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="ben">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="attendance" value="ActivityAttendance" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="80" y="200" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="attendance-attrs" value="+ id: int; beneficiary_id: int&#10;+ program_activity_id: int&#10;+ recorded_by: int [0..1]&#10;+ checked_in_at: datetime; source: string&#10;{unique activity + beneficiary}" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="attendance">
+        <mxCell id="attendance-attrs" value="+ id: int; beneficiary_id: int&#xa;+ program_activity_id: int&#xa;+ recorded_by: int [0..1]&#xa;+ checked_in_at: datetime; source: string&#xa;{unique activity + beneficiary}" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="attendance">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="attendance-methods" value="+ activity(): BelongsTo&#10;+ beneficiary(): BelongsTo [withTrashed]&#10;+ recorder(): BelongsTo" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="attendance">
+        <mxCell id="attendance-methods" value="+ activity(): BelongsTo&#xa;+ beneficiary(): BelongsTo [withTrashed]&#xa;+ recorder(): BelongsTo" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="attendance">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="activity" value="ProgramActivity" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="880" y="200" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="activity-attrs" value="+ id: int; title: string&#10;+ activity_date: date; start_time: time [0..1]&#10;+ development_area: string&#10;+ created_by: int [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="activity">
+        <mxCell id="activity-attrs" value="+ id: int; title: string&#xa;+ activity_date: date; start_time: time [0..1]&#xa;+ development_area: string&#xa;+ created_by: int [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="activity">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="activity-methods" value="+ attendances(): HasMany&#10;+ creator(): BelongsTo" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="activity">
+        <mxCell id="activity-methods" value="+ attendances(): HasMany&#xa;+ creator(): BelongsTo" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="activity">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="assist" value="AssistanceTransaction" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="80" y="1120" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="assist-attrs" value="+ id: int; beneficiary_id: int&#10;+ recorded_by: int [0..1]&#10;+ submission_token: UUID [0..1] {unique}&#10;+ category, item_name: string; quantity: int&#10;+ released_at: datetime" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="assist">
+        <mxCell id="assist-attrs" value="+ id: int; beneficiary_id: int&#xa;+ recorded_by: int [0..1]&#xa;+ submission_token: UUID [0..1] {unique}&#xa;+ category, item_name: string; quantity: int&#xa;+ released_at: datetime" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="assist">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="assist-methods" value="+ beneficiary(): BelongsTo [withTrashed]&#10;+ recorder(): BelongsTo&#10;+ scopeVisibleTo(query, user): Builder" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="assist">
+        <mxCell id="assist-methods" value="+ beneficiary(): BelongsTo [withTrashed]&#xa;+ recorder(): BelongsTo&#xa;+ scopeVisibleTo(query, user): Builder" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="assist">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="notice" value="AccountNotification" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="1660" y="650" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="notice-attrs" value="+ id: UUID; recipient_id, account_id: int&#10;+ kind, event_key: string&#10;+ added_count, removed_count: int&#10;+ read_at: datetime [0..1]&#10;{unique recipient_id + event_key}" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="notice">
+        <mxCell id="notice-attrs" value="+ id: UUID; recipient_id, account_id: int&#xa;+ kind, event_key: string&#xa;+ added_count, removed_count: int&#xa;+ read_at: datetime [0..1]&#xa;{unique recipient_id + event_key}" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="notice">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="notice-methods" value="+ scopeForRecipient(query, user): Builder&#10;No Eloquent relationship methods" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="notice">
+        <mxCell id="notice-methods" value="+ scopeForRecipient(query, user): Builder&#xa;No Eloquent relationship methods" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="notice">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
         <mxCell id="request" value="RegistrationRequest" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;startSize=45;fontStyle=1;fontSize=24;container=1;collapsible=0;fillColor=#FFF5DE;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="1660" y="1120" width="440" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="request-attrs" value="+ id: int; email: string {unique}&#10;+ expires_at: datetime&#10;+ verified_at: datetime [0..1]&#10;+ session_expires_at: datetime [0..1]&#10;+ completed_at: datetime [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="request">
+        <mxCell id="request-attrs" value="+ id: int; email: string {unique}&#xa;+ expires_at: datetime&#xa;+ verified_at: datetime [0..1]&#xa;+ session_expires_at: datetime [0..1]&#xa;+ completed_at: datetime [0..1]" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=none;fontSize=19;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="request">
           <mxGeometry x="0" y="45" width="440" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="request-methods" value="No Eloquent relationship methods&#10;Email matched by registration service;&#10;no User foreign key or association" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="request">
+        <mxCell id="request-methods" value="No Eloquent relationship methods&#xa;Email matched by registration service;&#xa;no User foreign key or association" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;align=left;spacingLeft=12;fillColor=#FFFDF8;fontSize=18;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="request">
           <mxGeometry x="0" y="190" width="440" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="assignment" value="current assignment&#10;caseworker_id" source="ben" target="user" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
+        <mxCell id="assignment" value="current assignment&#xa;caseworker_id" source="ben" target="user" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="assignment-s" value="0..*" style="edgeLabel;html=1;fontSize=20;fontColor=#A50021;labelBackgroundColor=#FFFFFF;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" connectable="0" parent="assignment">
@@ -508,7 +510,7 @@
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="classnote" value="+ denotes public Eloquent attributes / operations; [0..1] denotes an optional value. Only relevant attributes and methods are shown.&#10;Association labels name implemented methods or schema foreign keys. Assignment controls access; recorder / creator links preserve historical authorship.&#10;RegistrationRequest is matched by email in application logic; no User association exists. Source: app/Models and migration declarations." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="classnote" value="+ denotes public Eloquent attributes / operations; [0..1] denotes an optional value. Only relevant attributes and methods are shown.&#xa;Association labels name implemented methods or schema foreign keys. Assignment controls access; recorder / creator links preserve historical authorship.&#xa;RegistrationRequest is matched by email in application logic; no User association exists. Source: app/Models and migration declarations." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40" y="1470" width="2100" height="80" as="geometry" />
         </mxCell>
         <mxCell id="header-rule" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" vertex="1" parent="1">
@@ -521,270 +523,270 @@
     </mxGraphModel>
   </diagram>
   <diagram id="rlcp-4" name="Sequence Diagram of the Proposed System">
-    <mxGraphModel page="1" pageScale="1" pageWidth="3900" pageHeight="2900" background="#FFFFFF">
+    <mxGraphModel dx="3079" dy="1955" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3900" pageHeight="2900" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="Sequence Diagram of the Proposed System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;strokeColor=none;fillColor=none;align=center;fontSize=32;fontStyle=1;fontColor=#A50021;" vertex="1" parent="1">
-          <mxGeometry x="40" y="25" width="3820" height="60" as="geometry" />
+        <mxCell id="title" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;strokeColor=none;fillColor=none;align=center;fontSize=32;fontStyle=1;fontColor=#A50021;" value="Sequence Diagram of the Proposed System" vertex="1">
+          <mxGeometry height="60" width="3820" x="40" y="25" as="geometry" />
         </mxCell>
-        <mxCell id="description" value="Each interaction is independent. Time flows down; solid filled arrows are calls, solid open arrows are asynchronous messages, and dashed open arrows are replies." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="95" width="3820" height="65" as="geometry" />
+        <mxCell id="description" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=22;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Each interaction is independent. Time flows down; solid filled arrows are calls, solid open arrows are asynchronous messages, and dashed open arrows are replies." vertex="1">
+          <mxGeometry height="65" width="3820" x="40" y="95" as="geometry" />
         </mxCell>
-        <mxCell id="panel0" value="sd" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry x="50" y="190" width="1840" height="1190" as="geometry" />
+        <mxCell id="panel0" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="sd" vertex="1">
+          <mxGeometry height="1190" width="1840" x="50" y="190" as="geometry" />
         </mxCell>
-        <mxCell id="paneltitle0" value="A. Staff registration and account decision" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel0">
-          <mxGeometry x="100" y="0" width="1700" height="35" as="geometry" />
+        <mxCell id="paneltitle0" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="A. Staff registration and account decision" vertex="1">
+          <mxGeometry height="35" width="1700" x="100" as="geometry" />
         </mxCell>
-        <mxCell id="frag0-0" value="alt" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="20" y="580" width="1795" height="350" as="geometry" />
+        <mxCell id="frag0-0" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="alt" vertex="1">
+          <mxGeometry height="350" width="1795" x="20" y="580" as="geometry" />
         </mxCell>
-        <mxCell id="sep0-9" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="20" y="700" width="1795" height="1" as="geometry" />
+        <mxCell id="sep0-9" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="700" as="geometry" />
         </mxCell>
-        <mxCell id="sep0-11" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="20" y="820" width="1795" height="1" as="geometry" />
+        <mxCell id="sep0-11" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="820" as="geometry" />
         </mxCell>
-        <mxCell id="frag0-1" value="opt" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="20" y="940" width="1795" height="110" as="geometry" />
+        <mxCell id="frag0-1" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="opt" vertex="1">
+          <mxGeometry height="110" width="1795" x="20" y="940" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-a" value="Applicant" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="40" y="40" width="240" height="1095" as="geometry" />
+        <mxCell id="seq0-a" parent="panel0" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Applicant" vertex="1">
+          <mxGeometry height="1095" width="240" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-b" value="Registration / Review" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="380" y="40" width="240" height="1095" as="geometry" />
+        <mxCell id="seq0-b" parent="panel0" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Registration / Review" vertex="1">
+          <mxGeometry height="1095" width="240" x="380" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-c" value="Models / database" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="720" y="40" width="240" height="1095" as="geometry" />
+        <mxCell id="seq0-c" parent="panel0" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Models / database" vertex="1">
+          <mxGeometry height="1095" width="240" x="720" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-d" value="Queue / mail" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="1060" y="40" width="240" height="1095" as="geometry" />
+        <mxCell id="seq0-d" parent="panel0" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Queue / mail" vertex="1">
+          <mxGeometry height="1095" width="240" x="1060" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-e" value="Director" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel0">
-          <mxGeometry x="1400" y="40" width="240" height="1095" as="geometry" />
+        <mxCell id="seq0-e" parent="panel0" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Director" vertex="1">
+          <mxGeometry height="1095" width="240" x="1400" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m0" value="1: request registration link" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1096;entryX=0.5;entryY=0.1096;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-a" target="seq0-b">
+        <mxCell id="seq0-m0" edge="1" parent="panel0" source="seq0-a" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1096;entryX=0.5;entryY=0.1096;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-b" value="1: request registration link">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m1" value="2: save hashed link + expiry" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1689;entryX=0.5;entryY=0.1689;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-c">
+        <mxCell id="seq0-m1" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1689;entryX=0.5;entryY=0.1689;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-c" value="2: save hashed link + expiry">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m2" value="3: dispatch after commit" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.2283;entryX=0.5;entryY=0.2283;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-d">
+        <mxCell id="seq0-m2" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.2283;entryX=0.5;entryY=0.2283;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-d" value="3: dispatch after commit">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m3" value="4: deliver verification email" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.2877;entryX=0.5;entryY=0.2877;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-d" target="seq0-a">
+        <mxCell id="seq0-m3" edge="1" parent="panel0" source="seq0-d" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.2877;entryX=0.5;entryY=0.2877;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-a" value="4: deliver verification email">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m4" value="5: verify link; complete registration" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.347;entryX=0.5;entryY=0.347;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-a" target="seq0-b">
+        <mxCell id="seq0-m4" edge="1" parent="panel0" source="seq0-a" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.347;entryX=0.5;entryY=0.347;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-b" value="5: verify link; complete registration">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m5" value="6: consume session; create pending User" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.4064;entryX=0.5;entryY=0.4064;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-c">
+        <mxCell id="seq0-m5" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.4064;entryX=0.5;entryY=0.4064;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-c" value="6: consume session; create pending User">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m6" value="7: submit confirmed review" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.4658;entryX=0.5;entryY=0.4658;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-e" target="seq0-b">
+        <mxCell id="seq0-m6" edge="1" parent="panel0" source="seq0-e" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.4658;entryX=0.5;entryY=0.4658;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-b" value="7: submit confirmed review">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-note7" value="[pending account; decision = approve]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel0">
-          <mxGeometry x="100" y="595" width="1680" height="35" as="geometry" />
+        <mxCell id="seq0-note7" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[pending account; decision = approve]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="595" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m8" value="8a: save approval + notification" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5753;entryX=0.5;entryY=0.5753;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-c">
+        <mxCell id="seq0-m8" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5753;entryX=0.5;entryY=0.5753;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-c" value="8a: save approval + notification">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-note9" value="[pending account; decision = reject]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel0">
-          <mxGeometry x="100" y="715" width="1680" height="35" as="geometry" />
+        <mxCell id="seq0-note9" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[pending account; decision = reject]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="715" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m10" value="8b: save rejection, reason + notification" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.6849;entryX=0.5;entryY=0.6849;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-c">
+        <mxCell id="seq0-m10" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.6849;entryX=0.5;entryY=0.6849;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-c" value="8b: save rejection, reason + notification">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-note11" value="[account already reviewed]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel0">
-          <mxGeometry x="100" y="835" width="1680" height="35" as="geometry" />
+        <mxCell id="seq0-note11" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[account already reviewed]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="835" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m12" value="8c: conflict; decision unchanged" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.7945;entryX=0.5;entryY=0.7945;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-e">
+        <mxCell id="seq0-m12" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.7945;entryX=0.5;entryY=0.7945;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-e" value="8c: conflict; decision unchanged">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-note13" value="[decision committed]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel0">
-          <mxGeometry x="100" y="955" width="1680" height="35" as="geometry" />
+        <mxCell id="seq0-note13" parent="panel0" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[decision committed]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="955" as="geometry" />
         </mxCell>
-        <mxCell id="seq0-m14" value="9: queue decision email after commit" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.9041;entryX=0.5;entryY=0.9041;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel0" source="seq0-b" target="seq0-d">
+        <mxCell id="seq0-m14" edge="1" parent="panel0" source="seq0-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=0;curved=0;rounded=0;exitX=0.5;exitY=0.9041;entryX=0.5;entryY=0.9041;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq0-d" value="9: queue decision email after commit">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seqnote0" value="Invalid / expired / used links or sessions fail. New users are email-verified but pending. Approval enables staff access; rejection retains restrictions." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="50" y="1390" width="1840" height="65" as="geometry" />
+        <mxCell id="seqnote0" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Invalid / expired / used links or sessions fail. New users are email-verified but pending. Approval enables staff access; rejection retains restrictions." vertex="1">
+          <mxGeometry height="65" width="1840" x="50" y="1390" as="geometry" />
         </mxCell>
-        <mxCell id="panel1" value="sd" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry x="1980" y="190" width="1840" height="1190" as="geometry" />
+        <mxCell id="panel1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="sd" vertex="1">
+          <mxGeometry height="1190" width="1840" x="1980" y="190" as="geometry" />
         </mxCell>
-        <mxCell id="paneltitle1" value="B. NFC attendance and duplicate tap" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel1">
-          <mxGeometry x="100" y="0" width="1700" height="35" as="geometry" />
+        <mxCell id="paneltitle1" parent="panel1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="B. NFC attendance and duplicate tap" vertex="1">
+          <mxGeometry height="35" width="1700" x="100" as="geometry" />
         </mxCell>
-        <mxCell id="frag1-0" value="alt" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="20" y="320" width="1795" height="360" as="geometry" />
+        <mxCell id="frag1-0" parent="panel1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="alt" vertex="1">
+          <mxGeometry height="360" width="1795" x="20" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="sep1-6" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="20" y="505" width="1795" height="1" as="geometry" />
+        <mxCell id="sep1-6" parent="panel1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="505" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-a" value="Staff browser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="40" y="40" width="240" height="725" as="geometry" />
+        <mxCell id="seq1-a" parent="panel1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Staff browser" vertex="1">
+          <mxGeometry height="725" width="240" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-b" value="NfcAttendanceController" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="380" y="40" width="240" height="725" as="geometry" />
+        <mxCell id="seq1-b" parent="panel1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="NfcAttendanceController" vertex="1">
+          <mxGeometry height="725" width="240" x="380" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-c" value="Beneficiary / policies" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="720" y="40" width="240" height="725" as="geometry" />
+        <mxCell id="seq1-c" parent="panel1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Beneficiary / policies" vertex="1">
+          <mxGeometry height="725" width="240" x="720" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-d" value="ActivityAttendance" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel1">
-          <mxGeometry x="1060" y="40" width="240" height="725" as="geometry" />
+        <mxCell id="seq1-d" parent="panel1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="ActivityAttendance" vertex="1">
+          <mxGeometry height="725" width="240" x="1060" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m0" value="1: submit UID and activity" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1655;entryX=0.5;entryY=0.1655;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-a" target="seq1-b">
+        <mxCell id="seq1-m0" edge="1" parent="panel1" source="seq1-a" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1655;entryX=0.5;entryY=0.1655;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-b" value="1: submit UID and activity">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m1" value="2: normalize; scope and authorize lookup" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2552;entryX=0.5;entryY=0.2552;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-b" target="seq1-c">
+        <mxCell id="seq1-m1" edge="1" parent="panel1" source="seq1-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2552;entryX=0.5;entryY=0.2552;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-c" value="2: normalize; scope and authorize lookup">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m2" value="3: active, nonarchived beneficiary" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.3448;entryX=0.5;entryY=0.3448;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-c" target="seq1-b">
+        <mxCell id="seq1-m2" edge="1" parent="panel1" source="seq1-c" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.3448;entryX=0.5;entryY=0.3448;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-b" value="3: active, nonarchived beneficiary">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-note3" value="[first check-in]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel1">
-          <mxGeometry x="100" y="335" width="1680" height="35" as="geometry" />
+        <mxCell id="seq1-note3" parent="panel1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[first check-in]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="335" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m4" value="4a: create activity-beneficiary attendance" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5103;entryX=0.5;entryY=0.5103;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-b" target="seq1-d">
+        <mxCell id="seq1-m4" edge="1" parent="panel1" source="seq1-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5103;entryX=0.5;entryY=0.5103;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-d" value="4a: create activity-beneficiary attendance">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m5" value="5a: 201 created" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.6;entryX=0.5;entryY=0.6;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-b" target="seq1-a">
+        <mxCell id="seq1-m5" edge="1" parent="panel1" source="seq1-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.6;entryX=0.5;entryY=0.6;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-a" value="5a: 201 created">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-note6" value="[duplicate tap]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel1">
-          <mxGeometry x="100" y="520" width="1680" height="35" as="geometry" />
+        <mxCell id="seq1-note6" parent="panel1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[duplicate tap]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="520" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m7" value="4b: return original attendance" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.7655;entryX=0.5;entryY=0.7655;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-d" target="seq1-b">
+        <mxCell id="seq1-m7" edge="1" parent="panel1" source="seq1-d" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.7655;entryX=0.5;entryY=0.7655;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-b" value="4b: return original attendance">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq1-m8" value="5b: 200 already recorded" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8552;entryX=0.5;entryY=0.8552;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel1" source="seq1-b" target="seq1-a">
+        <mxCell id="seq1-m8" edge="1" parent="panel1" source="seq1-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8552;entryX=0.5;entryY=0.8552;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq1-a" value="5b: 200 already recorded">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seqnote1" value="Invalid, inaccessible or inactive records fail before persistence. firstOrCreate and a composite unique key prevent duplicates. Endpoint source = nfc_test." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="1980" y="1390" width="1840" height="65" as="geometry" />
+        <mxCell id="seqnote1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Invalid, inaccessible or inactive records fail before persistence. firstOrCreate and a composite unique key prevent duplicates. Endpoint source = nfc_test." vertex="1">
+          <mxGeometry height="65" width="1840" x="1980" y="1390" as="geometry" />
         </mxCell>
-        <mxCell id="panel2" value="sd" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry x="50" y="1470" width="1840" height="1190" as="geometry" />
+        <mxCell id="panel2" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="sd" vertex="1">
+          <mxGeometry height="1190" width="1840" x="50" y="1470" as="geometry" />
         </mxCell>
-        <mxCell id="paneltitle2" value="C. Assistance release and repeated submission" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel2">
-          <mxGeometry x="100" y="0" width="1700" height="35" as="geometry" />
+        <mxCell id="paneltitle2" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="C. Assistance release and repeated submission" vertex="1">
+          <mxGeometry height="35" width="1700" x="100" as="geometry" />
         </mxCell>
-        <mxCell id="frag2-0" value="alt" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="20" y="320" width="1795" height="350" as="geometry" />
+        <mxCell id="frag2-0" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="alt" vertex="1">
+          <mxGeometry height="350" width="1795" x="20" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="sep2-5" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="20" y="440" width="1795" height="1" as="geometry" />
+        <mxCell id="sep2-5" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="440" as="geometry" />
         </mxCell>
-        <mxCell id="sep2-7" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="20" y="560" width="1795" height="1" as="geometry" />
+        <mxCell id="sep2-7" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="560" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-a" value="Staff browser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="40" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq2-a" parent="panel2" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Staff browser" vertex="1">
+          <mxGeometry height="715" width="240" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-b" value="Assistance controller" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="380" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq2-b" parent="panel2" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Assistance controller" vertex="1">
+          <mxGeometry height="715" width="240" x="380" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-c" value="Policy / validation" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="720" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq2-c" parent="panel2" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Policy / validation" vertex="1">
+          <mxGeometry height="715" width="240" x="720" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-d" value="AssistanceTransaction" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel2">
-          <mxGeometry x="1060" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq2-d" parent="panel2" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="AssistanceTransaction" vertex="1">
+          <mxGeometry height="715" width="240" x="1060" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m0" value="1: submit release + submission token" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1678;entryX=0.5;entryY=0.1678;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-a" target="seq2-b">
+        <mxCell id="seq2-m0" edge="1" parent="panel2" source="seq2-a" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1678;entryX=0.5;entryY=0.1678;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-b" value="1: submit release + submission token">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m1" value="2: authorize active beneficiary; validate" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2587;entryX=0.5;entryY=0.2587;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-b" target="seq2-c">
+        <mxCell id="seq2-m1" edge="1" parent="panel2" source="seq2-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2587;entryX=0.5;entryY=0.2587;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-c" value="2: authorize active beneficiary; validate">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m2" value="3: look up submission token" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.3497;entryX=0.5;entryY=0.3497;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-b" target="seq2-d">
+        <mxCell id="seq2-m2" edge="1" parent="panel2" source="seq2-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.3497;entryX=0.5;entryY=0.3497;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-d" value="3: look up submission token">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-note3" value="[token absent]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel2">
-          <mxGeometry x="100" y="335" width="1680" height="35" as="geometry" />
+        <mxCell id="seq2-note3" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[token absent]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="335" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m4" value="4a: persist release and original recorder" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5175;entryX=0.5;entryY=0.5175;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-b" target="seq2-d">
+        <mxCell id="seq2-m4" edge="1" parent="panel2" source="seq2-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5175;entryX=0.5;entryY=0.5175;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-d" value="4a: persist release and original recorder">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-note5" value="[token exists; all fields match]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel2">
-          <mxGeometry x="100" y="455" width="1680" height="35" as="geometry" />
+        <mxCell id="seq2-note5" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[token exists; all fields match]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="455" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m6" value="4b: already saved; no second insert" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.6853;entryX=0.5;entryY=0.6853;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-b" target="seq2-a">
+        <mxCell id="seq2-m6" edge="1" parent="panel2" source="seq2-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.6853;entryX=0.5;entryY=0.6853;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-a" value="4b: already saved; no second insert">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-note7" value="[token exists; payload differs]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel2">
-          <mxGeometry x="100" y="575" width="1680" height="35" as="geometry" />
+        <mxCell id="seq2-note7" parent="panel2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[token exists; payload differs]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="575" as="geometry" />
         </mxCell>
-        <mxCell id="seq2-m8" value="4c: validation error" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8531;entryX=0.5;entryY=0.8531;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel2" source="seq2-b" target="seq2-a">
+        <mxCell id="seq2-m8" edge="1" parent="panel2" source="seq2-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8531;entryX=0.5;entryY=0.8531;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq2-a" value="4c: validation error">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seqnote2" value="Replay comparison includes recorder and UTC release time. A token-uniqueness race rereads the original row. Attendance is not a prerequisite." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="50" y="2670" width="1840" height="65" as="geometry" />
+        <mxCell id="seqnote2" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Replay comparison includes recorder and UTC release time. A token-uniqueness race rereads the original row. Attendance is not a prerequisite." vertex="1">
+          <mxGeometry height="65" width="1840" x="50" y="2670" as="geometry" />
         </mxCell>
-        <mxCell id="panel3" value="sd" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
-          <mxGeometry x="1980" y="1470" width="1840" height="1190" as="geometry" />
+        <mxCell id="panel3" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="sd" vertex="1">
+          <mxGeometry height="1190" width="1840" x="1980" y="1470" as="geometry" />
         </mxCell>
-        <mxCell id="paneltitle3" value="D. CSV / PDF report export" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel3">
-          <mxGeometry x="100" y="0" width="1700" height="35" as="geometry" />
+        <mxCell id="paneltitle3" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontStyle=1;fontSize=25;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="D. CSV / PDF report export" vertex="1">
+          <mxGeometry height="35" width="1700" x="100" as="geometry" />
         </mxCell>
-        <mxCell id="frag3-0" value="alt" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="20" y="320" width="1795" height="350" as="geometry" />
+        <mxCell id="frag3-0" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;shape=umlFrame;container=1;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;fontSize=21;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="alt" vertex="1">
+          <mxGeometry height="350" width="1795" x="20" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="sep3-5" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="20" y="440" width="1795" height="1" as="geometry" />
+        <mxCell id="sep3-5" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="440" as="geometry" />
         </mxCell>
-        <mxCell id="sep3-7" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="20" y="560" width="1795" height="1" as="geometry" />
+        <mxCell id="sep3-7" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;line;dashed=1;fillColor=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="" vertex="1">
+          <mxGeometry height="1" width="1795" x="20" y="560" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-a" value="Staff browser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="40" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq3-a" parent="panel3" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Staff browser" vertex="1">
+          <mxGeometry height="715" width="240" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-b" value="Report controllers" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="380" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq3-b" parent="panel3" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Report controllers" vertex="1">
+          <mxGeometry height="715" width="240" x="380" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-c" value="Scoped history" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="720" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq3-c" parent="panel3" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="Scoped history" vertex="1">
+          <mxGeometry height="715" width="240" x="720" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-d" value="ExportRows / Dompdf" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="panel3">
-          <mxGeometry x="1060" y="40" width="240" height="715" as="geometry" />
+        <mxCell id="seq3-d" parent="panel3" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=70;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" value="ExportRows / Dompdf" vertex="1">
+          <mxGeometry height="715" width="240" x="1060" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m0" value="1: request report type, dates and format" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1678;entryX=0.5;entryY=0.1678;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-a" target="seq3-b">
+        <mxCell id="seq3-m0" edge="1" parent="panel3" source="seq3-a" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.1678;entryX=0.5;entryY=0.1678;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-b" value="1: request report type, dates and format">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m1" value="2: authorize; validate dates; scoped query" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2587;entryX=0.5;entryY=0.2587;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-b" target="seq3-c">
+        <mxCell id="seq3-m1" edge="1" parent="panel3" source="seq3-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.2587;entryX=0.5;entryY=0.2587;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-c" value="2: authorize; validate dates; scoped query">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m2" value="3: attendance / assistance rows" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.3497;entryX=0.5;entryY=0.3497;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-c" target="seq3-b">
+        <mxCell id="seq3-m2" edge="1" parent="panel3" source="seq3-c" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.3497;entryX=0.5;entryY=0.3497;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-b" value="3: attendance / assistance rows">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-note3" value="[format = CSV]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel3">
-          <mxGeometry x="100" y="335" width="1680" height="35" as="geometry" />
+        <mxCell id="seq3-note3" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[format = CSV]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="335" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m4" value="4a: stream formula-safe CSV" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5175;entryX=0.5;entryY=0.5175;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-b" target="seq3-d">
+        <mxCell id="seq3-m4" edge="1" parent="panel3" source="seq3-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.5175;entryX=0.5;entryY=0.5175;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-d" value="4a: stream formula-safe CSV">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-note5" value="[format = PDF; rows &lt;= 1,000]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel3">
-          <mxGeometry x="100" y="455" width="1680" height="35" as="geometry" />
+        <mxCell id="seq3-note5" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[format = PDF; rows &lt;= 1,000]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="455" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m6" value="4b: render PDF from reports.pdf" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.6853;entryX=0.5;entryY=0.6853;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-b" target="seq3-d">
+        <mxCell id="seq3-m6" edge="1" parent="panel3" source="seq3-b" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.6853;entryX=0.5;entryY=0.6853;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-d" value="4b: render PDF from reports.pdf">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-note7" value="[format = PDF; rows &gt; 1,000]" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="panel3">
-          <mxGeometry x="100" y="575" width="1680" height="35" as="geometry" />
+        <mxCell id="seq3-note7" parent="panel3" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="[format = PDF; rows &gt; 1,000]" vertex="1">
+          <mxGeometry height="35" width="1680" x="100" y="575" as="geometry" />
         </mxCell>
-        <mxCell id="seq3-m8" value="4c: reject; request narrower date range" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8531;entryX=0.5;entryY=0.8531;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="panel3" source="seq3-b" target="seq3-a">
+        <mxCell id="seq3-m8" edge="1" parent="panel3" source="seq3-b" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=0.8531;entryX=0.5;entryY=0.8531;fontFamily=Arial;fontSize=21;fontColor=#292929;strokeColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" target="seq3-a" value="4c: reject; request narrower date range">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="seqnote3" value="Successful exports download with private, no-store headers. Queries are read-only. Activity-specific CSV uses the selected activity and optional search." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="1980" y="2670" width="1840" height="65" as="geometry" />
+        <mxCell id="seqnote3" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" value="Successful exports download with private, no-store headers. Queries are read-only. Activity-specific CSV uses the selected activity and optional search." vertex="1">
+          <mxGeometry height="65" width="1840" x="1980" y="2670" as="geometry" />
         </mxCell>
-        <mxCell id="header-rule" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="3820.0" height="2" as="geometry" />
+        <mxCell id="header-rule" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" value="" vertex="1">
+          <mxGeometry height="2" width="3820" x="40" y="85" as="geometry" />
         </mxCell>
-        <mxCell id="figure-caption" value="Figure 4. Sequence Diagram of the Proposed System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=24;align=center;fontStyle=2;" vertex="1" parent="1">
-          <mxGeometry x="40" y="2820.0" width="3820.0" height="45" as="geometry" />
+        <mxCell id="figure-caption" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=24;align=center;fontStyle=2;" value="Figure 4. Sequence Diagram of the Proposed System" vertex="1">
+          <mxGeometry height="45" width="3820" x="40" y="2820" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -824,37 +826,37 @@
         <mxCell id="dep-usb-reader" value="«device» USB reader&lt;br&gt;Keyboard-style input&lt;br&gt;Hardware unverified" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF9EF;strokeColor=#D4A039;fontColor=#252525;fontSize=20;spacing=10;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="60.0" y="720.0" width="280" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="dep-lan" value="Local network&#10;(LAN)&#10;Browser connectivity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9EF;strokeColor=#D4A039;fontColor=#252525;fontSize=20;spacing=10;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
+        <mxCell id="dep-lan" value="Local network&#xa;(LAN)&#xa;Browser connectivity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9EF;strokeColor=#D4A039;fontColor=#252525;fontSize=20;spacing=10;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="420.0" y="285.0" width="180" height="230" as="geometry" />
         </mxCell>
         <mxCell id="dep-smtp-service" value="&lt;span style=&quot;font-size:16px&quot;&gt;«executionEnvironment»&lt;/span&gt;&lt;br&gt;SMTP transport&lt;br&gt;External mail service" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#252525;dashed=1;fontColor=#252525;fontSize=20;spacing=10;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="1">
           <mxGeometry x="1340.0" y="570.0" width="220" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="dep-phone-lan" value="Web requests&#10;/ responses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.25;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-phone-browser" target="dep-lan">
+        <mxCell id="dep-phone-lan" value="Web requests&#xa;/ responses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.25;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-phone-browser" target="dep-lan">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-desktop-lan" value="Web requests&#10;/ responses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.8;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-scanning-computer" target="dep-lan">
+        <mxCell id="dep-desktop-lan" value="Web requests&#xa;/ responses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.8;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-scanning-computer" target="dep-lan">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-lan-web" value="HTTP(S)&#10;web traffic" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.26;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-lan" target="dep-web-process">
+        <mxCell id="dep-lan-web" value="HTTP(S)&#xa;web traffic" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;startArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.26;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-lan" target="dep-web-process">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-reader-desktop" value="USB HID input&#10;UID keystrokes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0.43;exitY=0;entryX=0.5;entryY=1;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-usb-reader" target="dep-scanning-computer">
+        <mxCell id="dep-reader-desktop" value="USB HID input&#xa;UID keystrokes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0.43;exitY=0;entryX=0.5;entryY=1;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-usb-reader" target="dep-scanning-computer">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-web-files" value="Read/write&#10;files" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-web-process" target="dep-file-storage">
+        <mxCell id="dep-web-files" value="Read/write&#xa;files" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-web-process" target="dep-file-storage">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-web-database" value="Read/write records;&#10;enqueue verification job&#10;after transaction commit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-web-process" target="dep-sqlite">
+        <mxCell id="dep-web-database" value="Read/write records;&#xa;enqueue verification job&#xa;after transaction commit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-web-process" target="dep-sqlite">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-worker-database" value="Claim jobs;&#10;read/update&#10;mail state" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-mail-worker" target="dep-sqlite">
+        <mxCell id="dep-worker-database" value="Claim jobs;&#xa;read/update&#xa;mail state" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="dep-windows-host" source="dep-mail-worker" target="dep-sqlite">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dep-worker-smtp" value="SMTP&#10;send mail" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-mail-worker" target="dep-smtp-service">
+        <mxCell id="dep-worker-smtp" value="SMTP&#xa;send mail" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#252525;fontColor=#252525;fontSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=none;endArrow=none;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" edge="1" parent="1" source="dep-mail-worker" target="dep-smtp-service">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="deployment-evidence" value="Evidence: docs/local-lan-mail-queue.md, documented LAN setup and inventory.md. Separate web and queue PHP processes share local persistence.&#10;Database-queued verification and after-commit decision mail use SMTP. USB keyboard input is an assumption; hardware was not tested. No LAN addresses shown." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="deployment-evidence" value="Evidence: docs/local-lan-mail-queue.md, documented LAN setup and inventory.md. Separate web and queue PHP processes share local persistence.&#xa;Database-queued verification and after-commit decision mail use SMTP. USB keyboard input is an assumption; hardware was not tested. No LAN addresses shown." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40" y="890" width="1520" height="110" as="geometry" />
         </mxCell>
         <mxCell id="header-rule" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;fillColor=#D4A039;strokeColor=#D4A039;" vertex="1" parent="1">
@@ -889,28 +891,28 @@
         <mxCell id="directorA" value="Director" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;horizontal=0;startSize=190;container=1;collapsible=0;fillColor=#FFF5DE;fontStyle=1;fontSize=22;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="40" y="560" width="2520" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="request" value="Request registration&#10;email link" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="applicant">
+        <mxCell id="request" value="Request registration&#xa;email link" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="applicant">
           <mxGeometry x="300" y="35" width="240" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="verify" value="Follow email link;&#10;complete registration" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="applicant">
+        <mxCell id="verify" value="Follow email link;&#xa;complete registration" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="applicant">
           <mxGeometry x="720" y="35" width="310" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="queue" value="Save request; queue&#10;verification email" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
+        <mxCell id="queue" value="Save request; queue&#xa;verification email" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
           <mxGeometry x="230" y="45" width="310" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="pending" value="Consume link + session;&#10;create pending User; notify" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
+        <mxCell id="pending" value="Consume link + session;&#xa;create pending User; notify" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
           <mxGeometry x="720" y="45" width="310" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="review" value="Review pending account;&#10;confirm decision" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorA">
+        <mxCell id="review" value="Review pending account;&#xa;confirm decision" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorA">
           <mxGeometry x="1220" y="35" width="310" height="85" as="geometry" />
         </mxCell>
         <mxCell id="decision" value="Approve?" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rhombus;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorA">
           <mxGeometry x="1690" y="25" width="240" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="approve" value="Approved: enable&#10;verified staff access" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
+        <mxCell id="approve" value="Approved: enable&#xa;verified staff access" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
           <mxGeometry x="2130" y="20" width="320" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="reject" value="Rejected: retain&#10;restricted account" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
+        <mxCell id="reject" value="Rejected: retain&#xa;restricted account" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemA">
           <mxGeometry x="2130" y="105" width="320" height="65" as="geometry" />
         </mxCell>
         <mxCell id="a1" value="submit" source="request" target="queue" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
@@ -963,31 +965,31 @@
         <mxCell id="systemB" value="RLCP system" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;swimlane;horizontal=0;startSize=190;container=1;collapsible=0;fillColor=#FFF5DE;fontStyle=1;fontSize=22;strokeColor=#D4A039;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;fillColor=#FFFFFF;strokeColor=#777777;" vertex="1" parent="1">
           <mxGeometry x="40" y="1210" width="2520" height="230" as="geometry" />
         </mxCell>
-        <mxCell id="register" value="Register beneficiary&#10;record (not an account)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorB">
+        <mxCell id="register" value="Register beneficiary&#xa;record (not an account)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorB">
           <mxGeometry x="300" y="30" width="240" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="assign" value="Assign eligible Caseworker&#10;(or leave unassigned)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorB">
+        <mxCell id="assign" value="Assign eligible Caseworker&#xa;(or leave unassigned)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="directorB">
           <mxGeometry x="720" y="30" width="310" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="access" value="Access beneficiary&#10;Director: organization&#10;Caseworker: assigned only" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
+        <mxCell id="access" value="Access beneficiary&#xa;Director: organization&#xa;Caseworker: assigned only" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
           <mxGeometry x="720" y="40" width="340" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="attendance-op" value="Attendance&#10;Select activity; tap card&#10;or use manual check-in" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
+        <mxCell id="attendance-op" value="Attendance&#xa;Select activity; tap card&#xa;or use manual check-in" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
           <mxGeometry x="1250" y="30" width="340" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="assistance-op" value="Assistance&#10;Enter release details&#10;and submission token" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
+        <mxCell id="assistance-op" value="Assistance&#xa;Enter release details&#xa;and submission token" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
           <mxGeometry x="1660" y="30" width="340" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="report-op" value="Reporting&#10;Choose type / dates;&#10;view or export CSV/PDF" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
+        <mxCell id="report-op" value="Reporting&#xa;Choose type / dates;&#xa;view or export CSV/PDF" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="staff">
           <mxGeometry x="2070" y="30" width="340" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="attendance-save" value="Require active record;&#10;save once per activity;&#10;duplicate returns existing" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
+        <mxCell id="attendance-save" value="Require active record;&#xa;save once per activity;&#xa;duplicate returns existing" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
           <mxGeometry x="1250" y="55" width="340" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="assistance-save" value="Require active record;&#10;save once per token;&#10;changed replay is rejected" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
+        <mxCell id="assistance-save" value="Require active record;&#xa;save once per token;&#xa;changed replay is rejected" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
           <mxGeometry x="1660" y="55" width="340" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="report-save" value="Read scoped history;&#10;CSV or bounded PDF;&#10;no business records changed" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
+        <mxCell id="report-save" value="Read scoped history;&#xa;CSV or bounded PDF;&#xa;no business records changed" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;rounded=1;fillColor=#FFFFFF;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="systemB">
           <mxGeometry x="2070" y="55" width="340" height="125" as="geometry" />
         </mxCell>
         <mxCell id="b1" value="set assignment" source="register" target="assign" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
@@ -1005,7 +1007,7 @@
         <mxCell id="boperation2" value="query / export" source="report-op" target="report-save" parent="1" edge="1" style="html=1;fontFamily=Arial;fontSize=18;fontColor=#292929;strokeColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="process-note" value="Choose one operation per interaction; the user can return later for any other operation. No attendance-before-assistance requirement exists.&#10;Activity definitions are organization-wide; beneficiary records follow role / assignment scope. Director alone registers, assigns, archives and restores.&#10;Black circles denote starts; bullseyes denote completed interactions; bracketed labels are decision guards. Source: inventory.md and current controllers." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="process-note" value="Choose one operation per interaction; the user can return later for any other operation. No attendance-before-assistance requirement exists.&#xa;Activity definitions are organization-wide; beneficiary records follow role / assignment scope. Director alone registers, assigns, archives and restores.&#xa;Black circles denote starts; bullseyes denote completed interactions; bracketed labels are decision guards. Source: inventory.md and current controllers." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#292929;strokeColor=#A50021;fillColor=#FFFDF8;text;strokeColor=none;fillColor=none;align=left;fontSize=20;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40" y="1480" width="2500" height="80" as="geometry" />
         </mxCell>
         <mxCell id="startA" value="" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;ellipse;fillColor=#292929;fontFamily=Arial;fontColor=#292929;strokeColor=#444444;" vertex="1" parent="applicant">
@@ -1085,6 +1087,17 @@
         </mxCell>
         <mxCell id="figure-caption" value="Figure 6. Process Flow of the Proposed System" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#292929;strokeColor=#292929;strokeWidth=1.5;fillColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=24;align=center;fontStyle=2;" vertex="1" parent="1">
           <mxGeometry x="40" y="1620.0" width="2520.0" height="45" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="MCH2ikkYZWhoCwpje1mm" name="Page-7">
+    <mxGraphModel dx="847" dy="538" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="4A-Bx8OFbpiZ7ar0w1N5-1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="" vertex="1">
+          <mxGeometry height="56" width="120" x="32" y="5" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

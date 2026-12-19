@@ -4,8 +4,10 @@ import {
     RegistryLiveSearch,
     registrySearchUrl,
     registryRestoreFilters,
-} from "../../resources/js/beneficiary-registry.js";
+    watchBeneficiaryForm,
+} from "../../Frontend/js/beneficiary-registry.js";
 
+// Kinokontrol ang response timing para ma-check kung alin ang puwedeng mag-update ng visible registry rows.
 const deferred = () => {
     let resolve, reject;
     const promise = new Promise((yes, no) => {
@@ -129,6 +131,7 @@ test("URL building preserves leading zeros and caseworker/status, and resets pag
         search: { value: " 000007 " },
         caseworker: { value: "9" },
         status: { value: "inactive" },
+        view: { value: "grid" },
     };
     const form = {
         action: "https://rlc.test/beneficiaries?page=3",
@@ -138,35 +141,39 @@ test("URL building preserves leading zeros and caseworker/status, and resets pag
         search: "000007",
         caseworker: "9",
         status: "inactive",
+        view: "grid",
     });
     values.search.value = "";
     values.caseworker.value = "unassigned";
     values.status.value = "";
     assert.deepEqual(Object.fromEntries(new URL(registrySearchUrl(form)).searchParams), {
         caseworker: "unassigned",
+        view: "grid",
     });
 });
 
-test("My Caseload uses its own route and preserves zero-prefixed search/status with no caseworker selector", () => {
-    const values = { search: { value: "" }, status: { value: "" } };
+test("My Caseload keeps its folder origin and personal search filters", () => {
+    const values = { search: { value: "" }, status: { value: "" }, from: { value: "" } };
     const form = {
         action: "https://rlc.test/my-caseload",
         elements: { namedItem: (name) => values[name] },
     };
     registryRestoreFilters(
         form,
-        new URL("https://rlc.test/my-caseload?search=000007&status=inactive&page=2&caseworker=9"),
+        new URL("https://rlc.test/my-caseload?search=000007&status=inactive&page=2&caseworker=9&from=registry"),
     );
-    assert.deepEqual(values, { search: { value: "000007" }, status: { value: "inactive" } });
+    assert.deepEqual(values, { search: { value: "000007" }, status: { value: "inactive" }, from: { value: "registry" } });
     const url = new URL(registrySearchUrl(form));
     assert.equal(url.pathname, "/my-caseload");
     assert.deepEqual(Object.fromEntries(url.searchParams), {
         search: "000007",
         status: "inactive",
+        from: "registry",
     });
     registryRestoreFilters(form, new URL("https://rlc.test/my-caseload"));
     assert.equal(values.search.value, "");
     assert.equal(values.status.value, "");
+    assert.equal(values.from.value, "");
 });
 
 test("a new edit cancels a request before its replacement debounce and rejects late HTML", async () => {
@@ -276,4 +283,39 @@ test("destroy aborts requests and prevents queued or late updates after navigati
     queued.model.destroy();
     queued.tick(250);
     assert.equal(queued.calls.length, 0);
+});
+
+test("beneficiary navigation ignores empty file timestamps and warns for real changes", (t) => {
+    const form = new EventTarget();
+    const browserWindow = new EventTarget();
+    const browserDocument = new EventTarget();
+    let timestamp = 0;
+    let name = "Original";
+    let photo = null;
+    t.mock.method(globalThis, "FormData", () => {});
+    globalThis.FormData = class {
+        *[Symbol.iterator]() {
+            yield ["name", name];
+            yield ["photo", photo ?? { name: "", size: 0, lastModified: ++timestamp }];
+        }
+    };
+    Object.defineProperty(globalThis, "window", { value: browserWindow, configurable: true });
+    Object.defineProperty(globalThis, "document", { value: browserDocument, configurable: true });
+    window.confirm = () => false;
+    const stop = watchBeneficiaryForm(form);
+    t.after(() => {
+        stop();
+        delete globalThis.window;
+        delete globalThis.document;
+    });
+    const navigation = () => browserDocument.dispatchEvent(new Event("livewire:navigate", { cancelable: true }));
+    assert.equal(navigation(), true);
+    name = "Edited";
+    assert.equal(navigation(), false);
+    name = "Original";
+    assert.equal(navigation(), true);
+    photo = { name: "photo.jpg", size: 20, lastModified: 10 };
+    assert.equal(navigation(), false);
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    assert.equal(navigation(), true);
 });

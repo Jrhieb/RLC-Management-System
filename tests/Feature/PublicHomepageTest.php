@@ -16,6 +16,19 @@ use Tests\TestCase;
 
 class PublicHomepageTest extends TestCase
 {
+    // May query checks sa public pages dahil expected na public content lang ang ma-render kahit may operational records.
+
+    public function test_frontend_directory_resolves_resources_and_public_views(): void
+    {
+        $this->assertSame(base_path('Backend'), app_path());
+        $this->assertSame(base_path('Frontend'), resource_path());
+        $this->assertSame(
+            realpath(resource_path('views/welcome.blade.php')),
+            realpath(view('welcome')->getPath()),
+        );
+        $this->assertDirectoryExists(resource_path('views/flux'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,13 +40,43 @@ class PublicHomepageTest extends TestCase
         });
         Vite::useHotFile($this->app->storagePath('framework/testing/unused-homepage.hot'));
         URL::forceRootUrl('http://rlcp-homepage.test');
+        config(['public-activity' => [
+            'title' => null,
+            'description' => null,
+            'poster_url' => null,
+            'join_url' => null,
+            'post_url' => null,
+        ]]);
+    }
+
+    public function test_home_displays_the_public_landing_page_and_curated_stories(): void
+    {
+        $response = $this->get(route('home'))->assertOk()->assertViewIs('public.home')
+            ->assertSeeTextInOrder([
+                'Risen Lord Church Management System',
+                'DRIVEN BY FAITH. POWERED BY INNOVATION.',
+                'A centralized digital platform that simplifies beneficiary management, streamlines program monitoring, and supports efficient assistance tracking and reporting.',
+                'How We Help',
+                '32 Years of Faithfulness',
+                'Momentum Youth Fellowship',
+                'Liwayway Camp 2026',
+                'Application Help',
+            ])
+            ->assertSee('management-system-devices.png')
+            ->assertSee('id="staff-login-dialog"', false);
+
+        $directory = getenv('HOMEPAGE_UI_FIXTURES');
+        if (is_string($directory) && $directory !== '') {
+            TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
+            file_put_contents($directory.'/landing.html', $response->getContent());
+        }
     }
 
     public function test_homepage_renders_public_content_without_querying_operational_records(): void
     {
-        $response = $this->get(route('home'));
+        $response = $this->get(route('about'));
 
-        $response->assertOk()->assertViewIs('welcome')->assertSeeInOrder([
+        $response->assertOk()->assertViewIs('public.about')->assertSeeInOrder([
             'Start an Application',
             'Growing in Faith.', 'Building Brighter Futures.',
             'A Community That Cares,', 'A Future Filled With Hope',
@@ -55,9 +98,132 @@ class PublicHomepageTest extends TestCase
         }
     }
 
+    public function test_public_footer_links_to_the_visitor_sitemap(): void
+    {
+        $this->get(route('about'))->assertOk()->assertSee('href="'.route('sitemap').'"', false);
+
+        $page = $this->get(route('sitemap'))->assertOk()->assertViewIs('public.sitemap')
+            ->assertSeeInOrder(['Site Map', 'About RLCP', 'Programs', 'Community Activities', 'Start an Application', 'Contact']);
+        $document = new DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new DOMXPath($document);
+        $links = array_map(
+            fn ($link) => $link->getAttribute('href'),
+            iterator_to_array($xpath->query('//main//nav//a')),
+        );
+
+        $this->assertSame([
+            route('home'),
+            route('about'),
+            route('programs'),
+            route('public.activities.index'),
+            route('program-application'),
+            route('public.contact'),
+        ], $links);
+    }
+
+    public function test_homepage_exposes_responsive_images_and_a_social_preview(): void
+    {
+        $this->get(route('about'))->assertOk()
+            ->assertSee('property="og:image"', false)
+            ->assertSee('rlcp-social-preview.jpg')
+            ->assertSee('hero-768.webp')
+            ->assertSee('hero-1920.webp')
+            ->assertSee('learning-480.webp')
+            ->assertDontSee('Herobanner.png')
+            ->assertDontSee(route('launch-review.privacy'))
+            ->assertDontSee(route('launch-review.terms'));
+    }
+
+    public function test_unknown_route_has_the_branded_404_and_a_home_link(): void
+    {
+        $this->get('/missing-launch-review-example')->assertNotFound()
+            ->assertSee('Page not found')
+            ->assertSee('Back to homepage');
+    }
+
+    public function test_crawler_files_list_only_indexable_public_pages(): void
+    {
+        $robots = $this->get('/robots.txt')->assertOk()
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSee('Disallow: /dashboard')
+            ->assertSee('Sitemap: '.route('sitemap.xml'));
+
+        $this->assertStringNotContainsString('Disallow: /community/activities', $robots->getContent());
+
+        $response = $this->get('/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $xml = simplexml_load_string($response->getContent());
+
+        $this->assertNotFalse($xml);
+        $this->assertSame(['' => 'http://www.sitemaps.org/schemas/sitemap/0.9'], $xml->getDocNamespaces());
+        $this->assertSame([route('home'), route('about'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
+    }
+
+    public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void
+    {
+        config([
+            'public-activity.title' => 'Community Prayer Night',
+            'public-activity.description' => 'Join us for an evening of prayer.',
+            'public-activity.poster_url' => 'https://example.org/prayer-night.jpg',
+            'public-activity.join_url' => 'https://example.org/prayer-night/signup',
+        ]);
+
+        $this->get(route('about'))->assertOk()
+            ->assertSee('data-public-activity-popup', false)
+            ->assertSee('Community Prayer Night')
+            ->assertSee('Join us for an evening of prayer.')
+            ->assertSee('src="https://example.org/prayer-night.jpg"', false)
+            ->assertSee('href="https://example.org/prayer-night/signup"', false)
+            ->assertDontSee('More details on social media');
+
+        config(['public-activity.post_url' => 'https://example.org/posts/prayer-night']);
+
+        $this->get(route('about'))->assertOk()
+            ->assertSee('href="https://example.org/posts/prayer-night"', false)
+            ->assertSee('More details on social media');
+    }
+
+    public function test_activity_popup_embeds_the_featured_post_with_two_new_tab_links(): void
+    {
+        $announcement = require config_path('public-activity.php');
+        $postUrl = $announcement['featured_post_url'];
+        config([
+            'public-activity.featured_post_url' => $postUrl,
+            'public-activity.join_url' => 'https://example.org/signup',
+        ]);
+
+        $response = $this->get(route('about'))->assertOk()
+            ->assertSee('data-public-activity-popup', false)
+            ->assertSeeInOrder(['Upcoming Church Event', 'See the latest announcement from Risen Lord Church.', '<iframe', 'View Facebook Post'], false)
+            ->assertDontSee('Show embedded post')
+            ->assertDontSee('https://example.org/signup', false)
+            ->assertDontSee('public-activity-popup__poster', false)
+            ->assertSee('src="https://www.facebook.com/plugins/post.php?href='.rawurlencode($postUrl).'&amp;show_text=true&amp;width=500"', false)
+            ->assertSee('class="public-activity-popup__preview-link" href="'.$postUrl.'" target="_blank"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/class="public-activity-popup__cta" href="'.preg_quote($postUrl, '/').'"\s+target="_blank" rel="noopener noreferrer"/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_activity_popup_is_hidden_without_a_valid_join_url(): void
+    {
+        config([
+            'public-activity.title' => 'Community Prayer Night',
+            'public-activity.description' => 'Join us for an evening of prayer.',
+            'public-activity.poster_url' => 'https://example.org/prayer-night.jpg',
+            'public-activity.join_url' => 'javascript:alert(1)',
+        ]);
+
+        $this->get(route('about'))->assertOk()
+            ->assertDontSee('data-public-activity-popup', false);
+    }
+
     public function test_every_link_and_image_has_a_real_public_destination(): void
     {
-        $html = $this->get(route('home'))->assertOk()->getContent();
+        $html = $this->get(route('about'))->assertOk()->getContent();
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
@@ -77,19 +243,20 @@ class PublicHomepageTest extends TestCase
             if (str_starts_with($href, '#')) {
                 $this->assertNotSame('#', $href);
                 $this->assertContains(substr($href, 1), $ids, 'An anchor must target a real homepage section.');
-            } elseif ($href === route('home').'#staff-login') {
+            } elseif ($href === route('about').'#staff-login') {
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index')]);
+                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms'])]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
             $path = parse_url($image->getAttribute('src'), PHP_URL_PATH);
-            $this->assertTrue(str_starts_with($path, '/images/homepage/') || $path === '/images/branding/rlc-logo.png');
+            $path = rawurldecode($path);
+            $this->assertTrue(str_starts_with($path, '/images/Image assets/') || str_starts_with($path, '/images/homepage/') || $path === '/images/branding/rlc-logo.png');
             $this->assertFileExists(public_path($path));
             $this->assertTrue($image->hasAttribute('alt'));
-            if (! $image->hasAttribute('class') || $image->getAttribute('class') !== 'staff-login-logo') {
+            if (! str_starts_with($path, '/images/Image assets/') && $image->getAttribute('class') !== 'staff-login-logo') {
                 $this->assertGreaterThan(0, (int) $image->getAttribute('width'));
                 $this->assertGreaterThan(0, (int) $image->getAttribute('height'));
             }
@@ -97,19 +264,19 @@ class PublicHomepageTest extends TestCase
         $this->assertCount(1, $document->getElementsByTagName('h1'));
         $this->assertCount(3, $document->getElementsByTagName('form'));
         $this->assertSame(route('registration.request'), $document->getElementsByTagName('form')->item(0)->getAttribute('action'));
-        $this->assertSame(route('registration.code.verify'), $document->getElementsByTagName('form')->item(1)->getAttribute('action'));
-        $this->assertSame(route('login.store'), $document->getElementsByTagName('form')->item(2)->getAttribute('action'));
+        $this->assertSame(route('login.store'), $document->getElementsByTagName('form')->item(1)->getAttribute('action'));
+        $this->assertSame(route('password.email'), $document->getElementsByTagName('form')->item(2)->getAttribute('action'));
     }
 
     public function test_public_application_is_an_explicit_draft_without_an_intake_endpoint(): void
     {
         Queue::fake();
         $response = $this->get(route('program-application'))->assertOk()->assertViewIs('public.application')
-            ->assertSee('Draft preview')->assertSee('Applications are not open')
+            ->assertSee('Sample preview')->assertSee('Applications are not open')
             ->assertSee('Nothing is sent, saved, or emailed.')
             ->assertSee('form-action', false)->assertSee('method="dialog"', false)
-            ->assertSee('<fieldset disabled>', false)
-            ->assertDontSee('name="guardian', false)->assertDontSee('name="contact', false)
+            ->assertSee('<fieldset disabled', false)
+            ->assertDontSee('action="/ppi-applications"', false)->assertDontSee('name="submission_key"', false)
             ->assertDontSee('data-flux-sidebar', false);
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
         if (is_string($directory) && $directory !== '') {
@@ -120,15 +287,14 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_about_is_a_public_placeholder_page_without_record_access(): void
+    public function test_about_starts_with_the_public_hero_without_record_access(): void
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['About RLCP', 'Our Story', 'Mission', 'Vision', 'Values',
-                'Community photo', 'Optional video', 'Key Milestones', 'Our People', 'For Staff'])
-            ->assertSee('Official history pending RLCP approval.')
-            ->assertSee('Year and milestone pending approval.')
-            ->assertSee('Name and role pending approval.')
+            ->assertSeeTextInOrder(['Growing in Faith.', 'Building Brighter Futures.', 'For Staff'])
+            ->assertDontSee('Serving Our Community.')
+            ->assertDontSee('Community photo')
+            ->assertDontSee('pending RLCP approval')
             ->assertDontSee('<iframe', false)->assertDontSee('<video', false)
             ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false)
             ->assertDontSee('data-flux-sidebar', false);
@@ -138,9 +304,10 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(2, (new DOMXPath($document))->query('//img[not(ancestor::dialog)]'));
+        $xpath = new DOMXPath($document);
+        $this->assertCount(0, $xpath->query('//article[@class="about-post"]'));
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
             $this->assertTrue($image->hasAttribute('alt'));
             $this->assertNotEmpty($image->parentNode->getAttribute('aria-label'));
@@ -205,13 +372,14 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $this->assertCount(1, $document->getElementsByTagName('h1'));
-        $this->assertCount(3, $document->getElementsByTagName('details'));
+        $previews = (new DOMXPath($document))->query('//main//details');
+        $this->assertCount(3, $previews);
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
-        foreach ($document->getElementsByTagName('details') as $preview) {
+        foreach ($previews as $preview) {
             $this->assertStringContainsString('Read Article', $preview->textContent);
             $this->assertStringContainsString('Draft preview', $preview->textContent);
         }
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog)]') as $image) {
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
         }
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
@@ -231,17 +399,50 @@ class PublicHomepageTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    #[DataProvider('publicActivityFilters')]
-    public function test_public_activities_filters_render_safe_empty_states_without_querying_records(string $query, string $filter, string $message): void
+    public function test_contact_page_shows_public_channels_and_only_configured_office_details(): void
     {
-        Queue::fake();
-        $response = $this->get('/community/activities'.$query)->assertOk()->assertViewIs('public.activities')
-            ->assertSee('Community in Action')
-            ->assertSee('No public activities to share yet.')
-            ->assertSee($message)
-            ->assertDontSee('Attendance records')->assertDontSee('View Details')
-            ->assertDontSee('data-flux-sidebar', false)->assertDontSee('data-profile-name', false)
-            ->assertSee('id="staff-login-dialog"', false)->assertDontSee('mailto:', false)->assertDontSee('tel:', false);
+        config()->set([
+            'public-contact.address' => null,
+            'public-contact.email' => null,
+            'public-contact.phone' => null,
+            'public-contact.hours' => null,
+        ]);
+
+        $response = $this->get(route('public.contact'))->assertOk()
+            ->assertSeeTextInOrder(['Contact RLCP', 'Daraga, Albay, Philippines', 'Application help'])
+            ->assertSee('https://www.facebook.com/risenlordchurchofficial/', false)
+            ->assertSeeText('application reference number')
+            ->assertDontSee('mailto:', false)
+            ->assertDontSee('tel:', false)
+            ->assertDontSeeText('Get directions');
+
+        $directory = getenv('HOMEPAGE_UI_FIXTURES');
+        if (is_string($directory) && $directory !== '') {
+            TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
+            file_put_contents($directory.'/contact.html', $response->getContent());
+        }
+
+        config()->set([
+            'public-contact.address' => '123 Sample Street, Daraga, Albay',
+            'public-contact.email' => 'office@example.test',
+            'public-contact.phone' => '+63 (912) 345-6789',
+            'public-contact.hours' => 'Monday to Friday, 9 AM to 5 PM',
+        ]);
+
+        $this->get(route('public.contact'))->assertOk()
+            ->assertSeeText('123 Sample Street, Daraga, Albay')
+            ->assertSeeText('Get directions')
+            ->assertSee('mailto:office@example.test', false)
+            ->assertSee('tel:+639123456789', false)
+            ->assertSeeText('Monday to Friday, 9 AM to 5 PM');
+    }
+
+    public function test_public_activities_shows_stories_and_shared_contact_navigation(): void
+    {
+        $response = $this->get(route('public.activities.index'))->assertOk()->assertViewIs('public.activities')
+            ->assertSeeTextInOrder(['Community in Action', 'Stories & Activities', '32 Years of Faithfulness'])
+            ->assertDontSee('No public activities to share yet.')
+            ->assertDontSee('Attendance records');
 
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
@@ -249,78 +450,56 @@ class PublicHomepageTest extends TestCase
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($document);
-        $this->assertCount(0, $xpath->query('//main//form'));
-        $filters = $xpath->query('//nav[@aria-label="Activity filters"]/a');
-        $this->assertCount(3, $filters);
-        $current = [];
-        foreach ($filters as $link) {
-            parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $parameters);
-            $this->assertContains($parameters['filter'], ['upcoming', 'past', 'all']);
-            $this->assertSame(route('public.activities.index', ['filter' => $parameters['filter']]).'#activity-list', $link->getAttribute('href'));
-            if ($link->getAttribute('aria-current') === 'page') {
-                $current[] = $parameters['filter'];
-            }
+
+        $posts = $xpath->query('//article[@class="about-post"]/a');
+        $this->assertCount(31, $posts);
+        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts->item(0)->getAttribute('href'));
+        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts->item(1)->getAttribute('href'));
+        $postImages = $xpath->query('//article[@class="about-post"]//img');
+        $this->assertCount(31, $postImages);
+        foreach ($postImages as $image) {
+            $this->assertFileExists(public_path(ltrim(parse_url($image->getAttribute('src'), PHP_URL_PATH), '/')));
         }
-        $this->assertSame([$filter], $current);
-        $this->assertCount(0, $xpath->query('//nav[@aria-label="Pagination"] | //*[@aria-roledescription="carousel"]'));
-        foreach ($xpath->query('//img[not(ancestor::dialog)]') as $image) {
-            $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
-        }
-        foreach ($document->getElementsByTagName('a') as $link) {
-            $this->assertNotSame('Contact', trim($link->textContent));
-            $this->assertFalse(str_starts_with((string) parse_url($link->getAttribute('href'), PHP_URL_PATH), '/activities'));
-        }
+        $contact = $xpath->query('//nav[@aria-label="Main navigation"]/a[normalize-space()="Contact"]');
+        $this->assertCount(1, $contact);
+        $this->assertSame(route('public.contact'), $contact->item(0)->getAttribute('href'));
 
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
-        if (is_string($directory) && $directory !== '' && $query === '?filter='.$filter) {
+        if (is_string($directory) && $directory !== '') {
             TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
-            file_put_contents($directory.'/activities-'.$filter.'.html', $response->getContent());
+            file_put_contents($directory.'/activities.html', $response->getContent());
         }
-        Mail::assertNothingOutgoing();
-        Queue::assertNothingPushed();
-    }
-
-    public static function publicActivityFilters(): array
-    {
-        return [
-            'default' => ['', 'upcoming', 'No upcoming public activities.'],
-            'upcoming' => ['?filter=upcoming', 'upcoming', 'No upcoming public activities.'],
-            'past' => ['?filter=past', 'past', 'No past public activities.'],
-            'all' => ['?filter=all', 'all', 'No public activities yet.'],
-            'unknown filter' => ['?filter=unapproved', 'upcoming', 'No upcoming public activities.'],
-            'array filter' => ['?filter%5B%5D=all', 'upcoming', 'No upcoming public activities.'],
-        ];
     }
 
     public function test_public_activities_cannot_select_or_open_an_operational_activity(): void
     {
         $this->get('/community/activities?filter=all&activity_id=1&is_public=1&page=2')->assertOk()
-            ->assertSee('No public activities yet.')
+            ->assertSeeText('Stories & Activities')
             ->assertDontSee('View Details')->assertDontSee('Attendance records');
         $this->get('/community/activities/1')->assertNotFound();
         $this->get('/activities/1')->assertRedirect(route('login'));
         $this->getJson('/activities/1')->assertUnauthorized();
     }
 
-    public function test_homepage_assets_are_separate_from_existing_authentication_assets(): void
+    public function test_floating_recovery_uses_public_assets_without_loading_the_staff_bundle(): void
     {
         $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
-        $publicCss = $manifest['resources/css/public-home.css']['file'];
-        $publicJs = $manifest['resources/js/public-home.js']['file'];
-        $staffCss = $manifest['resources/css/app.css']['file'];
-        $staffJs = $manifest['resources/js/app.js']['file'];
+        $publicCss = $manifest['Frontend/css/public-home.css']['file'];
+        $publicJs = $manifest['Frontend/js/public-home.js']['file'];
+        $staffCss = $manifest['Frontend/css/app.css']['file'];
+        $staffJs = $manifest['Frontend/js/app.js']['file'];
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('about'))->assertOk()
             ->assertSee($publicCss, false)->assertSee($publicJs, false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false);
 
-        $this->get(route('login'))->assertOk()
-            ->assertSee($staffCss, false)->assertSee($staffJs, false)
-            ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false)
-            ->assertDontSee('data-public-home', false);
+        $this->get(route('password.request'))->assertOk()
+            ->assertSee($publicCss, false)->assertSee($publicJs, false)
+            ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false)
+            ->assertSee('data-auth-initial="forgot"', false);
         $this->get(route('register'))->assertOk()
-            ->assertSee($manifest['resources/css/registration.css']['file'], false)
-            ->assertSee($manifest['resources/js/registration-ui.js']['file'], false)
+            ->assertSee($manifest['Frontend/css/registration.css']['file'], false)
+            ->assertSee($manifest['Frontend/js/registration-ui.js']['file'], false)
             ->assertDontSee($staffCss, false)->assertDontSee($staffJs, false)
             ->assertDontSee($publicCss, false)->assertDontSee($publicJs, false);
     }

@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 class AssignedBeneficiaryAccessTest extends TestCase
 {
+    // Ownership ang scope ng caseworker sa bawat entry point, pati search, exports, at existing links pagkatapos ng reassignment.
+
     use RefreshDatabase;
 
     private User $director;
@@ -104,6 +106,17 @@ class AssignedBeneficiaryAccessTest extends TestCase
         }
     }
 
+    public function test_director_registry_management_requires_verified_staff_access_at_the_policy(): void
+    {
+        $director = User::factory()->unverified()->create(['role' => 'project_director']);
+        $gate = Gate::forUser($director);
+
+        $this->assertFalse($gate->allows('viewArchived', Beneficiary::class));
+        $this->assertFalse($gate->allows('assignCaseworker', Beneficiary::class));
+        $this->assertFalse($gate->allows('delete', $this->records['own']));
+        $this->assertFalse($gate->allows('restore', $this->records['archived']));
+    }
+
     public function test_registry_my_caseload_fragments_filters_and_hidden_data_use_the_authenticated_owner(): void
     {
         foreach ([[$this->first, 2], [$this->second, 1]] as [$user, $total]) {
@@ -159,9 +172,18 @@ class AssignedBeneficiaryAccessTest extends TestCase
                 && $accounts->first()->assigned_beneficiaries_count === 2)
             ->assertSee('rlcr-folder-art')->assertDontSee($this->second->name)->assertDontSee('data-caseload="unassigned"', false);
         $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
+        $this->get(route('beneficiaries.index'))->assertOk()
+            ->assertSee('aria-label="Caseworker folders"', false)
+            ->assertSee('2 beneficiaries')
+            ->assertDontSee($this->second->name);
         $this->actingAs($this->director)->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
             ->assertViewHas('unassignedCount', 1)->assertSee($this->first->name)->assertSee($this->second->name)
             ->assertSee('data-caseload="unassigned"', false);
+        $this->get(route('beneficiaries.index', ['caseworker' => $this->first->id, 'status' => 'active', 'view' => 'grid']))
+            ->assertOk()->assertSee('aria-label="Caseworker folders"', false)
+            ->assertSee('aria-current="true"', false)
+            ->assertSee($this->second->name)
+            ->assertSee('NFC card');
     }
 
     public function test_dashboard_preview_counts_and_notifications_exclude_hidden_history_but_keep_activities(): void
@@ -281,8 +303,10 @@ class AssignedBeneficiaryAccessTest extends TestCase
             $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
             $response = $this->getJson(route($route, $params + ['search' => $this->records['other']->beneficiary_id]))
                 ->assertOk()->assertJsonPath('counts.total', 2);
-            $this->assertStringNotContainsString('Synthetic Person', $response->json('records_html'));
-            $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
+            $this->assertHiddenRecordsAbsent($response->json('records_html'), $this->first);
+            // The roster toolbar reflects the submitted search value. Check the actual rows for data disclosure.
+            $this->assertHiddenRecordsAbsent(strstr($response->json('matrix_html'), '<tbody>'), $this->first);
+            $this->assertStringContainsString('No beneficiaries match this roster.', $response->json('matrix_html'));
         }
         $this->get(route('activities.index'))->assertOk()->assertSee($this->activity->title);
         $this->get(route('activities.edit', $this->activity))->assertOk();

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Naglalaan ng cache at lock tables para sa mga environment na gumagamit ng database cache store.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

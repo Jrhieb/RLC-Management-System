@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 // Execute the production Alpine object shared by Dashboard and Registry.
-const template = readFileSync(new URL('../../resources/views/components/rlcp-beneficiary-search.blade.php', import.meta.url), 'utf8');
+// Controlled clock at requests ang gamit para ma-check ang debounce at timing ng suggestions.
+const template = readFileSync(new URL('../../Frontend/views/components/rlcp-beneficiary-search.blade.php', import.meta.url), 'utf8');
 const source = /x-data="([\s\S]*?)"/.exec(template)[1].replaceAll('&amp;', '&');
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 const json = results => ({ ok: true, json: async () => ({ results }) });

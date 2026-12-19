@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { registrationEmailForm } from "../../resources/js/registration-email.js";
+import { registrationEmailForm } from "../../Frontend/js/registration-email.js";
 
+// Controlled responses ang gamit para mapatunayan ang loading at retry behavior ng registration form.
 const message =
     "If this email is available, a verification email has been queued. Check your inbox shortly.";
 const reply = (status, data = {}) => ({ status, json: async () => data });
@@ -139,11 +140,11 @@ test("native invalid forms do not submit and an explicit retry after failure is 
 
 test("form preserves native POST, accessible busy/error feedback, animated dots, and reduced motion", () => {
     const view = readFileSync(
-        new URL("../../resources/views/components/registration/email-form.blade.php", import.meta.url),
+        new URL("../../Frontend/views/components/registration/email-form.blade.php", import.meta.url),
         "utf8",
     );
     const css = readFileSync(
-        new URL("../../resources/css/registration-email.css", import.meta.url),
+        new URL("../../Frontend/css/registration-email.css", import.meta.url),
         "utf8",
     );
     assert.match(view, /method="POST"/);
@@ -154,8 +155,8 @@ test("form preserves native POST, accessible busy/error feedback, animated dots,
     assert.match(view, /aria-live="polite" aria-atomic="true"/);
     assert.match(view, /role="alert"/);
     assert.match(view, /registration-loading-dots" aria-hidden="true"/);
-    const direct = readFileSync(new URL("../../resources/views/livewire/auth/register.blade.php", import.meta.url), "utf8");
-    const dialog = readFileSync(new URL("../../resources/views/components/registration/dialog.blade.php", import.meta.url), "utf8");
+    const direct = readFileSync(new URL("../../Frontend/views/livewire/auth/register.blade.php", import.meta.url), "utf8");
+    const dialog = readFileSync(new URL("../../Frontend/views/components/registration/dialog.blade.php", import.meta.url), "utf8");
     assert.match(direct, /x-registration.email-form/);
     assert.match(dialog, /x-registration.email-form/);
     assert.match(css, /@keyframes registration-dot/);

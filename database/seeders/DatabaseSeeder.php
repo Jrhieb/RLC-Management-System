@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Ito ang entry point ng database seeding. Dito pinagsasama ang setup routines na kailangan sa initialized environment.
+ */
+
 namespace Database\Seeders;
 
 use App\Models\User;

@@ -21,6 +21,8 @@ use Tests\TestCase;
 
 class BeneficiaryCreateCaseworkerTest extends TestCase
 {
+    // Sakop dito ang role boundary sa paglikha ng beneficiary at ang assignment state na kasama ng creation.
+
     use RefreshDatabase;
 
     protected function beforeRefreshingDatabase(): void
@@ -79,6 +81,30 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertSame((string) $from->id, $this->selectedValue($form->getContent()));
         $this->post(route('beneficiaries.store'), $this->payload(['caseworker_id' => $other->id]))->assertRedirect();
         $this->assertSame($other->id, Beneficiary::sole()->caseworker_id);
+    }
+
+    public function test_registry_creation_modal_reopens_with_validation_errors_and_old_input(): void
+    {
+        $this->director();
+        $caseworker = $this->caseworker();
+        $registry = route('beneficiaries.index', ['caseworker' => $caseworker->id]);
+
+        $this->get($registry)->assertOk()->assertSee('openCreateDialog($event)', false)
+            ->assertSee('registry-add-beneficiary-title')->assertDontSee('data-reopen-beneficiary-create', false);
+
+        $this->from($registry)->post(route('beneficiaries.store'), $this->payload([
+            'beneficiary_dialog' => '1',
+            'full_name' => '',
+            'beneficiary_id' => 'MODAL-123',
+            'caseworker_id' => $caseworker->id,
+        ]))->assertRedirect($registry)->assertSessionHasErrors('full_name');
+
+        $response = $this->withCookie(config('session.cookie'), session()->getId())->get($registry)->assertOk()
+            ->assertSee('data-reopen-beneficiary-create', false)
+            ->assertSee('value="MODAL-123"', false)
+            ->assertSee('Please check the following:');
+        $this->assertSame((string) $caseworker->id, $this->selectedValue($response->getContent()));
+        $this->assertDatabaseCount('beneficiaries', 0);
     }
 
     public function test_director_links_preserve_optional_assignment_and_caseworkers_receive_no_creation_link(): void
@@ -152,11 +178,51 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertSame('000007', $record->beneficiary_id);
         $this->assertSame([$beforeLevel + 1], $saveLevels);
         $this->assertSame($beforeLevel, DB::transactionLevel());
-        Storage::disk('local')->assertExists($record->photo_path);
+        Storage::disk('local')->assertMissing($record->photo_path);
         Storage::disk('public')->assertMissing($record->photo_path);
-        $this->get(route('beneficiaries.photo', $record))->assertOk();
+        $photo = DB::table('beneficiary_profile_photos')->where('beneficiary_id', $record->id)->sole();
+        $this->get(route('beneficiaries.photo', $record))->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertStreamedContent(base64_decode($photo->encoded_content));
         $this->assertSame($usersBefore, $this->snapshot('users'));
         $this->assertSame([$record->id], $caseworker->assignedBeneficiaries()->pluck('id')->all());
+        $this->actingAs($this->caseworker())->get(route('beneficiaries.photo', $record))->assertForbidden();
+    }
+
+    public function test_legacy_photo_copy_survives_loss_of_the_local_file(): void
+    {
+        Storage::fake('local');
+        $this->director();
+        $this->post(route('beneficiaries.store'), $this->payload())->assertRedirect();
+        $beneficiary = Beneficiary::sole();
+        $upload = UploadedFile::fake()->image('legacy.jpg');
+        $path = $upload->store('beneficiary-photos', 'local');
+        $beneficiary->update(['photo_path' => $path]);
+
+        $this->artisan('beneficiaries:copy-legacy-photos')->assertSuccessful();
+
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame($path, $beneficiary->fresh()->photo_path);
+        Storage::fake('local');
+        $this->artisan('beneficiaries:copy-legacy-photos')->assertSuccessful();
+        $this->assertDatabaseCount('beneficiary_profile_photos', 1);
+        $this->get(route('beneficiaries.photo', $beneficiary))->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertStreamedContent($upload->get());
+    }
+
+    public function test_legacy_photo_copy_reports_a_missing_file(): void
+    {
+        Storage::fake('local');
+        $this->director();
+        $this->post(route('beneficiaries.store'), $this->payload())->assertRedirect();
+        $beneficiary = Beneficiary::sole();
+        $beneficiary->update(['photo_path' => 'beneficiary-photos/missing.jpg']);
+
+        $this->artisan('beneficiaries:copy-legacy-photos')
+            ->expectsOutput('Legacy beneficiary photos ready: 0. Missing or invalid: 1.')
+            ->assertFailed();
+
+        $this->assertDatabaseCount('beneficiary_profile_photos', 0);
+        $this->assertSame('beneficiary-photos/missing.jpg', $beneficiary->fresh()->photo_path);
     }
 
     #[DataProvider('unassignedPayloads')]
@@ -366,7 +432,7 @@ class BeneficiaryCreateCaseworkerTest extends TestCase
         $this->assertArrayHasKey('caseworker_id', session()->getOldInput());
         $this->assertSame($selection === '' ? null : $selection, session()->getOldInput('caseworker_id'));
         $response = $this->withCookie(config('session.cookie'), session()->getId())->get($url)->assertOk()
-            ->assertSee('data-nfc-pending-input value="0027947780"', false)->assertSee('The full name field is required.');
+            ->assertSee('data-nfc-pending-input value="0027947780"', false)->assertSee('Please check the following:');
         $this->assertSame($selection === null || $selection === '' ? '' : $selection, $this->selectedValue($response->getContent()));
         $this->assertDatabaseCount('beneficiaries', 0);
         $this->post(route('beneficiaries.store'), $this->payload(['caseworker_id' => $selection, 'nfc_uid' => '0027947780']))

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Inihahanda ang account, password-reset at session tables na ginagamit ng authentication flow.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

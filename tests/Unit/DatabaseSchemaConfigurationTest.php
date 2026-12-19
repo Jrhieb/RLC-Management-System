@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 
 class DatabaseSchemaConfigurationTest extends TestCase
 {
+    // Pinoprotektahan ng test ang local schema default habang puwedeng pumili ng ibang schema sa deployment.
+
     #[DataProvider('schemaEnvironments')]
     public function test_postgresql_schema_can_be_selected_without_changing_the_local_default(?string $schema, string $expected): void
     {

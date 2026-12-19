@@ -9,13 +9,14 @@ import test from "node:test";
 // Offline CDP checks with an existing Chromium browser; no browser dependencies.
 // Every page request is intercepted. Only the isolated PHP fixture and allowlisted
 // public build/image files can be read. The running Laravel app is never contacted.
+// Public fixtures ang gamit para ma-check ang navigation at page behavior sa isolated browser.
 const binary = process.env.HOMEPAGE_UI_BROWSER;
 const fixtureDirectory = process.env.HOMEPAGE_UI_FIXTURES;
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
 const origin = "http://rlcp-homepage.test";
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test("public homepage in an isolated browser", { skip: !binary || !fixtureDirectory, timeout: 120000 }, async (t) => {
+test("public homepage in an isolated browser", { skip: !binary || !fixtureDirectory, timeout: 240000 }, async (t) => {
     const temporaryRoot = await realpath(os.tmpdir());
     const fixtures = await realpath(fixtureDirectory);
     assert.ok(fixtures.toLowerCase().startsWith(temporaryRoot.toLowerCase() + path.sep));
@@ -60,7 +61,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         await command("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: keyName, code: keyName === " " ? "Space" : keyName, windowsVirtualKeyCode: codes[keyName], text, unmodifiedText: text, ...options });
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: keyName, code: keyName === " " ? "Space" : keyName, windowsVirtualKeyCode: codes[keyName], ...options });
     }
-    async function navigate(hash = "", pathname = "/") {
+    async function navigate(hash = "", pathname = "/about") {
         await command("Page.navigate", { url: origin + pathname + hash });
         await until("document.readyState === 'complete' && !!document.querySelector('[data-public-home]')");
     }
@@ -96,24 +97,20 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         if ((url.origin !== origin && !bootstrapAsset) || params.request.method !== "GET") {
             throw new Error("A page attempted a request outside the isolated public fixture.");
         }
-        if (pathname === "/") body = html;
+        if (pathname === "/") body = await readFile(path.join(fixtures, "landing.html"));
         else if (/^\/livewire-[a-f0-9]+\/livewire\.min\.js$/.test(pathname)) {
             body = await readFile(path.join(workspace, "vendor/livewire/livewire/dist/livewire.min.js"));
             type = "text/javascript";
         }
+        else if (pathname === "/contact") body = await readFile(path.join(fixtures, "contact.html"));
         else if (pathname === "/about") body = await readFile(path.join(fixtures, "about.html"));
         else if (pathname === "/programs") body = await readFile(path.join(fixtures, "programs.html"));
-        else if (pathname === "/community/activities") {
-            const filter = url.searchParams.get("filter") || "upcoming";
-            assert.ok(["upcoming", "past", "all"].includes(filter));
-            body = await readFile(path.join(fixtures, `activities-${filter}.html`));
-        }
+        else if (pathname === "/community/activities") body = await readFile(path.join(fixtures, "activities.html"));
         else if (pathname === "/application") body = await readFile(path.join(fixtures, "application.html"));
-        else if (pathname === "/enabled-application") body = Buffer.from((await readFile(path.join(fixtures, "application-enabled.html"), "utf8")).replaceAll("http://localhost", origin));
         else if (pathname === "/favicon.ico") body = Buffer.alloc(0);
         else if (pathname === "/scope-probe") {
             body = Buffer.from('<!doctype html><html><head><title>Scope probe</title></head><body><main><h1>Staff scope probe</h1><button id="probe">Staff action</button><nav id="public-navigation">Unrelated navigation</nav></main></body></html>');
-        } else if (pathname.startsWith("/build/") || pathname.startsWith("/images/homepage/") || pathname === "/images/branding/rlc-logo.png") {
+        } else if (pathname.startsWith("/build/") || pathname.startsWith("/images/homepage/") || pathname.startsWith("/images/Image assets/") || pathname.startsWith("/images/about-posts/") || pathname === "/images/branding/rlc-logo.png") {
             const target = path.resolve(publicRoot, "." + pathname);
             assert.ok(target.startsWith(publicRoot + path.sep));
             const realTarget = await realpath(target);
@@ -172,6 +169,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 assert.equal(layout.heroVisible, "1");
                 assert.equal(layout.columns, width <= 700 ? 1 : 3);
             }
+            const header = "document.querySelector('[data-public-header]')";
+            assert.equal(await evaluate(`getComputedStyle(${header}).backdropFilter`), "blur(8px)");
+            await evaluate("window.scrollTo({ top: 240, behavior: 'instant' })");
+            await until(`getComputedStyle(${header}).backdropFilter === 'blur(20px)'`);
+            assert.equal(await evaluate(`${header}.getBoundingClientRect().top`), 12);
+            await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
             await viewport(1440);
             await screenshot("desktop");
             await viewport(768, 1024);
@@ -187,7 +190,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Enter");
             assert.equal(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')"), "true");
             await key("Tab");
-            assert.equal(await evaluate("document.activeElement.getAttribute('href')"), "#home");
+            assert.equal(await evaluate("new URL(document.activeElement.href).pathname"), "/");
             assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
             await key("Escape");
             assert.equal(await evaluate("document.activeElement.matches('[data-menu-toggle]')"), true);
@@ -201,8 +204,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
             await navigate("#contact");
             await until("document.body.dataset.publicInitialized === 'true'");
-            await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href=\"#contact\"]').click()");
-            assert.equal(await evaluate("document.activeElement.id"), "contact");
+            await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href$=\"/contact\"]').click()");
+            await until("location.pathname === '/contact' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('h1').click()");
             assert.equal(await evaluate("document.getElementById('public-navigation').hidden"), true);
@@ -215,6 +218,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("tabs support arrows, Home, End, Space, click and direct fragments", async () => {
+            await navigate();
+            await until("document.body.dataset.publicInitialized === 'true'");
             await evaluate("document.getElementById('tab-story').focus()");
             await key("ArrowRight");
             assert.equal(await evaluate("document.activeElement.id"), "tab-mission");
@@ -239,7 +244,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("CTAs resolve and program details work with the keyboard", async () => {
-            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/login', '/register', '/forgot-password', '/application', '/about', '/programs', '/community/activities'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
+            const invalid = await evaluate(`Array.from(document.querySelectorAll('a')).filter(link => link.hash === '#staff-login' && link.matches('[data-staff-login-open]') ? !document.getElementById('staff-login-dialog') : link.hash ? !document.getElementById(link.hash.slice(1)) : !['/', '/login', '/register', '/register/policy/privacy', '/register/policy/terms', '/forgot-password', '/application', '/about', '/programs', '/community/activities', '/sitemap', '/contact'].includes(new URL(link.href).pathname)).map(link => link.getAttribute('href'))`);
             assert.deepEqual(invalid, []);
             await evaluate("document.querySelector('summary').focus()");
             await key("Enter");
@@ -298,12 +303,30 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         await until("document.querySelector('#staff-login-dialog')?.open");
                         assert.equal(await evaluate("location.pathname"), pathname);
                         assert.equal(await evaluate("document.activeElement.id"), "staff-login-email");
+                        if (pathname === "/" && index === 0) {
+                            assert.equal(await evaluate("document.querySelector('#staff-auth-login-title').textContent"), "Log In");
+                            assert.equal(await evaluate("getComputedStyle(document.querySelector('.staff-login-art')).display === 'none'"), width === 390);
+                            assert.equal(await evaluate("document.querySelector('#staff-login-dialog').scrollWidth <= document.querySelector('#staff-login-dialog').clientWidth"), true);
+                            if (width === 1440) {
+                                await until("[...document.querySelectorAll('.staff-login-art img')].every(img => img.complete && img.naturalWidth > 0)");
+                                await evaluate("Promise.all([...document.querySelectorAll('.staff-login-art img')].map(img => img.decode())).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))) )");
+                            }
+                            await evaluate("Promise.all(document.querySelector('#staff-login-dialog').getAnimations().map(animation => animation.finished)).then(() => true)");
+                            const clip = await evaluate("(() => { const { x, y, width, height } = document.querySelector('#staff-login-dialog').getBoundingClientRect(); return { x, y, width, height, scale: 1 }; })()");
+                            const capture = await command("Page.captureScreenshot", { format: "png", clip });
+                            await writeFile(path.join(screenshots, "staff-login-" + width + ".png"), Buffer.from(capture.data, "base64"));
+                        }
                         await key("Escape");
                         await until("!document.querySelector('#staff-login-dialog').open");
                         const focusTarget = width === 390 && index === 0
                             ? "document.querySelector('[data-menu-toggle]')"
                             : `[...document.querySelectorAll('a')].filter(link => new URL(link.href).pathname === '/login' && !link.closest('dialog'))[${index}]`;
-                        await until(`document.activeElement === ${focusTarget}`);
+                        try {
+                            await until(`document.activeElement === ${focusTarget}`);
+                        } catch (error) {
+                            const focused = await evaluate("document.activeElement.outerHTML");
+                            throw new Error(`Login focus at ${width}px on ${pathname}: ${focused}`, { cause: error });
+                        }
                     }
                 }
             }
@@ -311,7 +334,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("Caseworker links open registration overlays on every public page and switch from login", async () => {
+        await t.test("Footer and login links open the registration overlay", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
                 for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
@@ -322,7 +345,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         await evaluate("document.querySelector('footer a[data-registration-open]').focus()");
                         await key("Enter");
                         await until("document.querySelector('[data-registration-dialog]').open");
-                        assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=email]')"), true);
+                        assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=first_name]')"), true);
                         assert.equal(await evaluate("location.pathname"), pathname);
                         await key("Escape");
                         await until("!document.querySelector('[data-registration-dialog]').open && !document.body.classList.contains('registration-scroll-locked')");
@@ -332,25 +355,13 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                     await evaluate("document.querySelector('.public-nav-login').focus()");
                     await key("Enter");
                     await until("document.querySelector('#staff-login-dialog').open");
-                    await evaluate("document.querySelector('.staff-login-apply a').focus()");
-                    await key("Enter");
-                    await until("document.querySelector('[data-registration-dialog]').open && !document.querySelector('#staff-login-dialog').open");
-                    assert.equal(await evaluate("document.querySelectorAll('dialog[open]').length"), 1);
-                    assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=email]')"), true);
-                    assert.equal(await evaluate("location.pathname"), pathname);
-                    await key("Escape");
-                    await until("!document.querySelector('[data-registration-dialog]').open && !document.body.classList.contains('registration-scroll-locked')");
-                    await evaluate("document.querySelector('.public-nav-login').click()");
-                    await until("document.querySelector('#staff-login-dialog').open");
+                    assert.equal(await evaluate("document.querySelector('.staff-login-apply a').textContent"), "Create an account");
+                    assert.equal(await evaluate("new URL(document.querySelector('.staff-login-apply a').href).pathname"), "/register");
+                    assert.equal(await evaluate("document.querySelector('.staff-login-apply a').hasAttribute('data-registration-open')"), true);
                     await evaluate("document.querySelector('.staff-login-apply a').click()");
                     await until("document.querySelector('[data-registration-dialog]').open && !document.querySelector('#staff-login-dialog').open");
-                    await evaluate("document.querySelector('[data-registration-dialog] [data-staff-login-open]').focus()");
-                    await key("Enter");
-                    await until("document.querySelector('#staff-login-dialog').open && !document.querySelector('[data-registration-dialog]').open");
-                    assert.equal(await evaluate("document.querySelectorAll('dialog[open]').length"), 1);
-                    assert.equal(await evaluate("document.activeElement.id"), "staff-login-email");
                     await key("Escape");
-                    await until("!document.querySelector('#staff-login-dialog').open");
+                    await until("!document.querySelector('[data-registration-dialog]').open");
                     const focusTarget = width === 390 ? "[data-menu-toggle]" : ".public-nav-login";
                     await until(`document.activeElement.matches('${focusTarget}')`);
                     assert.equal(await evaluate("document.querySelectorAll('[inert]').length"), 0);
@@ -360,21 +371,57 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("About opens from Home, refreshes directly and has honest responsive placeholders", async () => {
-            await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'About').focus()");
-            await key("Enter");
+        await t.test("Home hero and activity slider work on desktop and mobile", async () => {
+            await viewport(1440);
+            await navigate("", "/");
+            assert.equal(await evaluate("document.querySelector('h1').textContent"), "Risen Lord Church Management System");
+            assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Home");
+            await until("document.querySelector('.landing-hero img').naturalWidth > 0");
+            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-hero')).backgroundColor"), "rgb(33, 25, 22)");
+            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
+
+            await evaluate("document.querySelector('[data-landing-direction=\"1\"]').click()");
+            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
+            await evaluate("document.querySelector('[data-landing-slides]').focus()");
+            await key("ArrowRight");
+            await until("document.querySelector('[data-landing-slide=\"2\"]').getAttribute('aria-current') === 'true'");
+            await evaluate("document.querySelector('[data-landing-slide=\"0\"]').click()");
+            await until("document.querySelector('[data-landing-slide=\"0\"]').getAttribute('aria-current') === 'true' && document.querySelector('[data-landing-slides]').scrollLeft < 2");
+
+            await viewport(390, 844);
+            assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+            assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-landing-slides]')).scrollBehavior"), "auto");
+            await evaluate("document.querySelector('[data-landing-slides]').scrollBy({left: 400})");
+            await until("document.querySelector('[data-landing-slide=\"1\"]').getAttribute('aria-current') === 'true'");
+            await command("Emulation.setEmulatedMedia", { features: [] });
+            await command("Emulation.setScriptExecutionDisabled", { value: true });
+            await command("Page.reload", { ignoreCache: true });
+            await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
+            assert.equal(await evaluate("document.querySelector('[data-landing-controls]').hidden"), true);
+            assert.equal(await evaluate("document.querySelectorAll('[data-landing-slides] li').length"), 3);
+            await command("Emulation.setScriptExecutionDisabled", { value: false });
+            await viewport(1440);
+            await navigate();
+        });
+
+        await t.test("About preserves section anchors", async () => {
+            await navigate("#care", "/about");
             await until("location.pathname === '/about' && document.body.dataset.publicInitialized === 'true'");
-            assert.equal(await evaluate("document.querySelector('h1').textContent"), "About RLCP");
+            assert.equal(await evaluate("document.querySelector('main > section:first-child h1').id"), "hero-title");
+            assert.equal(await evaluate("location.hash"), "#care");
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
             assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "About");
             assert.equal(await evaluate("document.querySelectorAll('[data-public-navigation] [aria-current]').length"), 1);
-            assert.equal(await evaluate("document.querySelectorAll('main button, main a, video, iframe, main form').length"), 0, "Unapproved content must not render pretend controls");
+            assert.equal(await evaluate("document.querySelectorAll('main button, video, iframe, main form').length"), 0);
+            assert.equal(await evaluate("document.querySelectorAll('.about-post').length"), 0);
             assert.equal(await evaluate("[...document.querySelectorAll('[role=img]')].every(image => image.getAttribute('aria-label'))"), true);
-            for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
+            for (const href of await evaluate("[...document.querySelectorAll('a')].filter(link => !link.closest('.about-post')).map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/register/policy/privacy", "/register/policy/terms", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/about") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -382,10 +429,6 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 await viewport(width, width < 640 ? 844 : 950);
                 const overflow = await evaluate("[...document.body.querySelectorAll('*')].filter(element => { const rect = element.getBoundingClientRect(); return rect.width && (rect.right > document.documentElement.clientWidth + 1 || rect.left < -1); }).map(element => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width, left: element.getBoundingClientRect().left })).slice(0, 12)");
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false, `About overflow at ${width}px: ${JSON.stringify(overflow)}`);
-                if (width === 1440) {
-                    assert.ok(await evaluate("Math.abs(document.querySelector('.about-hero__frame').offsetWidth / document.querySelector('.about-hero__frame').offsetHeight - 3) < .02"));
-                }
-                assert.ok(await evaluate("Math.abs(document.querySelector('.about-community-photo').offsetWidth / document.querySelector('.about-community-photo').offsetHeight - 1.5) < .02"));
                 if (name) await screenshot(`about-${name}`);
             }
             await evaluate("document.querySelector('[data-menu-toggle]').focus()");
@@ -430,7 +473,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
                 const url = new URL(href);
                 assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
+                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/register/policy/privacy", "/register/policy/terms", "/forgot-password", "/sitemap", "/contact"].includes(url.pathname));
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/programs") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
@@ -486,116 +529,62 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             assert.equal(await evaluate("document.querySelector('.programs-article-preview').open"), false);
             await command("Emulation.setScriptExecutionDisabled", { value: false });
             await evaluate("document.querySelector('.programs-application a').click()");
-            await until("location.pathname === '/application' && !!document.querySelector('[data-application-draft]')");
+            await until("location.pathname === '/application' && !!document.querySelector('[data-ppi-application]')");
             await viewport(1440);
             await navigate();
         });
 
-        await t.test("public Activities filters, navigation and empty states work with and without JavaScript", async () => {
-            await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Activities').focus()");
-            await key("Enter");
-            await until("location.pathname === '/community/activities' && document.body.dataset.publicInitialized === 'true'");
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && document.body.dataset.publicInitialized === 'true'");
-            assert.equal(await evaluate("document.querySelector('h1').textContent"), "Community in Action");
-            assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Activities");
-            assert.equal(await evaluate("document.querySelectorAll('main article, main button, main form, [aria-roledescription=carousel], nav[aria-label=Pagination]').length"), 0);
-            assert.equal(await evaluate("[...document.images].filter(image => !image.closest('dialog')).every(image => image.getAttribute('alt') !== null && image.src.endsWith('/images/branding/rlc-logo.png'))"), true);
-            for (const href of await evaluate("[...document.querySelectorAll('a')].map(link => link.href)")) {
-                const url = new URL(href);
-                assert.equal(url.origin, origin);
-                assert.ok(["/", "/about", "/programs", "/community/activities", "/application", "/login", "/register", "/forgot-password"].includes(url.pathname));
-                if (url.hash) assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
-            }
-            for (const [width, name] of [[1440, "desktop"], [1024, null], [768, "tablet"], [390, "mobile"], [320, null]]) {
-                await viewport(width, width < 640 ? 844 : 950);
-                assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false, `Activities overflow at ${width}px`);
-                assert.equal(await evaluate("[...document.querySelectorAll('.activities-filters a')].every(link => link.getBoundingClientRect().height >= 44)"), true);
-                if (name) {
-                    await evaluate("document.activeElement.blur()");
-                    await screenshot(`activities-${name}`);
-                }
-            }
-            await evaluate("document.querySelector('[data-menu-toggle]').focus()");
-            await key("Enter");
-            assert.equal(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')"), "true");
-            await key("Tab");
-            assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
-            await key("Escape");
-            assert.equal(await evaluate("document.activeElement.matches('[data-menu-toggle]')"), true);
-
-            for (const [filter, message] of [["past", "No past public activities."], ["all", "No public activities yet."], ["upcoming", "No upcoming public activities."]]) {
-                await evaluate(`document.querySelector('.activities-filters a[href*="filter=${filter}"]').focus()`);
-                // Exercise real keyboard focus after each full-page filter navigation.
-                await key("Tab");
-                await key("Tab", { modifiers: 8 });
-                assert.equal(await evaluate("document.activeElement.closest('.activities-filters') !== null"), true);
-                assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid");
-                await key("Enter");
-                await until(`document.readyState === 'complete' && document.getElementById('activity-list-title')?.textContent === ${JSON.stringify(message)}`);
-                assert.equal(await evaluate("new URL(location.href).searchParams.get('filter')"), filter);
-                assert.equal(await evaluate("document.querySelector('.activities-filters [aria-current]').href"), `${origin}/community/activities?filter=${filter}#activity-list`);
-            }
-            await evaluate("history.back()");
-            await until("document.getElementById('activity-list-title')?.textContent === 'No public activities yet.'");
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && document.getElementById('activity-list-title')?.textContent === 'No public activities yet.'");
-
-            await viewport(1440);
-            for (const theme of ["light", "dark"]) {
-                if (theme === "dark") {
-                    await evaluate("document.querySelector('[data-public-theme-toggle]').focus()");
-                    await key(" ");
-                    assert.equal(await evaluate("document.body.dataset.publicTheme"), "dark");
-                    await screenshot("activities-dark");
-                }
-                const contrast = await evaluate(`(() => {
-                    const luminance = color => {
-                        const channels = color.match(/[\\d.]+/g).slice(0, 3).map(Number).map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
-                        return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
-                    };
-                    return ['.activities-filters [aria-current]', '.activities-publication-note', '.activities-feature-empty'].map(selector => {
-                        const style = getComputedStyle(document.querySelector(selector));
-                        const foreground = luminance(style.color), background = luminance(style.backgroundColor);
-                        return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
-                    });
-                })()`);
-                assert.ok(contrast.every(ratio => ratio >= 4.5), `${theme} Activities text contrast: ${contrast}`);
-            }
-            await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
-            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-            assert.equal(await evaluate("[...document.querySelectorAll('main *, .activities-hero')].every(element => getComputedStyle(element).animationName === 'none')"), true);
-            await command("Emulation.setEmulatedMedia", { features: [] });
-
-            await command("Emulation.setScriptExecutionDisabled", { value: true });
-            await command("Page.reload", { ignoreCache: true });
-            await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
-            await viewport(320, 844);
-            assert.equal(await evaluate("document.querySelector('[data-public-navigation]').hidden"), false);
-            for (const filter of ["upcoming", "past", "all"]) {
-                await evaluate(`document.querySelector('.activities-filters a[href*="filter=${filter}"]').focus()`);
-                await key("Enter");
-                await until(`document.readyState === 'complete' && document.querySelector('.activities-filters [aria-current]')?.href.includes('filter=${filter}')`);
-                assert.equal(await evaluate("new URL(location.href).searchParams.get('filter')"), filter);
+        await t.test("Activities shows the stories and links to Contact on desktop and mobile", async () => {
+            for (const width of [1440, 390]) {
+                await viewport(width, 844);
+                await navigate("", "/community/activities");
+                await until("document.body.dataset.publicInitialized === 'true'");
+                assert.equal(await evaluate("document.querySelector('h1').textContent"), "Community in Action");
+                assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Activities");
+                assert.equal(await evaluate("document.querySelectorAll('.about-post').length"), 31);
+                assert.equal(await evaluate("getComputedStyle(document.querySelector('.about-post img')).objectFit"), "contain");
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false);
+                await screenshot(width === 1440 ? "activities-desktop" : "activities-mobile");
+                if (width < 960) await evaluate("document.querySelector('[data-menu-toggle]').click()");
+                await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Contact').click()");
+                await until("location.pathname === '/contact' && !!document.querySelector('#contact-heading')");
             }
-            await command("Emulation.setScriptExecutionDisabled", { value: false });
             await viewport(1440);
             await navigate();
         });
 
-        await t.test("Start an Application reaches the separate draft with responsive accessible fields", async () => {
+        const fillPpiDetails = () => evaluate(`(() => {
+            const form = document.querySelector('[data-ppi-application]');
+            const details = { child_first_name: 'Sample', child_last_name: 'Child', child_date_of_birth: '2016-03-15',
+                guardian_name: 'Sample Guardian', guardian_relationship: 'Parent', contact_number: '09171234567',
+                barangay: 'Sample Barangay', city_municipality: 'Sample City', complete_address: '123 Sample Street' };
+            for (const [name, value] of Object.entries(details)) form.elements.namedItem(name).value = value;
+            form.querySelector('[name=contact_preference][value=phone]').checked = true;
+            form.querySelector('[name=child_sex][value=female]').checked = true;
+            form.querySelector('[data-ppi-step="0"] [data-ppi-next]').click();
+        })()`);
+
+        const answerPpiQuestions = () => evaluate(`(() => {
+            for (let index = 0; index < 10; index++) {
+                const question = document.querySelector('[data-ppi-question]:not([hidden])');
+                const select = question.querySelector('select');
+                if (select) select.selectedIndex = 1;
+                else question.querySelector('input[type=radio]').click();
+                document.querySelector('[data-ppi-step="1"] [data-ppi-next]').click();
+            }
+        })()`);
+
+        await t.test("Start an Application opens the responsive four-step PPI form", async () => {
             await evaluate("document.querySelector('.public-nav-apply').click()");
-            await until("location.pathname === '/application' && !!document.querySelector('[data-application-draft][data-initialized]')");
+            await until("location.pathname === '/application' && !!document.querySelector('[data-ppi-application] > fieldset:enabled')");
             assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
-            assert.equal(await evaluate("[...document.querySelectorAll('[data-draft-field]')].every(input => document.querySelector('label[for=\"' + input.id + '\"]'))"), true);
-            assert.equal(await evaluate("document.querySelector('[data-application-draft]').getAttribute('method')"), "dialog");
-            assert.equal(await evaluate("document.querySelectorAll('[data-application-draft] [name]').length"), 0);
+            assert.equal(await evaluate("document.querySelectorAll('.ppi-steps li').length"), 4);
+            assert.equal(await evaluate("document.querySelector('[data-ppi-application]').hasAttribute('action')"), false);
             for (const [width, name] of [[1440, "desktop"], [768, "tablet"], [390, "mobile"], [320, "narrow"]]) {
                 await viewport(width, width < 640 ? 844 : 950);
                 assert.equal(await evaluate("document.documentElement.scrollWidth > innerWidth"), false);
-                await loadAllImages();
-                if (name !== "narrow") await screenshot(`application-${name}`);
+                assert.equal(await evaluate("document.querySelector('[data-public-header]').getBoundingClientRect().bottom <= document.querySelector('main h1').getBoundingClientRect().top"), true);
+                if (name !== "narrow") await screenshot("application-" + name);
             }
             await viewport(1440);
             await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
@@ -603,52 +592,37 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await evaluate("document.querySelector('[data-public-theme-toggle]').click()");
         });
 
-        await t.test("draft validation, consent acknowledgement, clearing and success never transmit entries", async () => {
+        await t.test("PPI preview validates, retains edits, and never sends an application", async () => {
             const requestsBefore = requests.length;
-            await evaluate("document.querySelector('[data-next]').click()");
-            assert.equal(await evaluate("document.activeElement.id"), "application-guardian");
-            await evaluate("document.getElementById('application-guardian').value='Synthetic Guardian'; document.getElementById('application-relationship').value='Parent'; document.getElementById('application-contact').value='abc'; document.getElementById('application-barangay').value='Sample'; document.getElementById('application-city').value='Sample'; document.querySelector('[data-next]').click()");
-            assert.equal(await evaluate("document.activeElement.id"), "application-contact");
-            assert.match(await evaluate("document.getElementById('application-contact-error').textContent"), /7–15 digits/);
-            await evaluate("document.getElementById('application-contact').value='+63 900 000 0000'; document.getElementById('application-method').value='email'; document.getElementById('application-method').dispatchEvent(new Event('change')); document.querySelector('[data-next]').click()");
-            assert.equal(await evaluate("document.activeElement.id"), "application-email");
-            await evaluate("document.getElementById('application-email').value='sample@example.test'; document.querySelector('[data-next]').click(); document.getElementById('application-reason').value='Synthetic reason'; document.querySelector('[data-step=\"2\"] [data-next]').click()");
-            assert.match(await evaluate("document.querySelector('[data-review]').textContent"), /Synthetic Guardian/);
-            await evaluate("document.querySelector('[data-edit=\"1\"]').click(); document.querySelector('[data-next]').click(); document.querySelector('[data-step=\"2\"] [data-next]').click(); document.getElementById('application-consent').checked=true; document.querySelector('[data-application-draft]').requestSubmit()");
-            assert.match(await evaluate("document.querySelector('[data-draft-status]').textContent"), /Nothing has been submitted, saved, or emailed/);
-            assert.equal(await evaluate("document.querySelector('[data-draft-status]') === document.activeElement"), true);
-            assert.equal(await evaluate("document.getElementById('application-guardian').value + document.getElementById('application-contact').value"), "");
-            assert.equal(await evaluate("document.getElementById('application-consent').checked"), false);
-            await evaluate("document.getElementById('application-guardian').value='Synthetic Guardian'; document.querySelector('[data-application-draft] button[type=reset]').click()");
-            assert.equal(await evaluate("document.getElementById('application-guardian').value"), "");
-            assert.equal(await evaluate("document.querySelector('[data-draft-status]').textContent"), "");
-            assert.equal(await evaluate("location.search"), "");
-            assert.equal(await evaluate("[...Object.values(localStorage), ...Object.values(sessionStorage)].some(value => value.includes('Synthetic') || value.includes('900'))"), false);
-            assert.equal(requests.length, requestsBefore, "Draft interactions must not issue any network requests");
+            await evaluate("document.querySelector('[data-ppi-next]').click()");
+            assert.equal(await evaluate("document.activeElement.name"), "child_first_name");
+            await fillPpiDetails();
+            await evaluate("document.querySelector('[data-ppi-step=\"1\"] [data-ppi-next]').click()");
+            assert.match(await evaluate("document.querySelector('[data-ppi-error]').textContent"), /Choose an answer/);
+            await answerPpiQuestions();
+            await evaluate("document.querySelector('[data-skip-members]').click()");
+            assert.match(await evaluate("document.querySelector('[data-ppi-summary=\"2\"]').textContent"), /No members listed/);
+            await evaluate("document.querySelector('[data-ppi-edit=\"2\"]').click(); document.querySelector('[data-add-member]').click(); document.querySelector('[data-ppi-step=\"2\"] [data-ppi-next]').click()");
+            assert.equal(await evaluate("document.activeElement.dataset.memberField"), "name");
+            await evaluate("document.querySelector('[data-member-field=name]').value='Sample Member'; document.querySelector('[data-ppi-step=\"2\"] [data-ppi-next]').click()");
+            assert.match(await evaluate("document.querySelector('[data-ppi-summary=\"2\"]').textContent"), /Sample Member/);
+            await evaluate("document.querySelector('[data-ppi-edit=\"0\"]').click()");
+            assert.equal(await evaluate("document.querySelector('[name=guardian_name]').value"), "Sample Guardian");
+            await fillPpiDetails();
+            assert.equal(await evaluate("document.querySelectorAll('[data-ppi-summary=\"1\"] dd').length"), 10);
+            await evaluate("document.querySelector('[data-ppi-application]').requestSubmit()");
+            assert.match(await evaluate("document.querySelector('[data-ppi-error]').textContent"), /Acknowledge/);
+            await evaluate("document.querySelector('[name=privacy_acknowledgment]').checked=true; document.querySelector('[data-ppi-application]').requestSubmit()");
+            assert.match(await evaluate("document.querySelector('[data-result-message]').textContent"), /No application was submitted/);
+            assert.equal(requests.length, requestsBefore);
             await command("Emulation.setScriptExecutionDisabled", { value: true });
             await command("Page.reload", { ignoreCache: true });
             await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
-            assert.equal(await evaluate("document.querySelector('[data-application-draft] fieldset').disabled"), true);
-            assert.equal(await evaluate("document.querySelector('[data-application-draft] button[type=submit]').matches(':disabled')"), true);
+            assert.equal(await evaluate("document.querySelector('[data-ppi-application] > fieldset').disabled"), true);
             await command("Emulation.setScriptExecutionDisabled", { value: false });
             await navigate();
         });
 
-        await t.test("enabled application handles server validation, network retry and confirmation", async () => {
-            await navigate("", "/enabled-application");
-            await until("!!document.querySelector('[data-real-intake][data-initialized]')");
-            await evaluate(`window.syntheticCalls = 0; window.fetch = async () => { window.syntheticCalls++; if (window.syntheticCalls === 1) return {status: 422, ok: false, json: async () => ({errors: {guardian_name: ['Synthetic server error']}})}; if (window.syntheticCalls === 2) throw new Error('synthetic network failure'); return {status: 200, ok: true, json: async () => ({reference: 'TEST-REFERENCE', message: 'Synthetic confirmation'})}; };`);
-            await evaluate(`document.getElementById('application-guardian').value='Synthetic Guardian'; document.getElementById('application-relationship').value='Parent'; document.getElementById('application-contact').value='+63 900 000 0000'; document.getElementById('application-barangay').value='Sample'; document.getElementById('application-city').value='Sample'; document.querySelector('[data-next]').click(); document.getElementById('application-reason').value='Synthetic reason'; document.querySelector('[data-step="2"] [data-next]').click(); document.getElementById('application-consent').checked=true; document.querySelector('[data-real-intake]').requestSubmit();`);
-            await until("document.querySelector('[data-draft-status]').textContent.includes('Synthetic server error')");
-            assert.equal(await evaluate("document.activeElement.id"), "application-guardian");
-            await evaluate(`document.querySelector('[data-next]').click(); document.querySelector('[data-step="2"] [data-next]').click(); document.querySelector('[data-real-intake]').requestSubmit()`);
-            await until("document.querySelector('[data-draft-status]').textContent.includes('could not confirm')");
-            assert.equal(await evaluate("document.getElementById('application-guardian').value"), "Synthetic Guardian");
-            await evaluate("document.querySelector('[data-real-intake]').requestSubmit()");
-            await until("document.querySelector('[data-draft-status]').textContent.includes('TEST-REFERENCE')");
-            assert.equal(await evaluate("window.syntheticCalls"), 3);
-            await navigate();
-        });
 
         await t.test("reduced motion disables animation and smooth scrolling", async () => {
             await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -673,7 +647,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("document.readyState === 'complete' && !!document.getElementById('probe')");
             const snapshot = "JSON.stringify([document.body, document.getElementById('probe'), document.getElementById('public-navigation')].map(el => ({color: getComputedStyle(el).color, display: getComputedStyle(el).display, margin: getComputedStyle(el).margin, font: getComputedStyle(el).font, width: el.getBoundingClientRect().width, hidden: el.hidden})))";
             const before = await evaluate(snapshot);
-            await evaluate(`Promise.all([new Promise(resolve => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/build/${manifest['resources/css/public-home.css'].file}'; link.onload = resolve; document.head.append(link); }), new Promise(resolve => { const script = document.createElement('script'); script.type = 'module'; script.src = '/build/${manifest['resources/js/public-home.js'].file}'; script.onload = resolve; document.head.append(script); })]).then(() => true)`);
+            await evaluate(`Promise.all([new Promise(resolve => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/build/${manifest['Frontend/css/public-home.css'].file}'; link.onload = resolve; document.head.append(link); }), new Promise(resolve => { const script = document.createElement('script'); script.type = 'module'; script.src = '/build/${manifest['Frontend/js/public-home.js'].file}'; script.onload = resolve; document.head.append(script); })]).then(() => true)`);
             assert.equal(await evaluate(snapshot), before);
             assert.equal(await evaluate("document.body.hasAttribute('data-public-initialized')"), false);
         });

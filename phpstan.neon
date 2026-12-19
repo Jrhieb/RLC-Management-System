@@ -4,7 +4,7 @@ includes:
 
 parameters:
     paths:
-        - app/
+        - Backend/
         - bootstrap/app.php
         - config/
         - database/

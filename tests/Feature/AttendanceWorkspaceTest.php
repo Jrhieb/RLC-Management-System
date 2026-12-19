@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class AttendanceWorkspaceTest extends TestCase
 {
+    // Kailangang magkasundo ang manual at NFC entry sa activity context para sa tamang event mapunta ang attendance.
+
     use RefreshDatabase;
 
     private int $beneficiaryNumber = 0;
@@ -43,14 +45,14 @@ class AttendanceWorkspaceTest extends TestCase
 
         $this->get(route('attendance.index'))->assertOk()->assertViewHas('activity', null)
             ->assertSee('Manage Activities')->assertSee(route('activities.index'))
-            ->assertSee($activity->title)->assertSee('Oct 05, 2026')->assertSee('Test venue')
+            ->assertSee($activity->title)->assertSee('data-activity-date="2026-10-05"', false)->assertSee('Test venue')
             ->assertSee('data-start-scanning disabled', false)
             ->assertDontSee('data-uid-form', false);
         $this->get(route('attendance.index', ['activity_id' => $activity->id]))
             ->assertOk()->assertViewHas('activity', fn ($selected) => $selected->is($activity))
-            ->assertSee('Receiving check-ins')->assertSee('Test UID mode')->assertSee('data-uid-fields disabled', false)
+            ->assertSee('Check-in open')->assertSee('Search by name or beneficiary ID')->assertSee('Retry phone NFC')->assertSee('data-uid-fields disabled', false)
             ->assertSee('Mute scan sounds')->assertSee('data-scan-mute', false)
-            ->assertSee('name="nfc_uid" type="password"', false)
+            ->assertSee('name="nfc_uid" inputmode="none"', false)
             ->assertSee('data-scan-announcement role="status" aria-live="polite"', false)
             ->assertSee('data-scan-error-announcement role="alert" aria-live="assertive"', false);
         $this->get(route('activities.show', $activity))->assertOk()->assertSee('Manage Activities');
@@ -58,6 +60,177 @@ class AttendanceWorkspaceTest extends TestCase
         $this->get(route('activities.create'))->assertOk();
         $this->get(route('activities.edit', $activity))->assertOk();
         $this->getJson(route('attendance.index', ['activity_id' => 999999]))->assertUnprocessable();
+    }
+
+    public function test_activity_workflow_is_persisted_and_delete_preserves_attendance(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $activity = $this->activity();
+        $protected = $this->activity();
+        $this->attendance($protected, $this->beneficiary([]), 'nfc', $director);
+
+        $this->actingAs($worker)->patchJson(route('activities.calendar.status', $activity), [
+            'workflow_status' => 'in_review',
+        ])->assertOk();
+        $this->patchJson(route('activities.calendar.status', $activity), [
+            'workflow_status' => 'unknown',
+        ])->assertUnprocessable();
+        $this->deleteJson(route('activities.calendar.destroy', $activity))->assertForbidden();
+
+        $this->actingAs($director)->getJson(route('activities.calendar.index', [
+            'from' => '2026-10-01', 'to' => '2026-10-31',
+        ]))->assertOk()
+            ->assertJsonFragment(['id' => $activity->id, 'status' => 'in_review'])
+            ->assertJsonFragment(['id' => $protected->id, 'hasAttendance' => true]);
+        $this->deleteJson(route('activities.calendar.destroy', $protected))->assertConflict();
+        $this->deleteJson(route('activities.calendar.destroy', $activity))->assertOk();
+        $this->assertModelExists($protected);
+        $this->assertModelMissing($activity);
+    }
+
+    public function test_three_week_grid_filters_by_assignment_and_includes_the_end_of_the_month(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $early = $this->activity();
+        $late = $this->activity();
+        $late->update(['activity_date' => '2026-10-31']);
+        $girl = $this->beneficiary(['full_name' => 'Zoe Reyes', 'sex' => 'female']);
+        $girl->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['full_name' => 'Ana Reyes', 'sex' => 'female'])->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['full_name' => 'Ben Reyes', 'sex' => 'male'])->forceFill(['caseworker_id' => $other->id])->save();
+        $this->attendance($early, $girl, 'nfc', $director);
+
+        $filters = ['format' => 'grid', 'month' => '2026-10', 'caseworker' => $worker->id, 'sort' => 'desc'];
+        $this->actingAs($director)->getJson(route('attendance.index', $filters))
+            ->assertOk()->assertJsonPath('columns.0.id', $early->id)->assertJsonCount(1, 'columns')
+            ->assertJsonPath('hasNextWeeks', true)->assertJsonCount(2, 'rows')
+            ->assertJsonPath('rows.0.group', 'Girls')->assertJsonPath('rows.0.name', 'Zoe Reyes')
+            ->assertJsonPath('rows.0.statuses.'.$early->id, 'present');
+        $this->getJson(route('attendance.index', $filters + ['week_page' => 2]))
+            ->assertOk()->assertJsonPath('columns.0.id', $late->id)->assertJsonPath('hasNextWeeks', false);
+        $filters['caseworker'] = $other->id;
+        $this->actingAs($worker)->getJson(route('attendance.index', $filters))
+            ->assertOk()->assertJsonPath('canFilterCaseworkers', false)->assertJsonCount(2, 'rows')
+            ->assertJsonMissing(['name' => 'Ben Reyes']);
+    }
+
+    public function test_roster_appears_from_registration_week_into_future_months_without_activities(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $this->actingAs($director);
+        $person = $this->beneficiary(['registered_at' => '2027-01-07']);
+        $person->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->beneficiary(['registered_at' => '2027-01-07'])->delete();
+        $grid = ['format' => 'grid', 'month' => '2027-01'];
+
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-01']))
+            ->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(0, 'rows');
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-03']))
+            ->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(1, 'rows')
+            ->assertJsonPath('rows.0.id', $person->id)->assertJsonPath('rows.0.registeredOn', '2027-01-07')
+            ->assertJsonPath('rows.0.statuses', []);
+        $this->getJson(route('attendance.index', $grid + ['week_start' => '2027-01-04']))->assertUnprocessable();
+
+        $person->update(['status' => 'inactive']);
+        $this->actingAs($worker)->getJson(route('attendance.index', [
+            'format' => 'grid', 'month' => '2027-02', 'week_start' => '2027-02-01',
+        ]))->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(1, 'rows')
+            ->assertJsonPath('rows.0.id', $person->id)->assertJsonPath('rows.0.active', false);
+        $this->get(route('attendance.index', ['month' => '2027-02']))->assertOk()
+            ->assertSee($person->full_name)->assertSee('No activities are scheduled this month.');
+    }
+
+    public function test_activities_created_on_the_same_date_have_separate_attendance_columns(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($director);
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSee('data-activity-create-url', false);
+
+        foreach (['Reading session', 'Art session'] as $title) {
+            $this->postJson(route('activities.calendar.store'), [
+                'title' => $title,
+                'activity_date' => '2026-12-08',
+                'development_area' => 'cognitive',
+            ])->assertCreated();
+        }
+
+        $this->getJson(route('attendance.index', ['month' => '2026-12', 'format' => 'grid']))
+            ->assertOk()->assertJsonCount(2, 'columns')
+            ->assertJsonPath('columns.0.title', 'Reading session')
+            ->assertJsonPath('columns.1.title', 'Art session')
+            ->assertJsonPath('columns.0.date', '2026-12-08')
+            ->assertJsonPath('columns.1.date', '2026-12-08');
+    }
+
+    public function test_calendar_preserves_attendance_when_edits_are_rejected_and_directors_archive_an_occurrence(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $payload = [
+            'title' => 'Weekly reading', 'activity_date' => '2026-10-05', 'start_time' => '09:00',
+            'end_time' => '10:00', 'development_area' => 'cognitive', 'location' => 'Library',
+        ];
+        $this->actingAs($director)->postJson(route('activities.calendar.store'), $payload + [
+            'frequency' => 'weekly', 'occurrences' => 3,
+        ])->assertCreated();
+        $series = ProgramActivity::query()->orderBy('activity_date')->get();
+        $this->assertCount(3, $series);
+        $this->assertSame('2026-10-19', $series->last()->activity_date->toDateString());
+        $range = ['from' => '2026-10-01', 'to' => '2026-10-31'];
+        $this->getJson(route('activities.calendar.index', $range))->assertOk()
+            ->assertJsonCount(3, 'activities')->assertJsonPath('activities.0.location', 'Library')
+            ->assertJsonPath('activities.0.endTime', '10:00');
+
+        $second = $series[1];
+        $this->attendance($second, $this->beneficiary(), 'manual', $director);
+        $this->patchJson(route('activities.calendar.update', $series->first()), array_replace($payload, [
+            'activity_date' => '2026-10-06', 'scope' => 'future',
+        ]))->assertUnprocessable();
+        $this->assertSame('2026-10-05', $series->first()->fresh()->activity_date->toDateString());
+        $this->assertSame(1, $second->attendances()->count());
+
+        $this->actingAs($worker)->patchJson(route('activities.calendar.archive', $second), ['archived' => true])->assertForbidden();
+        $this->actingAs($director)->patchJson(route('activities.calendar.archive', $second), ['archived' => true])->assertOk();
+        $this->getJson(route('activities.calendar.index', $range + ['archived' => 1]))->assertOk()
+            ->assertJsonPath('activities.0.id', $second->id);
+        $this->patchJson(route('activities.calendar.archive', $second), ['archived' => false])->assertOk();
+        $this->assertSame(1, $second->attendances()->count());
+    }
+
+    public function test_records_payload_feeds_the_grid_and_the_page_mount(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user);
+        $activity = $this->activity();
+        $this->attendance($activity, $this->beneficiary(['full_name' => 'Grid Person']), 'nfc', $user);
+
+        $this->getJson(route('attendance.index', ['activity_id' => $activity->id]))->assertOk()
+            ->assertJsonPath('records.meta.total', 1)
+            ->assertJsonPath('records.rows.0.beneficiary_name', 'Grid Person')
+            ->assertJsonPath('records.rows.0.source_label', 'NFC')
+            ->assertJsonPath('records.rows.0.number', 1);
+
+        $this->get(route('attendance.index', ['activity_id' => $activity->id]))->assertOk()
+            ->assertSee('data-reui-attendance-records', false)
+            ->assertSee('Grid Person');
+    }
+
+    public function test_roster_grid_pages_ten_beneficiaries_per_page(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director']);
+        $this->actingAs($user);
+        $activity = $this->activity();
+        for ($index = 0; $index < 11; $index++) {
+            $this->beneficiary();
+        }
+
+        $this->getJson(route('attendance.index', ['activity_id' => $activity->id, 'format' => 'grid', 'month' => '2026-10']))
+            ->assertOk()->assertJsonPath('pages', 2)->assertJsonCount(10, 'rows');
     }
 
     public function test_counts_are_real_and_independent_of_search_and_other_activities(): void
@@ -96,7 +269,10 @@ class AttendanceWorkspaceTest extends TestCase
         $response = $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => ' Matching ']));
         $response->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 10 && $rows->total() === 12)
             ->assertSee('Archived')->assertSee('Test Recorder')->assertSee('Oct 05, 2026 - 8:30 AM')
-            ->assertSee('Test UID')->assertDontSee('Excluded person')->assertDontSee('Matching other activity');
+            ->assertSee('Test UID')->assertDontSee('Excluded person');
+        $this->assertFalse($response->viewData('attendances')->contains(
+            fn ($row) => $row->beneficiary?->full_name === 'Matching other activity'
+        ));
         $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => 'Matching', 'page' => 2]))
             ->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 2 && $rows->total() === 12);
 
@@ -130,6 +306,26 @@ class AttendanceWorkspaceTest extends TestCase
             'program_activity_id' => $activity->id, 'beneficiary_id' => $beneficiary->id,
             'source' => 'nfc_test', 'recorded_by' => $user->id,
         ]);
+    }
+
+    public function test_phone_scan_records_nfc_attendance_and_returns_the_profile_once(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $activity = $this->activity();
+        $beneficiary = $this->beneficiary();
+        $beneficiary->forceFill(['nfc_uid' => '04AABBCCDDEEFF'])->save();
+        $url = route('activities.attendance.nfc', $activity);
+        $scan = ['nfc_uid' => '04:aa:bb:cc:dd:ee:ff', 'scan_method' => 'phone'];
+
+        $this->postJson($url, $scan)->assertCreated()
+            ->assertJsonPath('source', 'nfc')
+            ->assertJsonPath('beneficiary.profile_url', route('beneficiaries.show', $beneficiary));
+
+        $this->postJson($url, $scan)->assertOk()
+            ->assertJsonPath('result', 'duplicate')
+            ->assertJsonPath('source', 'nfc');
+
+        $this->assertDatabaseCount('activity_attendances', 1);
     }
 
     public function test_duplicate_uid_requests_return_confirmation_without_replacing_the_original_record(): void

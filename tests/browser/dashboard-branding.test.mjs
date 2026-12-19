@@ -2,8 +2,262 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { delay, staffBrowser } from "./support/staff-browser.mjs";
 
+// Sa browser sinusubok ang focus restoration dahil nakadepende ito sa actual keyboard at DOM behavior.
 const binary = process.env.STAFF_UI_BROWSER;
 const fixtures = process.env.STAFF_UI_FIXTURES;
+
+test("Applications task list exposes stage groups and keyboard-accessible next actions", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const firstAction = "document.querySelector('a[href$=\"#next-application-action\"]')";
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            assert.match(await ui.evaluate("document.querySelector('th[scope=rowgroup]').textContent"), /Screening & shortlist/);
+            assert.equal(await ui.evaluate("document.querySelector('select[name=stage]').options.length"), 6);
+            await ui.evaluate(`${firstAction}.focus()`);
+            assert.equal(await ui.evaluate(`document.activeElement === ${firstAction}`), true);
+            assert.equal(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("My Caseload folders fit desktop and mobile and are reachable by keyboard", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    try {
+        for (const [width, theme] of [[1440, "light"], [390, "dark"]]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("caseworker", "current", "/my-caseload/folders");
+            await ui.theme(theme);
+            await ui.evaluate("document.querySelector('a[data-caseload=beneficiaries]').focus()");
+            assert.equal(await ui.evaluate("new URL(document.activeElement.href).pathname"), "/my-caseload");
+            await ui.key("Tab");
+            assert.equal(await ui.evaluate("new URL(document.activeElement.href).pathname"), "/assigned-applications");
+            assert.ok(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("Caseworker details show labeled forms and locally scrollable private history", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const contactRegion = "document.querySelector('[role=region][aria-labelledby=case-contact-history-title]')";
+    const notes = `${contactRegion}.querySelector('details')`;
+    try {
+        for (const [width, theme] of [[1440, "light"], [390, "dark"]]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("caseworker", "current", "/caseworker-application");
+            await ui.theme(theme);
+            assert.equal(await ui.evaluate("document.querySelector('#case-contact-form input[name=contact_at]').type"), "datetime-local");
+            assert.equal(await ui.evaluate(`${contactRegion}.querySelectorAll('th[scope=col]').length`), 6);
+            assert.ok(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            if (width === 390) {
+                const region = await ui.evaluate(`(() => {
+                    const region = ${contactRegion};
+                    return { scrollWidth: region.scrollWidth, width: region.clientWidth, overflow: getComputedStyle(region).overflowX };
+                })()`);
+                assert.equal(region.overflow, "auto");
+                assert.ok(region.scrollWidth > region.width, JSON.stringify(region));
+            }
+            assert.equal(await ui.evaluate(`${notes}.open`), false);
+            await ui.evaluate(`${notes}.querySelector('summary').focus()`);
+            await ui.key("Enter");
+            await ui.until(`${notes}.open`);
+            assert.match(await ui.evaluate(`${notes}.textContent`), /Synthetic private note/);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("Schedule calendar previews and expands an activity in place", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const date = "document.querySelector('button[aria-controls=calendar-preview-2031-04-28]')";
+    const preview = "document.querySelector('#calendar-preview-2031-04-28')";
+
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate();
+            await ui.evaluate(`${date}.focus()`);
+            await ui.key("Enter");
+            await ui.until(`${date}.getAttribute('aria-pressed') === 'true' && ${preview}.checkVisibility()`);
+            await ui.evaluate(`${preview}.querySelector('summary').focus()`);
+            await ui.key("Enter");
+            await ui.until(`${preview}.querySelector('details').open`);
+            assert.equal(await ui.evaluate(`${preview}.querySelector('p').textContent`), "Calendar test location");
+            assert.equal(await ui.evaluate("location.pathname"), "/dashboard");
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("PPI row options open above the table and respect reduced motion", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const trigger = "document.querySelector('tr:has(ui-submenu) .ppi-row-trigger')";
+
+    try {
+        for (const [width, motion] of [[1440, "no-preference"], [390, "reduce"]]) {
+            await ui.viewport(width, 844);
+            await ui.command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: motion }] });
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            await ui.evaluate(`${trigger}.focus()`);
+            await ui.key("Enter");
+            await ui.until("!!document.querySelector('.ppi-row-menu:popover-open')");
+            assert.equal(await ui.evaluate("getComputedStyle(document.querySelector('.ppi-row-menu:popover-open')).transitionDuration.split(',')[0]"), motion === "reduce" ? "0s" : "0.25s");
+            await ui.evaluate("document.querySelector('.ppi-row-menu:popover-open ui-submenu button').focus()");
+            await ui.key("Enter");
+            await ui.until("!!document.querySelector('.ppi-row-menu:popover-open ui-submenu ui-menu:popover-open')");
+            assert.equal(await ui.evaluate("getComputedStyle(document.querySelector('.ppi-row-menu:popover-open')).overflow"), "visible");
+            assert.match(await ui.evaluate("document.querySelector('ui-submenu ui-menu:popover-open').textContent"), /Fixture Caseworker/);
+            await ui.key("Escape");
+            if (await ui.evaluate("!!document.querySelector('.ppi-row-menu:popover-open')")) await ui.key("Escape");
+            await ui.until("!document.querySelector('.ppi-row-menu:popover-open')");
+            await ui.until(`document.activeElement === ${trigger}`);
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("Applications breakdown keeps filtered totals and returns keyboard focus", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const trigger = "Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Status Breakdown')";
+    try {
+        for (const width of [1440, 390]) {
+            await ui.viewport(width, 844);
+            await ui.navigate("project_director", "current", "/ppi-applications");
+            await ui.evaluate(`${trigger}.focus()`);
+            await ui.key("Enter");
+            await ui.until("document.querySelector('dialog[open] #application-breakdown-title')");
+            assert.match(await ui.evaluate("document.querySelector('dialog[open]').textContent"), /26 applications matching the current filters/);
+            await ui.key("Escape");
+            await ui.until("!document.querySelector('dialog[open]')");
+            await ui.until(`document.activeElement === ${trigger}`);
+            const layout = await ui.evaluate(`({
+                width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+                overflowing: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth && !el.closest('table')).slice(0, 16).map(el => [el.tagName, el.getAttribute('class')?.slice(0, 140), el.getBoundingClientRect().right])
+            })`);
+            assert.ok(layout.scrollWidth <= width, JSON.stringify(layout));
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
+test("staff sidebar keeps its role links and desktop preference across navigation", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    const sidebar = "document.querySelector('[data-flux-sidebar]')";
+    const collapse = "document.querySelector('[data-logo-sidebar-toggle] button')";
+    const logo = "document.querySelector('.rlc-brand-toggle img')";
+    const iconVisible = `getComputedStyle(${collapse}.querySelector('svg')).opacity === '1'`;
+    const systemTrigger = "document.querySelector('[data-system-menu-trigger]')";
+    const systemMenu = "document.querySelector('[data-system-menu]')";
+    const displayLink = `${systemMenu}.querySelector('a[href$="/settings/appearance"]')`;
+    try {
+        await ui.viewport(1440);
+        await ui.navigate("project_director");
+        await until(`${sidebar}.getBoundingClientRect().width === 250`);
+        const links = await evaluate(`Object.fromEntries([...(${sidebar}).querySelectorAll('a[data-flux-sidebar-item]')].map(link => [link.getAttribute('aria-label'), new URL(link.href).pathname]))`);
+        assert.equal(links.Applications, "/ppi-applications");
+        assert.equal(links.Caseworkers, "/account-requests");
+        assert.equal(links["Beneficiary Registry"], "/beneficiaries");
+        assert.equal(links.Activities, "/activities");
+        await until(`getComputedStyle(${logo}).opacity === '1' && !(${iconVisible})`);
+        const point = await evaluate(`(() => { const rect = ${logo}.getBoundingClientRect(); return {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2}; })()`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+        await until(`getComputedStyle(${logo}).opacity === '0' && (${iconVisible})`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 300, y: 100 });
+        await until(`getComputedStyle(${logo}).opacity === '1' && !(${iconVisible})`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...point });
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...point });
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        await ui.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 300, y: 100 });
+        await key("Tab");
+        await evaluate(`${collapse}.focus()`);
+        await until(`${collapse}.getAttribute('aria-label') === 'Toggle sidebar' && (${iconVisible})`);
+        await key(" ");
+        await until(`${sidebar}.getBoundingClientRect().width === 250`);
+        await key("Enter");
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        await evaluate(`${systemTrigger}.focus()`);
+        await key("Enter");
+        await until(`${systemMenu}.matches(':popover-open')`);
+        const menuItems = await evaluate(`[...${systemMenu}.querySelectorAll('[data-flux-menu-item]')].map(item => item.textContent.trim())`);
+        assert.deepEqual(menuItems, ["Records Retention", "Settings and Privacy", "Display and Accessibility", "Logout"]);
+        await evaluate(`${displayLink}.click()`);
+        await until("location.pathname === '/settings/appearance'");
+        await until(`${sidebar}.getBoundingClientRect().width === 76 && ${displayLink}.getAttribute('aria-current') === 'page'`);
+        await ui.navigate("caseworker");
+        await until(`${sidebar}.getBoundingClientRect().width === 76`);
+        assert.equal(await evaluate(`new URL(${sidebar}.querySelector('a[aria-label="Applications"]').href).pathname`), "/assigned-applications");
+        assert.equal(await evaluate(`!!${sidebar}.querySelector('a[aria-label="Caseworkers"]')`), false);
+        await ui.viewport(390, 844);
+        await ui.navigate("caseworker");
+        assert.equal(await evaluate("!!document.querySelector('[data-flux-header] [data-flux-profile]')"), false);
+        assert.equal(await evaluate("document.querySelector('.rlc-dashboard-header-search').getBoundingClientRect().top >= document.querySelector('.rlc-notification-button').getBoundingClientRect().bottom"), true);
+        const mobileToggle = "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]')";
+        await evaluate(`${mobileToggle}.focus()`);
+        await key("Enter");
+        await until(`!${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
+        await until(`${sidebar}.contains(document.activeElement)`);
+        assert.equal(await evaluate(`${sidebar}.getBoundingClientRect().width`), 250);
+        await evaluate(`${systemTrigger}.click()`);
+        await until(`${systemMenu}.matches(':popover-open')`);
+        await key("Escape");
+        await until(`!${systemMenu}.matches(':popover-open') && document.activeElement === ${systemTrigger}`);
+        assert.equal(await evaluate(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`), false);
+        await key("Escape");
+        await until(`${sidebar}.hasAttribute('data-flux-sidebar-collapsed-mobile')`);
+        await until(`document.activeElement === ${mobileToggle}`);
+        assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+    } finally {
+        await ui.close();
+    }
+});
+test("staff dashboard exposes working overview controls at desktop and mobile widths", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until } = ui;
+    try {
+        for (const [width, role, theme] of [[1440, "project_director", "light"], [390, "caseworker", "dark"]]) {
+            await ui.viewport(width, 900);
+            await ui.navigate(role);
+            await ui.theme(theme);
+            assert.equal(await evaluate("document.querySelectorAll('.rlc-staff-metric').length"), 4);
+            assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            await evaluate("document.querySelector('.rlc-chart-values summary').click()");
+            assert.equal(await evaluate("document.querySelector('.rlc-chart-values').open"), true);
+            await evaluate("document.querySelector('.rlc-chart-values summary').click()");
+            const menu = "document.querySelector('[data-flux-menu]:popover-open')";
+            for (const [trigger, urls] of [
+                ["[aria-label^='Participation range']", ["range=3", "range=6", "range=12"]],
+                [".rlc-staff-tools ui-dropdown button", ["area=spiritual"]],
+                [".rlc-activity-actions button", ["/activities/9200", "/activities/9200/edit"]],
+            ]) {
+                await evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`);
+                await until(`!!${menu}`);
+                const links = await evaluate(`[...${menu}.querySelectorAll('a')].map(link => link.href)`);
+                assert.ok(urls.every(url => links.some(link => link.includes(url))), JSON.stringify(links));
+                await evaluate(`${menu}.hidePopover()`);
+            }
+            await evaluate("document.querySelector('[data-dashboard-add-activity]').click()");
+            await until("!!document.querySelector('dialog[open] #dashboard-add-activity-title')");
+            assert.equal(await evaluate("new URL(document.querySelector('dialog[open] form').action).pathname"), "/activities");
+            await ui.key("Escape");
+            await until("!document.querySelector('dialog[open] #dashboard-add-activity-title')");
+            await evaluate("document.querySelector('.rlc-staff-toolbar a[href*=\"tab=upcoming\"]').click()");
+            await until("new URLSearchParams(location.search).get('tab') === 'upcoming'");
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 const geometry = `(() => {
     const selectors = '[data-flux-sidebar], [data-flux-header], .rlc-brand, .rlc-brand-mark, .rlc-dashboard, .rlc-toolbar, .rlc-welcome, .rlc-stats, .rlc-stat, .rlc-panels, .rlc-caseload-panels, .rlc-panel, .rlc-panel-heading, .rlc-chart, .rlc-bar-slot, .rlc-bar, .rlc-caseload-preview li, .rlc-button, .rlc-search, .rlc-date';
     return [...document.querySelectorAll(selectors)].map(el => {
@@ -29,6 +283,95 @@ const contrast = `(() => {
         return { text: el.textContent.trim().slice(0,45), ratio: (Math.max(front,back)+.05)/(Math.min(front,back)+.05), required: parseFloat(css.fontSize)>=24 || (parseFloat(css.fontSize)>=18.66 && parseFloat(css.fontWeight)>=700) ? 3 : 4.5 };
     });
 })()`;
+
+test("Registry drawer and archive cancellation work by keyboard at phone and desktop widths", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    try {
+        for (const width of [375, 1440]) {
+            await ui.viewport(width);
+            await ui.navigate("registry");
+            await ui.theme(width === 375 ? "dark" : "light");
+            await evaluate("document.querySelector('summary[aria-label=\"Actions for Angel Reyes\"]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-preview]')?.getClientRects().length");
+            await evaluate("document.querySelector('[data-registry-preview]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-drawer][open] [data-drawer-value=name]')?.textContent === 'Angel Reyes'");
+            await key("Escape");
+            assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
+            await key("Enter");
+            await until("document.querySelector('[data-registry-archive]')?.getClientRects().length");
+            await evaluate("document.querySelector('[data-registry-archive]').focus()");
+            await key("Enter");
+            await until("document.querySelector('[data-record-archive-dialog][open] [data-record-archive-name]')?.textContent === 'Angel Reyes'");
+            await key("Escape");
+            assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
+            assert.equal(await evaluate("!!document.querySelector('[data-record-archive-dialog][open]')"), false);
+        }
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
+
+test("dashboard theme toggle works by keyboard without changing the responsive layout", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const button = "document.querySelector('.rlc-dashboard-theme')";
+    try {
+        for (const [role, width] of [["caseworker", 375], ["project_director", 1440]]) {
+            await ui.viewport(width);
+            await ui.navigate(role);
+            await ui.theme("light");
+            await ui.until(`${button}.getAttribute('aria-checked') === 'false'`);
+            await ui.evaluate(`${button}.focus()`);
+            await ui.key("Enter");
+            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'true'`);
+            assert.equal(await ui.evaluate(`document.activeElement === ${button}`), true);
+            assert.equal(await ui.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+            assert.equal(await ui.evaluate("localStorage.getItem('flux.appearance')"), "dark");
+            await ui.evaluate("document.querySelector('.rlc-staff-toolbar a[href*=\"tab=upcoming\"]').click()");
+            await ui.until("new URLSearchParams(location.search).get('tab') === 'upcoming'");
+            await ui.until(`${button}.getAttribute('aria-checked') === 'true'`);
+            await ui.navigate(role);
+            await ui.until(`document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'true'`);
+            await ui.evaluate(`${button}.focus()`);
+            await ui.key(" ");
+            await ui.until(`!document.documentElement.classList.contains('dark') && ${button}.getAttribute('aria-checked') === 'false'`);
+        }
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
+
+test("dashboard search shortcut and notification menus return keyboard focus", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    const { evaluate, until, key } = ui;
+    try {
+        await ui.navigate("project_director");
+        await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, cancelable: true}))");
+        assert.equal(await evaluate("document.activeElement.id"), "dashboard-beneficiary-search");
+        await evaluate("document.querySelector('.rlc-notification-button').focus()");
+        await key("Enter");
+        await until("document.querySelector('.rlc-notification-button').getAttribute('aria-expanded') === 'true' && document.querySelector('.rlc-notification-item')");
+        await evaluate("document.querySelector('[aria-label=\"Notification actions\"]').focus()");
+        await key("Enter");
+        await until("document.querySelector('[data-flux-menu]:popover-open')?.textContent.includes('Mark all as read')");
+        await key("Escape");
+        await until("!document.querySelector('[data-flux-menu]:popover-open')");
+        assert.equal(await evaluate("document.querySelector('.rlc-notification-button').getAttribute('aria-expanded')"), "true");
+        await evaluate("document.querySelector('[aria-label=\"Actions for Synthetic notification\"]').focus()");
+        await key("Enter");
+        await until("document.querySelector('[data-flux-menu]:popover-open')?.textContent.includes('Mark as read')");
+        await key("Escape");
+        await key("Escape");
+        assert.equal(await evaluate("document.activeElement.classList.contains('rlc-notification-button')"), true);
+        assert.deepEqual(ui.errors, []);
+    } finally {
+        await ui.close();
+    }
+});
 
 test(
     "staff branding preserves the existing dashboards using isolated browser fixtures",
@@ -73,29 +416,17 @@ test(
                 ),
                 "true",
             );
-            await evaluate(
-                "document.querySelector('[aria-label=\"Refresh notifications\"]').click()",
-            );
+            await evaluate("document.querySelector('[aria-label=\"Notification actions\"]').click()");
+            await until("document.querySelector('[data-flux-menu]:popover-open')");
+            await evaluate("[...document.querySelectorAll('[data-flux-menu]:popover-open [role=menuitem]')].find(item => item.textContent.includes('Refresh notifications')).click()");
             await key("Escape");
             await until(
                 "document.querySelector('.rlc-notification-button').getAttribute('aria-expanded') === 'false'",
             );
-            const trigger =
-                width >= 1024
-                    ? '[data-test="sidebar-menu-button"]'
-                    : "[data-flux-header] [data-flux-profile]";
-            await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
-            await key("Enter");
-            await until("!!document.querySelector('[data-flux-menu]:popover-open')");
-            await key("Escape");
-            await until("!document.querySelector('[data-flux-menu]:popover-open')");
-            assert.equal(
-                await evaluate(`document.activeElement.matches(${JSON.stringify(trigger)})`),
-                true,
-            );
             if (width < 1024) {
+                assert.equal(await evaluate("document.querySelector('[data-flux-header] [data-flux-profile]')"), null);
                 await evaluate(
-                    "document.querySelector('[data-flux-header] ui-sidebar-toggle button').focus()",
+                    "document.querySelector('[data-flux-header] [data-flux-sidebar-toggle]').focus()",
                 );
                 await key("Enter");
                 await until(
@@ -107,6 +438,21 @@ test(
                     ),
                     true,
                 );
+            }
+            const trigger =
+                width >= 1024
+                    ? '[data-test="sidebar-menu-button"]'
+                    : "[data-system-menu-trigger]";
+            await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
+            await key("Enter");
+            await until("!!document.querySelector('[data-flux-menu]:popover-open')");
+            await key("Escape");
+            await until("!document.querySelector('[data-flux-menu]:popover-open')");
+            assert.equal(
+                await evaluate(`document.activeElement.matches(${JSON.stringify(trigger)})`),
+                true,
+            );
+            if (width < 1024) {
                 await key("Escape");
                 await until(
                     "document.querySelector('[data-flux-sidebar]').hasAttribute('data-flux-sidebar-collapsed-mobile')",

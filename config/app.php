@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito kinukuha ng Laravel ang identity, environment, timezone at encryption settings ng application mula sa deployment configuration.
+ */
+
 return [
 
     /*

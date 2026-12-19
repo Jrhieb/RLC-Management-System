@@ -10,6 +10,8 @@ use Tests\Support\TestIsolation;
 
 class TestIsolationTest extends TestCase
 {
+    // Binabato ang unsafe overrides bago mag-boot ang app para ma-verify na fail-closed ang test harness.
+
     #[DataProvider('memoryConnections')]
     public function test_memory_configuration_with_or_without_a_url_is_allowed(?string $url): void
     {

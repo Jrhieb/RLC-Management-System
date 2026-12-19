@@ -1,0 +1,141 @@
+.ppi-caseworker-select {
+    position: relative;
+    display: inline-grid;
+    align-items: center;
+    color: var(--rlcp-text);
+}
+
+.ppi-caseworker-select select {
+    appearance: none;
+    min-width: 8rem;
+    max-width: 13rem;
+    min-height: 2.5rem;
+    padding-inline-end: 1.5rem;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+
+.ppi-caseworker-select select:disabled {
+    color: var(--rlcp-muted);
+    cursor: default;
+}
+
+.ppi-caseworker-select option {
+    background: var(--rlcp-surface);
+    color: var(--rlcp-text);
+}
+
+.ppi-caseworker-select svg {
+    position: absolute;
+    inset-inline-end: 0.125rem;
+    color: var(--rlcp-muted);
+    pointer-events: none;
+}
+
+.ppi-row-actions {
+    --stage-bg: var(--rlcp-canvas);
+    --stage-fg: var(--rlcp-text);
+    --stage-muted: var(--rlcp-muted);
+    --stage-border: var(--rlcp-border);
+    --stage-surface: var(--rlcp-surface);
+    --stage-accent: var(--rlcp-primary);
+    --stage-on-accent: var(--rlcp-primary-text);
+    --dropdown-open-dur: 250ms;
+    --dropdown-close-dur: 150ms;
+    --dropdown-pre-scale: 0.97;
+    --dropdown-closing-scale: 0.99;
+    --dropdown-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --press-scale: 0.97;
+    --press-dur: 150ms;
+    --hover-dur: 150ms;
+}
+
+.ppi-row-trigger {
+    display: inline-grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--stage-fg);
+    cursor: pointer;
+}
+
+.ppi-row-trigger,
+.ppi-row-actions [data-flux-menu-item] {
+    transition:
+        scale var(--press-dur) var(--dropdown-ease),
+        background-color var(--hover-dur) var(--dropdown-ease);
+}
+
+.ppi-row-trigger:hover,
+.ppi-row-actions [data-flux-menu-item][data-active] {
+    background-color: color-mix(in srgb, var(--stage-fg) 7%, var(--stage-bg));
+}
+
+.ppi-row-trigger:active,
+.ppi-row-actions [data-flux-menu-item]:active {
+    scale: var(--press-scale);
+}
+
+.ppi-row-trigger:focus-visible,
+.ppi-row-actions [data-flux-menu-item]:focus-visible {
+    outline: 2px solid var(--stage-accent);
+    outline-offset: 2px;
+}
+
+.ppi-row-trigger[aria-expanded="true"] {
+    background-color: var(--stage-accent);
+    color: var(--stage-on-accent);
+}
+
+.ppi-row-actions [data-flux-menu] {
+    transform-origin: top left;
+    scale: var(--dropdown-closing-scale);
+    opacity: 0;
+    background: var(--stage-surface);
+    color: var(--stage-fg);
+    border-color: var(--stage-border);
+    transition:
+        scale var(--dropdown-close-dur) var(--dropdown-ease),
+        opacity var(--dropdown-close-dur) var(--dropdown-ease),
+        display var(--dropdown-close-dur) allow-discrete,
+        overlay var(--dropdown-close-dur) allow-discrete;
+}
+
+.ppi-row-actions .ppi-row-menu {
+    transform-origin: top right;
+    overflow: visible !important;
+}
+
+.ppi-row-actions [data-flux-menu]:popover-open {
+    scale: 1;
+    opacity: 1;
+    transition-duration: var(--dropdown-open-dur);
+}
+
+.ppi-row-actions [data-flux-menu-submenu] > [data-flux-menu-item] svg {
+    color: var(--stage-muted);
+}
+
+@starting-style {
+    .ppi-row-actions [data-flux-menu]:popover-open {
+        scale: var(--dropdown-pre-scale);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ppi-row-trigger,
+    .ppi-row-actions [data-flux-menu],
+    .ppi-row-actions [data-flux-menu-item] {
+        transition: none !important;
+    }
+
+    .ppi-row-trigger:active,
+    .ppi-row-actions [data-flux-menu-item]:active {
+        scale: none;
+    }
+}

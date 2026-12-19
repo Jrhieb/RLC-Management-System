@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
 {
+    // Tinitingnan ang token at password reset bilang isang flow para mapatunayan ang expected account state pagkatapos gamitin ang link.
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -26,7 +28,9 @@ class PasswordResetTest extends TestCase
     {
         $response = $this->get(route('password.request'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSee('data-auth-initial="forgot"', false)
+            ->assertSee('data-recovery-form', false);
     }
 
     public function test_reset_password_link_can_be_requested(): void
@@ -108,10 +112,11 @@ class PasswordResetTest extends TestCase
                 ->assertRedirect(route('login', absolute: false));
 
             $this->assertGuest();
-            $this->get(route('login'))->assertOk()
+            $this->get(route('login'))->assertRedirect(route('about').'#staff-login');
+            $this->get(route('about'))->assertOk()
                 ->assertSee('Your password has been reset successfully. You can now log in using your new password.')
-                ->assertSee('Log in')->assertDontSee('name="password"', false);
-            $this->get(route('login'))->assertOk()->assertSee('name="password"', false);
+                ->assertSee('data-open-on-load', false)
+                ->assertSee('name="password"', false);
 
             return true;
         });

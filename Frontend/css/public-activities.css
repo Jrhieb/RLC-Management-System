@@ -1,0 +1,42 @@
+/* Pinapanatiling readable ang activity cards at schedule details sa public page. */
+/* Public Activities only; staff activity screens use their existing assets. */
+.rlcp-public.public-activities-page { background: var(--public-surface); }
+.rlcp-public.public-activities-page .activities-masthead { color: var(--public-white); background: linear-gradient(115deg, #32120f, var(--public-charcoal)); border-bottom: 3px solid var(--public-gold); }
+.rlcp-public.public-activities-page:not(.has-public-menu) .activities-masthead .public-header { position: relative; left: auto; transform: none; color: var(--public-white); }
+.rlcp-public.public-activities-page .activities-hero { padding-block: 54px 64px; text-align: center; }
+.rlcp-public.public-activities-page .activities-hero h1 { font-family: Georgia, "Times New Roman", serif; letter-spacing: -.025em; font-size: clamp(2.5rem, 4.8vw, 4.25rem); }
+.rlcp-public.public-activities-page .activities-hero h1::after { content: ""; display: block; width: 72px; height: 3px; margin: 24px auto 20px; background: var(--public-gold); }
+.rlcp-public.public-activities-page .activities-breadcrumb { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.rlcp-public.public-activities-page .activities-breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; }
+.rlcp-public.public-activities-page .public-footer__grid { grid-template-columns: 1.6fr 1fr 1fr; }
+.rlcp-public.public-activities-page .public-footer nav a[aria-current="page"] { color: var(--public-gold); text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 960px) {
+    .rlcp-public.public-activities-page .activities-hero { padding-block: 48px 56px; }
+    .rlcp-public.public-activities-page .public-footer__grid { grid-template-columns: 1.4fr 1fr; }
+}
+@media (max-width: 700px) {
+    .rlcp-public.public-activities-page .activities-hero { padding-block: 36px 48px; }
+    .rlcp-public.public-activities-page .activities-hero h1 { font-size: clamp(2.4rem, 8vw, 3.5rem); }
+    .rlcp-public.public-activities-page .public-footer__grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+    .rlcp-public.public-activities-page .public-footer__grid { grid-template-columns: 1fr; }
+}
+
+.rlcp-public.public-activities-page .about-posts { border-top: 1px solid var(--public-border); background: var(--public-surface); }
+.rlcp-public.public-activities-page .about-posts h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); }
+.rlcp-public.public-activities-page .about-posts__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; align-items: start; }
+.rlcp-public.public-activities-page .about-post a { display: block; color: var(--public-ink); text-decoration: none; border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-soft); }
+.rlcp-public.public-activities-page .about-post a:hover { border-color: var(--public-accent-text); }
+.rlcp-public.public-activities-page .about-post a:focus-visible { outline: 2px solid var(--public-accent-text); outline-offset: 3px; }
+.rlcp-public.public-activities-page .about-post img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 17px 17px 0 0; background: var(--public-border); }
+.rlcp-public.public-activities-page .about-post__content { padding: 20px; }
+.rlcp-public.public-activities-page .about-post h3 { font-size: 1.15rem; line-height: 1.35; }
+.rlcp-public.public-activities-page .about-post p { margin-top: 8px; color: var(--public-muted); font-size: .95rem; }
+.rlcp-public.public-activities-page .about-post__source { display: inline-block; margin-top: 14px; color: var(--public-accent-text); font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 960px) {
+    .rlcp-public.public-activities-page .about-posts__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .rlcp-public.public-activities-page .about-posts__grid { grid-template-columns: 1fr; gap: 16px; }
+}

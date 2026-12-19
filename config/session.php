@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Kinokontrol nito kung saan naka-store ang session at kailan ito mag-e-expire para consistent ang login at multi-step forms.
+ */
+
 use Illuminate\Support\Str;
 
 return [

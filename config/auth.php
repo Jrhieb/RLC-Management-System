@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Itinatali ng config ang session guard sa user provider para pareho ang pinanggagalingan ng identity sa login at password reset.
+ */
+
 use App\Models\User;
 
 return [

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityAttendance;
 use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
+use App\Models\BeneficiaryApplication;
 use App\Models\ProgramActivity;
 use App\Models\User;
 use DOMDocument;
@@ -19,6 +20,8 @@ use Tests\TestCase;
 
 class CaseworkerCaseloadTest extends TestCase
 {
+    // Ang fixtures na may ibang owner ang nagpapatunay na sariling assignments lang ang bumubuo sa caseworker workspace.
+
     use RefreshDatabase;
 
     private int $recordNumber = 0;
@@ -32,6 +35,24 @@ class CaseworkerCaseloadTest extends TestCase
         $this->travelTo(now()->startOfSecond());
     }
 
+    public function test_registry_preview_respects_assignment_and_preserves_a_safe_return_location(): void
+    {
+        $worker = User::factory()->create();
+        $own = $this->record(['full_name' => 'Own preview record', 'caseworker_id' => $worker->id]);
+        $other = $this->record(['full_name' => 'Private preview record', 'caseworker_id' => User::factory()->create()->id]);
+        $return = '/my-caseload?search=Own&page=2';
+
+        $this->actingAs($worker)->getJson(route('beneficiaries.show', [$other, 'preview' => 1]))->assertForbidden();
+        $this->getJson(route('beneficiaries.show', [$own, 'preview' => 1]))
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('name', 'Own preview record')
+            ->assertJsonMissingPath('nfc_uid');
+        $this->get(route('beneficiaries.show', [$own, 'return' => $return]))
+            ->assertOk()->assertSee('href="/my-caseload?search=Own&amp;page=2"', false);
+        $this->get(route('beneficiaries.show', [$own, 'return' => 'https://example.test/beneficiaries']))
+            ->assertOk()->assertDontSee('https://example.test/beneficiaries');
+    }
+
     public function test_empty_personal_dashboard_and_list_exclude_everyone_elses_beneficiaries(): void
     {
         $caseworker = User::factory()->create();
@@ -41,11 +62,75 @@ class CaseworkerCaseloadTest extends TestCase
             ->assertViewHas('caseloadCounts', ['total' => 0, 'active' => 0, 'inactive' => 0])
             ->assertViewHas('caseloadPreview', fn ($records) => $records->isEmpty())
             ->assertSee('No assigned beneficiaries yet.')->assertSee(route('my-caseload.index'))
-            ->assertDontSee('Someone Else')->assertDontSee('Unassigned Person')->assertDontSee('Attendance Overview');
+            ->assertDontSee('Someone Else')->assertDontSee('Unassigned Person')->assertSee('Attendance Overview')
+            ->assertViewHas('activeBeneficiariesCount', 0)->assertViewHas('attendanceCount', 0);
         $this->get(route('my-caseload.index'))->assertOk()->assertViewIs('beneficiaries.index')
             ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 0)
             ->assertSee('No assigned beneficiaries yet.')->assertDontSee('Someone Else');
+        $this->get(route('my-caseload.folders'))->assertOk()
+            ->assertViewHas('beneficiaryCount', 0)->assertViewHas('applicationCount', 0)
+            ->assertSee(route('my-caseload.index'))->assertSee(route('applications.assigned'));
         $this->getJson(route('dashboard.caseload'))->assertOk()->assertJsonPath('counts', ['total' => 0, 'active' => 0, 'inactive' => 0]);
+    }
+
+    public function test_personal_folders_show_only_the_caseworkers_records_and_open_existing_lists(): void
+    {
+        $worker = User::factory()->create();
+        $other = User::factory()->create();
+        $this->record(['full_name' => 'Own active', 'caseworker_id' => $worker->id]);
+        $this->record(['full_name' => 'Own inactive', 'caseworker_id' => $worker->id, 'status' => 'inactive']);
+        $this->record(['full_name' => 'Own archived', 'caseworker_id' => $worker->id])->delete();
+        $this->record(['full_name' => 'Another beneficiary', 'caseworker_id' => $other->id]);
+
+        foreach ([$worker->id => 'Own application', $other->id => 'Another application'] as $id => $name) {
+            BeneficiaryApplication::submit([
+                'guardian_name' => $name, 'contact_number' => '09123456789', 'barangay' => 'Sample',
+                'municipality' => 'Sample', 'reason' => 'Synthetic request',
+            ])->update(['assigned_caseworker_id' => $id]);
+        }
+
+        $folders = route('my-caseload.folders');
+        $response = $this->actingAs($worker)->get($folders, ['X-Registry-Fragment' => 'results'])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertViewHas('beneficiaryCount', 2)->assertViewHas('applicationCount', 1);
+        $xpath = $this->xpath($response->getContent());
+        $this->assertSame(route('my-caseload.index'), $xpath->query('//a[@data-caseload="beneficiaries"]')->item(0)->getAttribute('href'));
+        $this->assertSame(route('applications.assigned'), $xpath->query('//a[@data-caseload="applications"]')->item(0)->getAttribute('href'));
+
+        $this->get(route('my-caseload.index'))->assertOk()->assertSee('Own inactive')->assertDontSee('Own archived')
+            ->assertDontSee('Another beneficiary')->assertSee('Back to My Caseload');
+        $this->get(route('applications.assigned'))->assertOk()->assertSee('Own application')->assertDontSee('Another application')
+            ->assertSee('Back to My Caseload');
+        $this->actingAs(User::factory()->create(['role' => 'project_director']))->get($folders)->assertForbidden();
+    }
+
+    public function test_registry_folders_open_the_role_appropriate_caseload(): void
+    {
+        $first = User::factory()->create(['name' => 'First Caseworker']);
+        $second = User::factory()->create(['name' => 'Second Caseworker']);
+        $this->record(['full_name' => 'First assigned record', 'caseworker_id' => $first->id]);
+        $this->record(['full_name' => 'Second assigned record', 'caseworker_id' => $second->id]);
+        $folders = route('beneficiaries.index', ['tab' => 'caseloads']);
+        $personalList = route('my-caseload.index', ['from' => 'registry']);
+
+        foreach ([[$first, $second, 'First', 'Second'], [$second, $first, 'Second', 'First']] as [$worker, $other, $ownLabel, $otherLabel]) {
+            $html = $this->actingAs($worker)->get($folders)->assertOk()->getContent();
+            $xpath = $this->xpath($html);
+            $card = $xpath->query('//a[@data-caseload="'.$worker->id.'"]')->item(0);
+            $this->assertSame($personalList, $card->getAttribute('href'));
+            $this->assertSame($personalList, $xpath->query('.//a[normalize-space(.)="Open caseload"]', $card->parentNode)->item(0)->getAttribute('href'));
+            $this->assertSame(0, $xpath->query('//a[@data-caseload="'.$other->id.'"]')->length);
+
+            $this->get(route('my-caseload.index', ['from' => 'registry', 'caseworker' => $other->id, 'view' => 'grid', 'search' => 'assigned']))
+                ->assertOk()->assertSee('Selected caseload')->assertViewHas('caseloadName', $worker->name)
+                ->assertSee($ownLabel.' assigned record')->assertDontSee($otherLabel.' assigned record')
+                ->assertSee('Back to Caseloads')->assertSee('name="from" type="hidden" value="registry"', false);
+        }
+
+        $director = User::factory()->create(['role' => 'project_director']);
+        $html = $this->actingAs($director)->get($folders)->assertOk()->getContent();
+        $card = $this->xpath($html)->query('//a[@data-caseload="'.$first->id.'"]')->item(0);
+        $this->assertSame(route('beneficiaries.index', ['caseworker' => $first->id]), $card->getAttribute('href'));
     }
 
     public function test_dashboard_counts_all_assigned_statuses_and_previews_only_the_first_five_in_alphabetical_order(): void
@@ -208,7 +293,7 @@ class CaseworkerCaseloadTest extends TestCase
             ->assertViewHas('beneficiaries', fn ($records) => $records->pluck('id')->all() === [$record->id]);
     }
 
-    public function test_directors_retain_organization_wide_counts_history_and_upcoming_activities(): void
+    public function test_directors_see_organization_wide_counts_and_recent_attendance(): void
     {
         $director = User::factory()->create(['role' => 'project_director', 'approval_status' => 'pending']);
         $one = $this->record(['full_name' => 'First Caseload', 'caseworker_id' => User::factory()->create()->id]);
@@ -225,25 +310,31 @@ class CaseworkerCaseloadTest extends TestCase
         $this->actingAs($director)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
             ->assertViewHas('activeBeneficiariesCount', 3)->assertViewHas('activitiesCount', 1)
             ->assertViewHas('attendanceCount', 1)->assertViewHas('assistanceReleasesCount', 1)
-            ->assertSee('Attendance Overview')->assertSee('Organization Release')->assertSee('Archived Assistance')
-            ->assertSee('Organization-wide activities')->assertDontSee('data-caseload-dashboard', false)
+            ->assertSee('Attendance Overview')->assertSee('First Caseload')->assertSee('Checked in')
+            ->assertDontSee('data-caseload-dashboard', false)
             ->assertDontSee(route('my-caseload.index'));
         $this->get(route('my-caseload.index'))->assertForbidden();
         $this->getJson(route('dashboard.caseload'))->assertForbidden();
     }
 
-    public function test_caseworker_upcoming_activities_remain_authorized_organization_wide_and_separate_from_personal_data(): void
+    public function test_caseworker_sees_todays_organization_wide_activities_with_personal_attendance(): void
     {
         $caseworker = User::factory()->create();
         $this->activity(['title' => 'Past Activity', 'activity_date' => now('Asia/Manila')->subDay()->toDateString()]);
-        $this->activity(['title' => 'Today Activity', 'activity_date' => now('Asia/Manila')->toDateString()]);
+        $todayActivity = $this->activity(['title' => 'Today Activity', 'activity_date' => now('Asia/Manila')->toDateString()]);
+        foreach ([$caseworker, User::factory()->create()] as $index => $worker) {
+            $person = $this->record(['full_name' => 'Attendance Person '.$index, 'caseworker_id' => $worker->id]);
+            ActivityAttendance::create(['program_activity_id' => $todayActivity->id, 'beneficiary_id' => $person->id,
+                'checked_in_at' => now()->utc(), 'source' => 'manual', 'recorded_by' => $worker->id]);
+        }
         $expected = collect();
         foreach (range(1, 6) as $day) {
             $expected->push($this->activity(['title' => 'Upcoming '.$day, 'activity_date' => now('Asia/Manila')->addDays($day)->toDateString()]));
         }
-        $this->actingAs($caseworker)->get(route('dashboard'))->assertOk()->assertSee('Organization-wide activities')
-            ->assertSee('Upcoming 1')->assertSee('Upcoming 5')->assertDontSee('Upcoming 6')->assertDontSee('Past Activity')->assertDontSee('Today Activity')
-            ->assertViewHas('upcomingActivities', fn ($records) => $records->pluck('id')->all() === $expected->take(5)->pluck('id')->all());
+        $this->actingAs($caseworker)->get(route('dashboard'))->assertOk()->assertSee('Today Activity')
+            ->assertViewHas('todaysActivities', fn ($activities) => $activities->modelKeys() === [$todayActivity->id])
+            ->assertSee('Attendance Person 0')->assertDontSee('Attendance Person 1')
+            ->assertViewHas('attendanceCount', 1);
         $this->get(route('activities.show', $expected->first()))->assertOk();
     }
 
@@ -253,7 +344,7 @@ class CaseworkerCaseloadTest extends TestCase
         $caseworker = User::factory()->create(['approval_status' => $status, 'email_verified_at' => $verified ? now() : null]);
         $this->record(['caseworker_id' => $caseworker->id, 'full_name' => 'Restricted Personal Record']);
         $this->actingAs($caseworker);
-        foreach (['dashboard', 'my-caseload.index', 'dashboard.caseload'] as $route) {
+        foreach (['dashboard', 'my-caseload.index', 'my-caseload.folders', 'dashboard.caseload'] as $route) {
             $this->get(route($route))->assertRedirect(route('account.status'));
             $this->getJson(route($route))->assertForbidden()->assertDontSee('Restricted Personal Record');
         }
@@ -339,12 +430,13 @@ class CaseworkerCaseloadTest extends TestCase
         }
         $this->activity();
         $dashboard = $this->actingAs($caseworker)->get(route('dashboard'))->assertOk();
-        $list = $this->get(route('my-caseload.index'))->assertOk();
+        $list = $this->get(route('my-caseload.index', ['from' => 'registry']))->assertOk()
+            ->assertSee('Selected caseload')->assertSee('Back to Caseloads');
         $xpath = $this->xpath($dashboard->getContent());
-        $this->assertCount(3, $xpath->query('//*[@data-caseload-count]'));
+        $this->assertCount(1, $xpath->query('//*[@data-caseload-count="active"]'));
         $this->assertCount(1, $xpath->query('//*[@data-caseload-dashboard]'));
         $this->assertCount(1, $xpath->query('//*[@id="rlc-notification-panel"]'));
-        $this->assertCount(1, $xpath->query('//section[@aria-label="Organization-wide upcoming activities"]'));
+        $this->assertCount(1, $xpath->query('//section[@aria-labelledby="dashboard-today"]'));
         $this->assertCount(1, $xpath->query('//input[@id="dashboard-beneficiary-search"]'));
         $xpath = $this->xpath($list->getContent());
         $this->assertCount(1, $xpath->query('//input[@id="rlcr-search" and @maxlength="100"]'));
@@ -354,12 +446,15 @@ class CaseworkerCaseloadTest extends TestCase
         // Optional local browser fixtures contain only these memory-only test
         // records. They never boot the real application or contain credentials.
         if (getenv('CASELOAD_UI_FIXTURES') === '1') {
-            $directory = storage_path('framework/testing/caseload-ui');
+            $directory = base_path('storage/framework/testing/caseload-ui');
             if (! is_dir($directory)) {
                 mkdir($directory, 0777, true);
             }
             file_put_contents($directory.'/dashboard.html', $dashboard->getContent());
             file_put_contents($directory.'/my-caseload.html', $list->getContent());
+            $director = User::factory()->create(['role' => 'project_director']);
+            $directorDashboard = $this->actingAs($director)->get(route('dashboard'))->assertOk();
+            file_put_contents($directory.'/director-dashboard.html', $directorDashboard->getContent());
         }
     }
 

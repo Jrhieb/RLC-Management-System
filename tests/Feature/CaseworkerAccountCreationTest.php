@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class CaseworkerAccountCreationTest extends TestCase
 {
+    // May regression checks sa disabled staff creation paths para email-first registration ang available na account entry.
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -43,12 +45,12 @@ class CaseworkerAccountCreationTest extends TestCase
         $this->get(route('account-requests.index'))->assertOk()->assertDontSee('Add Caseworker')->assertDontSee('name="password"', false);
     }
 
-    public function test_standard_fortify_registration_is_disabled_and_the_email_first_entry_remains_available(): void
+    public function test_standard_fortify_registration_is_disabled_and_staff_registration_remains_available(): void
     {
         $this->assertFalse(Features::enabled(Features::registration()));
         $this->assertFalse(Route::has('register.store'));
         $this->get(route('register'))->assertOk()->assertSee(route('registration.request'))
-            ->assertDontSee('name="password"', false);
+            ->assertSee('data-registration-completion', false);
         $this->assertDatabaseCount('users', 0);
     }
 }

@@ -1,3 +1,7 @@
+<#
+.SYNOPSIS
+Kinokontrol ang local LAN mail worker at ipinapakita ang status nito gamit ang process at state information.
+#>
 param(
     [ValidateSet('Start', 'Stop', 'Status', 'Inspect')]
     [string] $Action = 'Status'

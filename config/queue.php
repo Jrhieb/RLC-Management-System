@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito pine-define ang queue connections at failed-job storage para maproseso ang background work at ma-review ang mga failure.
+ */
+
 return [
 
     /*

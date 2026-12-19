@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Pinalalawak ang beneficiary schema para ma-store ang personal information na ipinapasok sa profile forms.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

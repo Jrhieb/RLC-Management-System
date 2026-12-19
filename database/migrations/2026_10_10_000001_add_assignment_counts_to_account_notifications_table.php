@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Idinadagdag ang bilang ng assignments sa account notification para makapagpakita ng buod kapag batch ang update.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

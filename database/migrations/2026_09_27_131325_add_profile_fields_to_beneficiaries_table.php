@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Idinadagdag ang mga field na kailangan sa beneficiary profile habang pinapanatili ang dating records.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

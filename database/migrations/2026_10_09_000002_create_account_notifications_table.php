@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Gumagawa ng notification table na may recipient at read status para makapagbilang ng unread updates per user.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

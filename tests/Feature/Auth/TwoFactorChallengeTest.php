@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class TwoFactorChallengeTest extends TestCase
 {
+    // Hiwalay na checkpoint ang second factor bago tuluyang ma-authenticate ang session.
+
     use RefreshDatabase;
 
     protected function setUp(): void

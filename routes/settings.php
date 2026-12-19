@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Dito naka-group ang account settings para ma-apply ang authentication at feature requirements bago buksan ang bawat page.
+ */
+
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Security;

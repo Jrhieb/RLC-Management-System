@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Idinadagdag ang approval state at review metadata para ma-enforce ang staff access review.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

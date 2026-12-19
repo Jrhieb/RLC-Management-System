@@ -1,0 +1,24 @@
+﻿{
+    "rsc":  false,
+    "aliases":  {
+                    "utils":  "@/lib/utils",
+                    "components":  "@/components",
+                    "hooks":  "@/hooks",
+                    "lib":  "@/lib",
+                    "ui":  "@/components/ui"
+                },
+    "tailwind":  {
+                     "config":  "",
+                     "baseColor":  "neutral",
+                     "cssVariables":  true,
+                     "css":  "Frontend/css/app.css",
+                     "prefix":  ""
+                 },
+    "tsx":  true,
+    "style":  "radix-nova",
+    "iconLibrary":  "lucide",
+    "$schema":  "https://ui.shadcn.com/schema.json",
+    "registries":  {
+                       "@reui":  "https://reui.io/r/{style}/{name}.json"
+                   }
+}

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Nag-uugnay sa sinumang nag-check in at sa event para may attendance record per activity.
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

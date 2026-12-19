@@ -35,6 +35,8 @@ use Tests\TestCase;
 
 class RegistrationEmailReliabilityTest extends TestCase
 {
+    // Kasama ang transport uncertainty, rollback, at generic error responses dahil lahat may epekto sa ligtas na registration retry.
+
     private QueueManager $originalQueue;
 
     protected function setUp(): void
@@ -120,6 +122,7 @@ class RegistrationEmailReliabilityTest extends TestCase
                 $this->assertTrue(app(ReviewCaseworkerAccount::class)->execute($director, $account, [
                     'decision' => $kind === 'approved' ? 'approve' : 'reject',
                     'confirmed' => true, 'rejection_reason' => 'Synthetic reason',
+                    'assigned_role' => $kind === 'approved' ? 'caseworker' : null,
                 ]));
             }
         };
@@ -417,7 +420,9 @@ class RegistrationEmailReliabilityTest extends TestCase
     {
         $director = User::factory()->create(['role' => 'project_director']);
         $account = User::factory()->pendingApproval()->create(['email' => 'original@example.test']);
-        $this->assertTrue(app(ReviewCaseworkerAccount::class)->execute($director, $account, ['decision' => 'approve', 'confirmed' => true]));
+        $this->assertTrue(app(ReviewCaseworkerAccount::class)->execute($director, $account, [
+            'decision' => 'approve', 'confirmed' => true, 'assigned_role' => 'caseworker',
+        ]));
         $mail = Mail::queued(AccountDecisionMail::class)->sole();
         match ($change) {
             'deleted' => $account->delete(),

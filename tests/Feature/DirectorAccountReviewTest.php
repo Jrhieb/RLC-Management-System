@@ -18,6 +18,8 @@ use Tests\TestCase;
 
 class DirectorAccountReviewTest extends TestCase
 {
+    // Ang review decision ang state transition, kaya kasama sa checks ang reviewer at persisted decision metadata.
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -36,19 +38,19 @@ class DirectorAccountReviewTest extends TestCase
         User::factory()->pendingApproval()->create(['role' => 'admin', 'name' => 'Non Caseworker']);
 
         $page = $this->get(route('account-requests.index'))->assertOk()->assertSee($pending->name)->assertSee($pending->email)
-            ->assertSee('Request date')->assertSee('Pending')->assertSee('Confirm approval')->assertSee('Confirm rejection')
+            ->assertSee('Pending')->assertSee('Review Account Request')->assertSee('Approve Account')->assertSee('Confirm decline')
             ->assertDontSee($approved->name)->assertDontSee($rejected->name)->assertDontSee('Non Caseworker');
         $xpath = $this->dom($page->getContent());
-        $this->assertSame(2, $xpath->query('//form[@action="'.route('account-requests.review', ['user' => $pending, 'status' => 'pending', 'page' => 1]).'"]')->length);
-        $this->assertSame(2, $xpath->query('//input[@name="confirmed" and @value="1"]')->length);
-        $this->assertSame(1, $xpath->query('//textarea[@name="rejection_reason" and @required and @maxlength="2000"]')->length);
-        $this->assertSame(2, $xpath->query('//dialog[contains(@class, "min-w-0")]')->length);
-        $this->assertSame(2, $xpath->query('//ui-modal[contains(@x-init, "aria-labelledby")]')->length);
+        $this->assertSame(1, $xpath->query('//form[@action="'.route('account-requests.review', ['user' => $pending, 'status' => 'pending', 'page' => 1]).'"]')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="confirmed" and @value="1"]')->length);
+        $this->assertSame(1, $xpath->query('//textarea[@name="rejection_reason" and @maxlength="2000"]')->length);
+        $this->assertSame(2, $xpath->query('//input[@type="radio" and @name="assigned_role"]')->length);
+        $this->assertSame(1, $xpath->query('//ui-modal[contains(@x-init, "aria-labelledby")]')->length);
         $this->get(route('account-requests.index', ['status' => 'all']))->assertOk()->assertSee($pending->name)
             ->assertSee($approved->name)->assertSee($rejected->name)->assertSee('Review explanation')
             ->assertViewHas('accounts', fn ($accounts) => ! $accounts->contains('id', $director->id));
         $this->get(route('account-requests.index', ['status' => 'approved']))->assertOk()->assertSee($approved->name)
-            ->assertDontSee($pending->name)->assertDontSee('Confirm approval')->assertDontSee('Confirm rejection');
+            ->assertDontSee($pending->name)->assertDontSee('Approve Account')->assertDontSee('Confirm decline');
         $this->get(route('account-requests.index', ['status' => ['invalid']]))->assertOk()->assertViewHas('status', 'pending');
         Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
@@ -280,7 +282,7 @@ class DirectorAccountReviewTest extends TestCase
 
     private function decision(string $decision, ?string $reason = null): array
     {
-        return ['decision' => $decision, 'confirmed' => '1', 'rejection_reason' => $reason];
+        return ['decision' => $decision, 'confirmed' => '1', 'rejection_reason' => $reason, 'assigned_role' => 'caseworker'];
     }
 
     private function dom(string $html): DOMXPath

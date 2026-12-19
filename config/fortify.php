@@ -1,8 +1,16 @@
 <?php
 
+/**
+ * Dito naka-configure ang authentication features at limiters. Ito ang baseline ng Fortify para sa mga account workflow.
+ */
+
 use Laravel\Fortify\Features;
 
 return [
+
+    'staff_email_challenge' => env('STAFF_EMAIL_CHALLENGE', false),
+
+    'require_staff_two_factor' => env('REQUIRE_STAFF_TWO_FACTOR', false),
 
     /*
     |--------------------------------------------------------------------------

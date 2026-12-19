@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class BeneficiaryNfcRegistrationTest extends TestCase
 {
+    // Sinusuri ang card at beneficiary ownership para maiwasang mapunta ang NFC association sa ibang record.
+
     use RefreshDatabase;
 
     private int $beneficiaryNumber = 0;

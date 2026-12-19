@@ -26,12 +26,31 @@ use Tests\TestCase;
 
 class AccountApprovalAccessTest extends TestCase
 {
+    // Magkaibang checks ang email verification at approval, kaya may coverage kahit verified na ang pending account.
+
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->withoutVite();
+    }
+
+    public function test_only_the_director_can_review_the_unpublished_launch_policies(): void
+    {
+        $privacy = route('launch-review.privacy');
+        $terms = route('launch-review.terms');
+
+        $this->get($privacy)->assertRedirect(route('login'));
+        $this->get($terms)->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create(['role' => 'caseworker']));
+        $this->get($privacy)->assertForbidden();
+        $this->get($terms)->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $this->get($privacy)->assertOk()->assertSee('Draft for RLCP review')->assertSee('Privacy Notice draft');
+        $this->get($terms)->assertOk()->assertSee('Program applications');
     }
 
     #[DataProvider('restrictedAccounts')]
@@ -138,7 +157,9 @@ class AccountApprovalAccessTest extends TestCase
         $director = User::factory()->create(['role' => 'project_director']);
         $record = $this->record();
         $this->actingAs($user)->get(route('beneficiaries.index'))->assertRedirect(route('account.status'));
-        $this->actingAs($director)->post(route('account-requests.review', $user), ['decision' => 'approve', 'confirmed' => '1'])
+        $this->actingAs($director)->post(route('account-requests.review', $user), [
+            'decision' => 'approve', 'confirmed' => '1', 'assigned_role' => 'caseworker',
+        ])
             ->assertRedirect(route('account-requests.index'));
         $this->actingAs($user->fresh());
         $this->get(route('account.status'))->assertRedirect(route('dashboard'));

@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
 {
+    // Email change lang ang dapat makaapekto sa verification, habang may sariling password check ang account deletion.
+
     use RefreshDatabase;
 
     public function test_profile_page_is_displayed(): void

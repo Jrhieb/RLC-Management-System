@@ -6,6 +6,8 @@ use Tests\TestCase;
 
 class VercelProxyTest extends TestCase
 {
+    // May trusted at untrusted proxy cases dahil forwarded scheme ang nakakaapekto sa HTTPS redirect.
+
     public function test_guest_redirect_uses_https_when_deployed_behind_a_trusted_proxy(): void
     {
         config(['trustedproxy.proxies' => '*']);
