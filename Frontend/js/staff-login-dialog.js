@@ -101,7 +101,9 @@ export function initializeStaffLogin(doc = document) {
         submitPending.hidden = !pending;
     };
 
-    loginForm.addEventListener('submit', (event) => {
+    const feedback = loginForm.querySelector('[data-login-feedback]');
+
+    loginForm.addEventListener('submit', async (event) => {
         if (loginSubmit.disabled) {
             event.preventDefault();
         } else if (!event.defaultPrevented) {
@@ -110,6 +112,42 @@ export function initializeStaffLogin(doc = document) {
                 loginReturn.value = pathname + search + hash;
             }
             setLoginPending(true);
+            if (!feedback || typeof doc.defaultView.fetch !== 'function') return;
+            event.preventDefault();
+            feedback.hidden = true;
+
+            try {
+                const result = await doc.defaultView.fetch(loginForm.action, {
+                    method: 'POST',
+                    body: new FormData(loginForm),
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Staff-Login-Modal': '1' },
+                });
+                const body = await result.json();
+                if (result.ok) {
+                    const destination = body.redirect || (body.two_factor && feedback.dataset.twoFactorUrl);
+                    if (!destination) throw new Error('Missing login destination');
+                    doc.defaultView.location.assign(destination);
+                    return;
+                }
+
+                const emailError = body.errors?.email?.[0];
+                const invalidCredentials = emailError === feedback.dataset.invalidMessage;
+                const field = emailError && !invalidCredentials ? loginEmail : loginPassword;
+                feedback.textContent = invalidCredentials
+                    ? feedback.dataset.credentialsMessage
+                    : (emailError || body.errors?.password?.[0] || (result.status === 429
+                        ? 'Too many login attempts. Please try again later.'
+                        : 'Unable to log in. Refresh the page and try again.'));
+                feedback.hidden = false;
+                loginPassword.value = '';
+                if (dialog.open && activePanel === 'login') field.focus();
+            } catch {
+                feedback.textContent = 'Unable to log in. Refresh the page and try again.';
+                feedback.hidden = false;
+            } finally {
+                setLoginPending(false);
+            }
         }
     });
     doc.defaultView.addEventListener('pageshow', () => setLoginPending(false));

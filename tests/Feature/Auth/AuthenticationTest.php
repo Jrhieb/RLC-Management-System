@@ -39,6 +39,30 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_staff_login_modal_returns_errors_inline_and_redirects_only_after_authentication(): void
+    {
+        $user = User::factory()->create();
+        $this->withHeader('X-Staff-Login-Modal', '1')
+            ->postJson(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+                'login_return_to' => '/about#staff-login',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email')
+            ->assertHeaderMissing('Location');
+        $this->assertGuest();
+
+        $this->withSession(['url.intended' => route('dashboard').'?from=login'])
+            ->postJson(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ])
+            ->assertOk()
+            ->assertJsonPath('redirect', route('dashboard').'?from=login');
+        $this->assertAuthenticatedAs($user);
+    }
+
     #[DataProvider('credentialFailures')]
     public function test_failed_credentials_show_the_same_password_feedback(bool $knownEmail): void
     {

@@ -7,6 +7,7 @@ use Illuminate\Contracts\Support\Responsable;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
+use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Laravel\Passkeys\Http\Responses\PasskeyLoginResponse as DefaultPasskeyLoginResponse;
 
@@ -21,6 +22,15 @@ class ApprovalAwareResponse implements LoginResponse, PasskeyLoginResponse, TwoF
 
     public function toResponse($request)
     {
+        if ($request->routeIs('login.store') && $request->wantsJson() && $request->header('X-Staff-Login-Modal') === '1') {
+            $destination = $request->user()?->requiresAccountReview()
+                ? redirect()->route('account.status')
+                : redirect()->intended(Fortify::redirects('login'));
+            $request->session()->forget('url.intended');
+
+            return response()->json(['redirect' => $destination->getTargetUrl()]);
+        }
+
         if (config('fortify.staff_email_challenge')
             && $this->defaultResponse instanceof DefaultPasskeyLoginResponse && $request->user()?->canAccessStaff()) {
             $request->session()->put(StaffEmailChallenge::VERIFIED_KEY, $request->user()->getKey());
