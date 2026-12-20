@@ -12,6 +12,9 @@
             <p class="staff-login-message"><span>You</span> <span>can</span> <span>serve</span> <span>better.</span></p>
             <img class="staff-login-laptop" src="{{ asset('images/homepage/staff-login-laptop.png') }}" width="1080" height="1350" alt="" loading="lazy" decoding="async">
             <img class="staff-login-mobile" src="{{ asset('images/homepage/staff-login-mobile.png') }}" width="1080" height="1350" alt="" loading="lazy" decoding="async">
+            @if ($panel === 'email-code')
+                <img class="staff-code-devices" src="{{ asset('images/homepage/management-system-devices.png') }}" width="1080" height="1350" alt="" loading="lazy" decoding="async">
+            @endif
             <p class="staff-login-tagline">Driven by Faith.<br><span>Powered by Innovation.</span></p>
         </div>
         <section class="staff-login-content" data-auth-panel="login" @if ($panel !== 'login') hidden @endif>

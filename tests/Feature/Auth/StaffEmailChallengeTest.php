@@ -37,7 +37,7 @@ class StaffEmailChallengeTest extends TestCase
         $this->get($challenge)->assertOk()
             ->assertSee('data-auth-initial="email-code"', false)
             ->assertSee('autocomplete="one-time-code"', false)
-            ->assertSee('Check your inbox')
+            ->assertSeeTextInOrder(['Check', 'your inbox'])
             ->assertSee('j***@example.test')
             ->assertDontSee($user->email)
             ->assertSee('data-code-resend="60"', false);

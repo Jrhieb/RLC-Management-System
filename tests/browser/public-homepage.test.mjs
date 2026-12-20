@@ -375,12 +375,27 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("Staff email codes submit once and show verification progress", async () => {
+            const dialog = "document.querySelector('#staff-login-dialog')";
+            const dialogSize = `[${dialog}.offsetWidth, ${dialog}.offsetHeight]`;
             for (const width of [1440, 390]) {
                 await viewport(width);
+                await navigate("", "/");
+                await evaluate("document.querySelector('.public-nav-login').click()");
+                await until(`${dialog}.open`);
+                const loginSize = await evaluate(dialogSize);
+                if (width === 1440) {
+                    await until("[...document.querySelectorAll('.staff-login-art img')].every(image => image.complete && image.naturalWidth > 0)");
+                }
                 await navigate("", "/staff/sign-in-code");
                 await until("document.querySelector('[data-code-enhanced]') && document.activeElement.id === 'staff-email-verify-code'");
                 const form = "document.querySelector('[data-staff-code-form]')";
                 const submit = `${form}.querySelector('button[type=submit]')`;
+                assert.deepEqual(await evaluate(dialogSize), loginSize);
+                assert.equal(await evaluate("document.querySelector('#staff-email-code-help strong').textContent"), "j***@example.test");
+                assert.equal(await evaluate("getComputedStyle(document.querySelector('.staff-login-art')).display === 'none'"), width === 390);
+                if (width === 1440) {
+                    await until("document.querySelector('.staff-code-devices').naturalWidth > 0");
+                }
                 assert.equal(await evaluate("document.querySelectorAll('.staff-code-slots span').length"), 6);
                 assert.equal(await evaluate("document.querySelector('#staff-login-dialog').scrollWidth <= document.querySelector('#staff-login-dialog').clientWidth"), true);
                 assert.equal(await evaluate(`${submit}.disabled`), true);

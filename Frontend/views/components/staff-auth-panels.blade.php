@@ -43,7 +43,7 @@
 @if ($panel === 'email-code')
     <section class="staff-login-content staff-code" data-auth-panel="email-code">
         <span class="staff-code-icon"><flux:icon.envelope /></span>
-        <h2 id="staff-auth-email-code-title" data-auth-heading tabindex="-1">Check your inbox</h2>
+        <h2 id="staff-auth-email-code-title" data-auth-heading tabindex="-1">Check<br> your inbox</h2>
         <p id="staff-email-code-help" class="staff-login-subtitle">
             @if ($emailVerification)
                 Enter the 6-digit code sent to<br><strong>{{ $emailVerification['email'] }}</strong>
