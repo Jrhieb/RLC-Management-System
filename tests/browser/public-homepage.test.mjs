@@ -375,6 +375,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         });
 
         await t.test("Staff email codes submit once and show verification progress", async () => {
+            await command("Emulation.setFocusEmulationEnabled", { enabled: true });
             const dialog = "document.querySelector('#staff-login-dialog')";
             const dialogSize = `[${dialog}.offsetWidth, ${dialog}.offsetHeight]`;
             for (const width of [1440, 390]) {
@@ -397,6 +398,9 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                     await until("document.querySelector('.staff-code-devices').naturalWidth > 0");
                 }
                 assert.equal(await evaluate("document.querySelectorAll('.staff-code-slots span').length"), 6);
+                const highlightedSlots = "[...document.querySelectorAll('.staff-code-slots span')].flatMap((slot, index) => getComputedStyle(slot).outlineStyle === 'solid' ? [index] : [])";
+                assert.equal(await evaluate("getComputedStyle(document.querySelector('.staff-code-slots')).outlineStyle"), "none");
+                assert.deepEqual(await evaluate(highlightedSlots), [0]);
                 assert.equal(await evaluate("document.querySelector('#staff-login-dialog').scrollWidth <= document.querySelector('#staff-login-dialog').clientWidth"), true);
                 assert.equal(await evaluate(`${submit}.disabled`), true);
                 await evaluate(`window.codeSubmissions = []; ${form}.addEventListener('submit', event => {
@@ -406,7 +410,12 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 await command("Input.insertText", { text: "01234" });
                 assert.deepEqual(await evaluate("codeSubmissions"), []);
                 assert.equal(await evaluate(`${submit}.disabled`), true);
+                assert.deepEqual(await evaluate(highlightedSlots), [5]);
                 if (width === 1440) {
+                    await key("ArrowLeft");
+                    await until(`JSON.stringify(${highlightedSlots}) === '[4]'`);
+                    await key("ArrowRight");
+                    await until(`JSON.stringify(${highlightedSlots}) === '[5]'`);
                     await command("Input.insertText", { text: "5" });
                 } else {
                     await evaluate(`(() => {

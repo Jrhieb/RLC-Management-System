@@ -161,7 +161,7 @@ html:has(.staff-login-dialog[open]) { overflow: hidden; }
     font-variant-numeric: tabular-nums;
 }
 [data-code-enhanced] .staff-code-field input { position: absolute; inset: 0; height: 100%; opacity: 0; }
-.staff-code-field:focus-within .staff-code-slots { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 11px; }
+.staff-code-field input:focus:not([readonly]) + .staff-code-slots [data-code-active] { outline: 2px solid currentColor; outline-offset: 1px; }
 .staff-code-field input[aria-invalid="true"] + .staff-code-slots { color: #b50516; }
 [data-public-theme="dark"] .staff-code-field input[aria-invalid="true"] + .staff-code-slots { color: #ff9099; }
 .staff-code form[aria-busy="false"] .staff-login-submit:disabled {

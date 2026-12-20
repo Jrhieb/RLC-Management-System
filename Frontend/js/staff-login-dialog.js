@@ -1,6 +1,7 @@
 function initializeEmailCode(form, view) {
     const input = form.elements.code;
     const slots = form.querySelector('.staff-code-slots');
+    const digitSlots = Array.from(slots.children);
     const button = form.querySelector('button[type="submit"]');
     const idle = button.querySelector('[data-code-idle]');
     const loading = button.querySelector('[data-login-submit-pending]');
@@ -17,8 +18,14 @@ function initializeEmailCode(form, view) {
         return remaining;
     }
 
+    function highlightActiveSlot() {
+        const active = Math.min(input.selectionStart, length - 1);
+        digitSlots.forEach((slot, index) => slot.toggleAttribute('data-code-active', index === active));
+    }
+
     function render() {
-        Array.from(slots.children).forEach((slot, index) => { slot.textContent = input.value[index] || ''; });
+        digitSlots.forEach((slot, index) => { slot.textContent = input.value[index] || ''; });
+        highlightActiveSlot();
         form.setAttribute('aria-busy', String(pending));
         input.readOnly = pending;
         button.disabled = pending || input.value.length !== length;
@@ -40,6 +47,7 @@ function initializeEmailCode(form, view) {
     }
 
     input.addEventListener('input', update);
+    input.addEventListener('selectionchange', highlightActiveSlot);
     input.addEventListener('paste', (event) => {
         const digits = event.clipboardData?.getData('text').replace(/[^0-9]/g, '') || '';
         if (digits.length < length) return;
