@@ -297,6 +297,34 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             assert.equal(await evaluate("document.activeElement.matches('.public-nav-login')"), true);
         });
 
+        await t.test("Staff password form submits through browser navigation", async () => {
+            await navigate("", "/");
+            await until("document.body.dataset.publicInitialized === 'true'");
+            await evaluate("document.querySelector('.public-nav-login').click()");
+            await until("document.querySelector('#staff-login-dialog').open");
+            const result = await evaluate(`(() => {
+                const button = document.querySelector('[data-login-submit]');
+                const form = button.form;
+                form.elements.email.value = 'staff@example.test';
+                form.elements.password.value = 'test-password';
+                const submissions = [];
+                // Observe the navigation submit without sending credentials out of the fixture.
+                form.addEventListener('submit', event => {
+                    submissions.push({ native: !event.defaultPrevented, busy: form.getAttribute('aria-busy') });
+                    event.preventDefault();
+                });
+                form.requestSubmit();
+                form.requestSubmit();
+                return { submissions, disabled: button.disabled, returnTo: form.elements.login_return_to.value };
+            })()`);
+            assert.deepEqual(result, {
+                submissions: [{ native: true, busy: "true" }, { native: false, busy: "true" }],
+                disabled: true,
+                returnTo: "/",
+            });
+            await navigate();
+        });
+
         await t.test("every public page opens its login popup from header and footer on desktop and mobile", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);

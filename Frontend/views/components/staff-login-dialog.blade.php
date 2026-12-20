@@ -22,10 +22,6 @@
             @endif
             <form method="POST" action="{{ route('login.store') }}" class="staff-login-form">
                 @csrf
-                <p class="staff-login-error" role="alert" data-login-feedback
-                    data-invalid-message="{{ __('auth.failed') }}"
-                    data-credentials-message="{{ __('The login information you entered is incorrect.') }}"
-                    data-two-factor-url="{{ Route::has('two-factor.login') ? route('two-factor.login') : '' }}" hidden></p>
                 <input type="hidden" name="login_return_to" value="{{ request()->getRequestUri() }}">
                 <label for="staff-login-email">Email address</label>
                 <input id="staff-login-email" name="email" type="email" autocomplete="username" placeholder="you@example.com" value="{{ old('email') }}" @if ($errors->has('email') && ! $invalidCredentials) aria-invalid="true" aria-describedby="staff-login-email-error" @endif required>
