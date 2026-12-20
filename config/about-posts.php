@@ -3,6 +3,7 @@
 return [
     [
         'title' => '32 Years of Faithfulness',
+        'category' => 'Faith',
         'summary' => 'RLCP reflects on 32 years of worship, fellowship, and service.',
         'url' => 'https://www.facebook.com/share/p/1CTZSKNbUH/',
         'image' => 'share-1CTZSKNbUH.jpg',
@@ -11,6 +12,7 @@ return [
     ],
     [
         'title' => 'Momentum Youth Fellowship',
+        'category' => 'Community',
         'summary' => 'A youth gathering centered on worship and growing in faith.',
         'url' => 'https://www.facebook.com/photo.php?fbid=122307221054015911&type=3',
         'image' => '122307221054015911.jpg',
@@ -19,6 +21,7 @@ return [
     ],
     [
         'title' => 'Liwayway Camp 2026',
+        'category' => 'Community',
         'summary' => 'An invitation for young people to put their faith into action.',
         'url' => 'https://www.facebook.com/photo/?fbid=122297256710015911',
         'image' => '122297256710015911.jpg',
@@ -27,6 +30,7 @@ return [
     ],
     [
         'title' => 'The Mandate',
+        'category' => 'Faith',
         'summary' => 'An evangelism training event about the call to make disciples.',
         'url' => 'https://www.facebook.com/photo/?fbid=122295515252015911',
         'image' => '122295515252015911.jpg',
@@ -35,6 +39,7 @@ return [
     ],
     [
         'title' => 'Leadership Camp 2026',
+        'category' => 'Education',
         'summary' => 'A three-day leadership camp centered on faith and purpose.',
         'url' => 'https://www.facebook.com/photo/?fbid=122291579414015911',
         'image' => '122291579414015911.jpg',
@@ -43,6 +48,7 @@ return [
     ],
     [
         'title' => 'RLCP 31st Anniversary',
+        'category' => 'Community',
         'summary' => 'The church looks back on its beginnings and celebrates 31 years together.',
         'url' => 'https://www.facebook.com/photo/?fbid=122263584284015911',
         'image' => '122263584284015911.jpg',
@@ -51,6 +57,7 @@ return [
     ],
     [
         'title' => 'Liwayway Camp 2025',
+        'category' => 'Community',
         'summary' => 'A reflection on courage and trusting God in uncertain times.',
         'url' => 'https://www.facebook.com/photo/?fbid=122245893380015911',
         'image' => '122245893380015911.jpg',
@@ -59,6 +66,7 @@ return [
     ],
     [
         'title' => 'Tanglaw Leadership Camp 2025',
+        'category' => 'Education',
         'summary' => 'A leadership camp for senior high and college students at Evangel Bible College.',
         'url' => 'https://www.facebook.com/photo/?fbid=122235647102015911',
         'image' => '122235647102015911.jpg',
@@ -67,6 +75,7 @@ return [
     ],
     [
         'title' => 'Liwayway Camp 2024',
+        'category' => 'Community',
         'summary' => 'A camp gathering at the Albay Provincial Campsite in Ligao City.',
         'url' => 'https://www.facebook.com/photo/?fbid=122176211096015911',
         'image' => '122176211096015911.jpg',
@@ -75,6 +84,7 @@ return [
     ],
     [
         'title' => 'RLCP Anniversary Celebration',
+        'category' => 'Community',
         'summary' => 'A church anniversary invitation to celebrate together.',
         'url' => 'https://www.facebook.com/photo/?fbid=122145460598015911',
         'image' => '122145460598015911.jpg',
@@ -83,6 +93,7 @@ return [
     ],
     [
         'title' => 'Anniversary Talent Showcase',
+        'category' => 'Community',
         'summary' => 'An invitation to share talents for the 29th RLCP anniversary.',
         'url' => 'https://www.facebook.com/photo/?fbid=122141099402015911',
         'image' => '122141099402015911.jpg',
@@ -91,6 +102,7 @@ return [
     ],
     [
         'title' => 'BCCF Cluster Youth Fellowship',
+        'category' => 'Community',
         'summary' => 'A youth fellowship invitation about following Jesus together.',
         'url' => 'https://www.facebook.com/photo?fbid=1057976816973873',
         'image' => '1057976816973873.jpg',
@@ -99,6 +111,7 @@ return [
     ],
     [
         'title' => 'BCCF Young Pro Fellowship',
+        'category' => 'Community',
         'summary' => 'A fellowship gathering for young professionals to connect and grow in faith.',
         'url' => 'https://www.facebook.com/photo?fbid=1057975290307359',
         'image' => '1057975290307359.jpg',
@@ -107,6 +120,7 @@ return [
     ],
     [
         'title' => 'Faith Beyond the Classroom',
+        'category' => 'Education',
         'summary' => 'An encouragement for young people to live out their faith wherever they go.',
         'url' => 'https://www.facebook.com/photo/?fbid=1005189048919317',
         'image' => '1005189048919317.jpg',
@@ -115,6 +129,7 @@ return [
     ],
     [
         'title' => 'Jogging Fellowship at Sawangan Park',
+        'category' => 'Health',
         'summary' => 'A June 2026 gathering for college students and young professionals.',
         'url' => 'https://www.facebook.com/photo/?fbid=998111849627037',
         'image' => '998111849627037.jpg',
@@ -123,6 +138,7 @@ return [
     ],
     [
         'title' => 'Vacation Bible School 2026',
+        'category' => 'Education',
         'summary' => 'The Treasure Hunt program for children at BCCF Anislag.',
         'url' => 'https://www.facebook.com/photo/?fbid=966401289464760',
         'image' => '966401289464760.jpg',
@@ -131,6 +147,7 @@ return [
     ],
     [
         'title' => 'Remember Why Couples Fellowship',
+        'category' => 'Community',
         'summary' => 'An invitation for couples to spend an evening together at Farmplate.',
         'url' => 'https://www.facebook.com/photo/?fbid=912665678171655',
         'image' => '912665678171655.jpg',
@@ -139,6 +156,7 @@ return [
     ],
     [
         'title' => 'Young Adults Love Month Celebration',
+        'category' => 'Community',
         'summary' => 'A fellowship gathering for young adults and professionals at Hulyana Farm.',
         'url' => 'https://www.facebook.com/photo?fbid=912664794838410',
         'image' => '912664794838410.jpg',
@@ -147,6 +165,7 @@ return [
     ],
     [
         'title' => 'Love Restore Youth Fellowship',
+        'category' => 'Faith',
         'summary' => 'A BCCF youth gathering about lasting love.',
         'url' => 'https://www.facebook.com/photo?fbid=901384549299768',
         'image' => '901384549299768.jpg',
@@ -155,6 +174,7 @@ return [
     ],
     [
         'title' => 'BCCF Kids Christmas Costume Contest',
+        'category' => 'Community',
         'summary' => 'A Christmas activity inviting children to take part in a costume contest.',
         'url' => 'https://www.facebook.com/photo/?fbid=866191542819069',
         'image' => '866191542819069.jpg',
@@ -163,6 +183,7 @@ return [
     ],
     [
         'title' => 'Year-End Thanksgiving',
+        'category' => 'Faith',
         'summary' => 'An invitation to end the year with worship and thanksgiving.',
         'url' => 'https://www.facebook.com/photo/?fbid=865228252915398',
         'image' => '865228252915398.jpg',
@@ -171,6 +192,7 @@ return [
     ],
     [
         'title' => 'BCCF 18th Anniversary',
+        'category' => 'Community',
         'summary' => 'An anniversary celebration with the theme Household of Faith.',
         'url' => 'https://www.facebook.com/photo/?fbid=768691509235740',
         'image' => '768691509235740.png',
@@ -179,6 +201,7 @@ return [
     ],
     [
         'title' => 'Building on the Rock',
+        'category' => 'Faith',
         'summary' => 'A reflection on putting the teachings of Jesus into practice.',
         'url' => 'https://www.facebook.com/photo/?fbid=751953094242915',
         'image' => '751953094242915.jpg',
@@ -187,6 +210,7 @@ return [
     ],
     [
         'title' => 'Burias Island Mission Evangelism',
+        'category' => 'Faith',
         'summary' => 'A photo gallery from the BCCF mission trip to Burias Island.',
         'url' => 'https://www.facebook.com/photo/?fbid=703273765777515',
         'image' => '703273765777515.jpg',
@@ -195,6 +219,7 @@ return [
     ],
     [
         'title' => 'BCCF Youth Love Month Celebration',
+        'category' => 'Community',
         'summary' => 'A youth discussion about faith, relationships, and timing.',
         'url' => 'https://www.facebook.com/photo?fbid=626785236759702',
         'image' => '626785236759702.jpg',
@@ -203,6 +228,7 @@ return [
     ],
     [
         'title' => 'Sunday Worship at BCCF',
+        'category' => 'Faith',
         'summary' => 'An invitation to gather for Sunday worship.',
         'url' => 'https://www.facebook.com/photo/?fbid=622769527161273',
         'image' => '622769527161273.jpg',
@@ -211,6 +237,7 @@ return [
     ],
     [
         'title' => 'Forever Grateful',
+        'category' => 'Faith',
         'summary' => 'A year-end gathering for reflection and thanksgiving.',
         'url' => 'https://www.facebook.com/photo/?fbid=590888250349401',
         'image' => '590888250349401.jpg',
@@ -219,6 +246,7 @@ return [
     ],
     [
         'title' => 'Sunday Worship and Community',
+        'category' => 'Faith',
         'summary' => 'An invitation to spend Sunday in worship and fellowship.',
         'url' => 'https://www.facebook.com/photo/?fbid=584189674352592',
         'image' => '584189674352592.jpg',
@@ -227,6 +255,7 @@ return [
     ],
     [
         'title' => 'The Joy of His Love',
+        'category' => 'Faith',
         'summary' => 'A Sunday gathering centered on faith and worship.',
         'url' => 'https://www.facebook.com/photo/?fbid=569832799121613',
         'image' => '569832799121613.jpg',
@@ -235,6 +264,7 @@ return [
     ],
     [
         'title' => 'Sunday Worship Setlist',
+        'category' => 'Faith',
         'summary' => 'BCCF shares the music for its Sunday worship service.',
         'url' => 'https://www.facebook.com/photo/?fbid=540897632225237',
         'image' => '540897632225237.jpg',
@@ -243,6 +273,7 @@ return [
     ],
     [
         'title' => 'Free Dental Care Workshop',
+        'category' => 'Health',
         'summary' => 'BCCF announces a dental care workshop for mothers.',
         'url' => 'https://www.facebook.com/photo/?fbid=533468572758036',
         'image' => '533468572758036.jpg',

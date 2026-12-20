@@ -124,7 +124,6 @@
 }
 
 /* Home-only navigation and visual hierarchy. */
-.public-landing-page.has-public-menu.public-nav-scrolled .public-header { padding-block: 5px; }
 .public-landing-page .landing-hero__tagline { margin: 0 0 16px; color: var(--public-accent-text); text-transform: uppercase; }
 .public-landing-page .landing-hero__tagline::before { content: ""; display: inline-block; width: 28px; height: 3px; background: var(--public-gold); vertical-align: middle; margin-right: 10px; }
 .public-landing-page .landing-hero h1 { font-size: clamp(2.25rem, 4vw, 3.6rem); line-height: 1.08; }
@@ -144,6 +143,7 @@
 .public-landing-page [type=search]::placeholder { color: var(--public-muted); }
 
 /* Application preparation and questions. */
+.public-landing-page #application-guide { padding-top: 0; }
 .public-landing-page .home-guide, .public-landing-page .home-faq {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; gap: clamp(32px, 6vw, 90px);
 }
@@ -216,7 +216,7 @@
 /* Mobile dashboard showcase */
 .public-landing-page .staff-showcase {
     scroll-margin-top: 100px;
-    padding-top: 0;
+    padding-top: clamp(48px, 6vw, 88px);
     background: var(--public-surface);
     overflow: hidden;
 }
