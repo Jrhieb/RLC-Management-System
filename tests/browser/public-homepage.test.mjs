@@ -214,6 +214,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await key("Tab");
             await key("Enter");
             await until("location.pathname === '/community/activities' && document.body?.dataset.publicInitialized === 'true'");
+            await evaluate("Promise.all([...document.querySelectorAll('.feature-slide img')].map(img => { img.loading = 'eager'; return img.decode(); })).then(() => true)");
             await navigate("#contact");
             await until("document.body.dataset.publicInitialized === 'true'");
             await evaluate("document.querySelector('[data-menu-toggle]').click(); document.querySelector('[data-public-navigation] a[href$=\"/contact\"]').click()");
@@ -325,7 +326,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("every public page opens its login popup from header and footer on desktop and mobile", async () => {
+        await t.test("every public page opens its login popup from the header on desktop and mobile", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
                 for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
@@ -333,7 +334,8 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('#staff-login-dialog').length"), 1, `${pathname} includes one login popup`);
                     const links = await evaluate("[...document.querySelectorAll('a')].filter(link => new URL(link.href).pathname === '/login' && !link.closest('dialog')).length");
-                    assert.ok(links >= 2, `${pathname} exposes header and footer login links`);
+                    assert.ok(links >= 1, `${pathname} exposes a login link`);
+                    assert.equal(await evaluate("document.querySelector('footer [data-staff-login-open], footer [data-registration-open]')"), null);
                     for (let index = 0; index < links; index++) {
                         if (width === 390 && index === 0) {
                             await evaluate("document.querySelector('[data-menu-toggle]').click()");
@@ -356,8 +358,10 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                             const capture = await command("Page.captureScreenshot", { format: "png", clip });
                             await writeFile(path.join(screenshots, "staff-login-" + width + ".png"), Buffer.from(capture.data, "base64"));
                         }
+                        // Wait for the close handler to restore focus before testing another opener.
+                        await evaluate("document.querySelector('#staff-login-dialog').addEventListener('close', event => event.target.dataset.testClosed = 'true', { once: true }); delete document.querySelector('#staff-login-dialog').dataset.testClosed");
                         await key("Escape");
-                        await until("!document.querySelector('#staff-login-dialog').open");
+                        await until("!document.querySelector('#staff-login-dialog').open && document.querySelector('#staff-login-dialog').dataset.testClosed === 'true'");
                         const focusTarget = width === 390 && index === 0
                             ? "document.querySelector('[data-menu-toggle]')"
                             : `[...document.querySelectorAll('a')].filter(link => new URL(link.href).pathname === '/login' && !link.closest('dialog'))[${index}]`;
@@ -434,23 +438,13 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
-        await t.test("Footer and login links open the registration overlay", async () => {
+        await t.test("Login links open the registration overlay", async () => {
             for (const width of [1440, 390]) {
                 await viewport(width);
                 for (const pathname of ["/", "/about", "/programs", "/community/activities", "/application"]) {
                     await navigate("", pathname);
                     await until("document.body.dataset.publicInitialized === 'true'");
                     assert.equal(await evaluate("document.querySelectorAll('[data-registration-dialog]').length"), 1, `${pathname} includes one registration popup`);
-                    if (await evaluate("!!document.querySelector('footer a[data-registration-open]')")) {
-                        await evaluate("document.querySelector('footer a[data-registration-open]').focus()");
-                        await key("Enter");
-                        await until("document.querySelector('[data-registration-dialog]').open");
-                        assert.equal(await evaluate("document.activeElement.matches('[data-registration-dialog] input[name=first_name]')"), true);
-                        assert.equal(await evaluate("location.pathname"), pathname);
-                        await key("Escape");
-                        await until("!document.querySelector('[data-registration-dialog]').open && !document.body.classList.contains('registration-scroll-locked')");
-                        assert.equal(await evaluate("document.activeElement.matches('footer a[data-registration-open]')"), true);
-                    }
                     if (width === 390) await evaluate("document.querySelector('[data-menu-toggle]').click()");
                     await evaluate("document.querySelector('.public-nav-login').focus()");
                     await key("Enter");
@@ -606,11 +600,11 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 if (url.hash && url.pathname === "/") assert.ok(html.includes(`id="${url.hash.slice(1)}"`), href);
                 if (url.hash && url.pathname === "/programs") assert.equal(await evaluate(`!!document.getElementById(${JSON.stringify(url.hash.slice(1))})`), true);
             }
-            await evaluate("document.querySelector('.programs-hero a').focus()");
-            await key("Enter");
-            await until("location.hash === '#program-overview'");
+            assert.equal(await evaluate("document.querySelector('.programs-hero h1').textContent"), "Risen Lord Programs");
+            assert.equal(await evaluate("document.querySelector('.programs-hero .banner-action, #program-search')"), null);
             for (const [width, name] of [[1440, "desktop"], [1024, null], [768, "tablet"], [390, "mobile"], [320, null]]) {
                 await viewport(width, width < 640 ? 844 : 950);
+                assert.equal(await evaluate("document.querySelector('.programs-hero img').offsetWidth"), await evaluate("document.documentElement.clientWidth"));
                 const overflow = await evaluate("[...document.body.querySelectorAll('*')].filter(element => { const rect = element.getBoundingClientRect(); return rect.width && (rect.right > document.documentElement.clientWidth + 1 || rect.left < -1); }).map(element => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width })).slice(0, 12)");
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false, `Programs overflow at ${width}px: ${JSON.stringify(overflow)}`);
                 if (name) {
@@ -651,6 +645,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await until("document.readyState === 'complete' && !document.body.dataset.publicInitialized");
             await viewport(320, 844);
             assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false);
+            assert.equal(await evaluate("document.querySelector('.programs-hero .banner-action')"), null);
             await evaluate("document.querySelector('.programs-article-preview summary').focus()");
             await key("Enter");
             assert.equal(await evaluate("document.querySelector('.programs-article-preview').open"), true);
@@ -668,16 +663,162 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                 await viewport(width, 844);
                 await navigate("", "/community/activities");
                 await until("document.body.dataset.publicInitialized === 'true'");
-                assert.equal(await evaluate("document.querySelector('h1').textContent"), "Community in Action");
+                assert.equal(await evaluate("document.querySelector('h1').textContent"), "Risen Lord Activities");
                 assert.equal(await evaluate("document.querySelector('[data-public-navigation] [aria-current]').textContent.trim()"), "Activities");
-                assert.equal(await evaluate("document.querySelectorAll('.about-post').length"), 31);
-                assert.equal(await evaluate("getComputedStyle(document.querySelector('.about-post img')).objectFit"), "contain");
+                assert.equal(await evaluate("document.querySelector('#story-grid, .activity-tools, .activity-pages')"), null);
+                assert.equal(await evaluate("document.querySelector('.activity-featured').nextElementSibling.classList.contains('activities-contact')"), true);
                 assert.equal(await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), false);
                 await screenshot(width === 1440 ? "activities-desktop" : "activities-mobile");
                 if (width < 960) await evaluate("document.querySelector('[data-menu-toggle]').click()");
                 await evaluate("[...document.querySelectorAll('[data-public-navigation] a')].find(link => link.textContent.trim() === 'Contact').click()");
                 await until("location.pathname === '/contact' && !!document.querySelector('#contact-heading')");
             }
+            await viewport(1440);
+            await navigate();
+        });
+
+        await t.test("Activities banner searches public stories and returns to results", async () => {
+            await navigate("", "/community/activities");
+            await until("document.querySelector('.activities-hero button')?.hidden === false");
+            await evaluate("document.querySelector('.activities-hero button').click()");
+            await until("document.activeElement.matches('#activity-search input')");
+            assert.equal(await evaluate("document.querySelectorAll('.search-matches button').length"), 31);
+            const search = term => evaluate(`(() => {
+                const input = document.querySelector('#activity-search input');
+                input.value = ${JSON.stringify(term)};
+                input.dispatchEvent(new Event('input'));
+                return document.querySelectorAll('.search-matches button').length;
+            })()`);
+            assert.equal(await search("zzzzzz"), 0);
+            assert.equal(await search("dental health"), 1);
+            await key("Enter");
+            await until("document.querySelector('.activity-preview').open");
+            assert.equal(await evaluate("document.querySelector('#preview-title').textContent"), "Free Dental Care Workshop");
+            await key("Escape");
+            await until("document.activeElement.matches('.search-matches button')");
+            assert.equal(await evaluate("document.querySelector('#activity-search input').value"), "dental health");
+            await key("Escape");
+            await until("!document.querySelector('#activity-search').open");
+        });
+
+        await t.test("Featured activities autoplay without controls and respect reduced motion", async () => {
+            await viewport(1440);
+            await navigate("", "/community/activities");
+            await until("document.querySelector('.activity-featured')?.hidden === false");
+            await command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+            await evaluate("document.querySelector('.activity-featured').scrollIntoView({block:'center', behavior:'instant'})");
+            await until("document.querySelector('.feature-intro [aria-live]').getAttribute('aria-live') === 'off'");
+            const current = () => evaluate("document.querySelector('.feature-intro h2').textContent");
+            assert.equal(await current(), "32 Years of Faithfulness");
+            const left = () => evaluate("document.querySelector('.feature-slide').getBoundingClientRect().left");
+            let previous = await left();
+            for (let sample = 0; sample < 4; sample++) {
+                await delay(350);
+                const next = await left();
+                assert.ok(next > previous, "Posters should glide right without user input");
+                previous = next;
+            }
+            await until("document.querySelector('.feature-slide:last-of-type').dataset.offset === '0'");
+            assert.equal(await current(), "Liwayway Camp 2025");
+            const aligned = () => evaluate(`(() => {
+                const center = element => {
+                    const rect = element.getBoundingClientRect();
+                    return rect.left + rect.width / 2;
+                };
+                const axis = center(document.querySelector('.feature-stage'));
+                const distance = element => Math.abs(center(element) - axis);
+                const nearest = [...document.querySelectorAll('.feature-slide')].sort((a, b) => distance(a) - distance(b))[0];
+                const heading = document.querySelector('.feature-intro h2');
+                return distance(heading) < 1 && heading.textContent === nearest.querySelector('img').alt
+                    && document.querySelector('.feature-intro p').textContent === nearest.dataset.summary;
+            })()`);
+            assert.equal(await aligned(), true);
+            await until(`(() => {
+                const stage = document.querySelector('.feature-stage').getBoundingClientRect();
+                const card = document.querySelector('.feature-slide:last-of-type').getBoundingClientRect();
+                return Math.abs(card.left + card.width / 2 - stage.left - stage.width / 2) < 8;
+            })()`);
+            assert.equal(await aligned(), true);
+            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+            await until("document.querySelector('.feature-intro [aria-live]').getAttribute('aria-live') === 'polite'");
+            const stopped = await left();
+            await delay(500);
+            assert.equal(await left(), stopped);
+            assert.equal(await current(), "Liwayway Camp 2025");
+            await command("Emulation.setEmulatedMedia", { features: [] });
+            await evaluate("document.querySelector('.feature-explore').focus()");
+            await key("Enter");
+            await until("document.querySelector('.activity-preview').open");
+            await key("Escape");
+            await until("document.activeElement.matches('.feature-explore')");
+            const resumed = await left();
+            await delay(500);
+            assert.ok(await left() > resumed, "Autoplay resumes after Escape restores focus to View story");
+        });
+
+        await t.test("Activities carousel and stats open public stories without the gallery", async () => {
+            await navigate("", "/community/activities");
+            await until("document.querySelector('.activity-featured')?.hidden === false");
+            const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+            assert.deepEqual(await evaluate("[...document.querySelectorAll('.activity-stats strong')].map(el => el.textContent)"),
+                ["All Activities", "Education", "Health & Wellness", "Faith & Community"]);
+            for (const width of [1440, 1024, 768, 390, 320]) {
+                await viewport(width);
+                assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+                assert.equal(await evaluate("getComputedStyle(document.querySelector('.activity-stats')).gridTemplateColumns.split(' ').length"),
+                    width > 1024 ? 4 : 2);
+            }
+            assert.equal(await evaluate("document.querySelectorAll('.feature-slide').length"), 7);
+            assert.equal(await evaluate("document.querySelectorAll('.feature-controls, .feature-playback').length"), 0);
+            const dragPoster = async distance => {
+                const { x, y } = await evaluate(`(() => {
+                    const stage = document.querySelector('.feature-stage');
+                    stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+                    const rect = stage.getBoundingClientRect();
+                    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                })()`);
+                await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+                await command("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+                await command("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+                for (const fraction of [0.25, 0.5, 1]) {
+                    await command("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + distance * fraction, y, button: "left", buttons: 1 });
+                }
+                assert.equal(await evaluate("document.querySelector('.feature-stage').classList.contains('is-dragging')"), true);
+                await command("Input.dispatchMouseEvent", { type: "mouseReleased", x: x + distance, y, button: "left", clickCount: 1 });
+                assert.equal(await evaluate("document.querySelector('.activity-preview').open"), false);
+            };
+            await dragPoster(80);
+            await evaluate("document.querySelector('.feature-slide[tabindex=\"0\"]').focus()");
+            await key("Enter");
+            await until("document.querySelector('.activity-preview').open");
+            assert.equal(await evaluate("document.querySelector('#preview-title').textContent"), "Liwayway Camp 2025");
+            await key("Escape");
+            await until("!document.querySelector('.activity-preview').open");
+            await key("ArrowRight");
+            await dragPoster(-80);
+            await until("document.querySelector('.feature-intro h2').textContent === 'Momentum Youth Fellowship'");
+            for (const [topic, count] of [["All", 31], ["Education", 4], ["Faith & Community", 25], ["Health", 2]]) {
+                await evaluate(`document.querySelector('[data-stat="${topic}"]').focus()`);
+                await key("Enter");
+                await until("document.querySelector('.activity-preview').open");
+                assert.equal(await evaluate("document.querySelector('[data-stat][aria-expanded=true]').dataset.stat"), topic);
+                assert.equal(await evaluate("document.querySelector('.preview-nav span').textContent"), "1 / " + count);
+                await key("Escape");
+                await until("document.activeElement.matches('[data-stat][aria-expanded=false]')");
+                assert.equal(await evaluate("document.activeElement.dataset.stat"), topic);
+            }
+            await click('[data-stat="Health"]');
+            await key("ArrowRight");
+            assert.equal(await evaluate("document.querySelector('#preview-title').textContent"), "Free Dental Care Workshop");
+            await click(".activity-preview [data-save]");
+            await key("Escape");
+            await navigate("", "/community/activities");
+            await until("document.querySelector('.activity-featured')?.hidden === false");
+            await click('[data-stat="Health"]');
+            await key("ArrowRight");
+            assert.equal(await evaluate("document.querySelector('.activity-preview [data-save]').getAttribute('aria-pressed')"), "true");
+            await click(".activity-preview [data-save]");
+            await key("Escape");
             await viewport(1440);
             await navigate();
         });
