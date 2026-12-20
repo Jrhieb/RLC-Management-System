@@ -211,6 +211,36 @@
     @keyframes home-enter { from { opacity: 0; transform: translateY(10px); } }
 }
 
+@supports (animation-timeline: view()) and (view-timeline-name: --home-photo-view) and (animation-range: entry 0% entry 35%) {
+    @media (prefers-reduced-motion: no-preference) {
+        .public-landing-page :is(.landing-support, .home-guide):not(:focus-within) {
+            animation: home-section-reveal auto cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 35%;
+        }
+
+        .public-landing-page .support-gallery {
+            view-timeline-name: --home-photo-view;
+        }
+
+        .public-landing-page .support-art:first-child {
+            animation: home-image-reveal auto cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-timeline: --home-photo-view;
+            animation-range: entry 0% entry 35%;
+        }
+
+        @keyframes home-section-reveal {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes home-image-reveal {
+            from { transform: scale(0.98); }
+            to { transform: scale(1); }
+        }
+    }
+}
+
 @media (min-width: 961px) and (max-width: 1150px) {
     .public-landing-page.has-public-menu .public-header .public-brand__wordmark > span { display: none; }
     .public-landing-page .public-header .public-navigation { gap: 4px; }

@@ -404,6 +404,28 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
             await navigate();
         });
 
+        await t.test("Home reveals follow scroll and respect reduced motion", async () => {
+            await viewport(1440, 900);
+            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+            await navigate("", "/");
+            for (const selector of [".landing-support", ".home-guide"]) {
+                await evaluate("window.scrollTo({top: 0, behavior: 'instant'})");
+                await until(`getComputedStyle(document.querySelector('${selector}')).opacity === '0'`);
+                await evaluate(`document.querySelector('${selector}').scrollIntoView({block: 'start', behavior: 'instant'})`);
+                await until(`getComputedStyle(document.querySelector('${selector}')).opacity === '1'`);
+            }
+            const photoTransform = "getComputedStyle(document.querySelector('.support-art:first-child')).transform";
+            await evaluate("window.scrollTo({top: 0, behavior: 'instant'})");
+            await until(`Math.abs(new DOMMatrix(${photoTransform}).a - 0.98) < 0.001`);
+            await evaluate("document.querySelector('.support-gallery').scrollIntoView({block: 'start', behavior: 'instant'})");
+            await until(`${photoTransform} === 'matrix(1, 0, 0, 1, 0, 0)'`);
+
+            await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+            assert.equal(await evaluate(photoTransform), "none");
+            assert.equal(await evaluate("[...document.querySelectorAll('.landing-support, .home-guide')].every(section => getComputedStyle(section).animationName === 'none' && getComputedStyle(section).opacity === '1')"), true);
+            await command("Emulation.setEmulatedMedia", { features: [] });
+        });
+
         await t.test("Home programs, preparation and FAQ stay usable across widths", async () => {
             await navigate("", "/");
             for (const width of [320, 390, 768, 1024, 1366, 1920]) {

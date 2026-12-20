@@ -89,7 +89,7 @@
                     + ($impact ?: ['Community stories shared' => count(config('about-posts'))]);
             @endphp
             <div class="landing-support">
-                <div data-public-reveal="lines">
+                <div>
                     <p class="support-place"><x-public.icon name="pin" /> Daraga, Albay</p>
                     <h2 id="help-title">How We Help</h2>
                     <p class="support-intro">See how our church supports children and families, from their first Bible lessons to serving their neighbors.</p>
@@ -119,7 +119,7 @@
 
         <section id="application-guide" class="public-section public-container" aria-labelledby="application-help-title">
             <div class="home-guide">
-                <div data-public-reveal="lines">
+                <div>
                     <p class="support-place">Beneficiary program</p>
                     <h2 id="application-help-title">How to Apply</h2>
                     <ol>
