@@ -31,6 +31,6 @@
     </main>
     <x-public.footer />
     <x-registration.dialog />
-    <x-staff-login-dialog :panel="$staffAuthPanel ?? 'login'" />
+    <x-staff-login-dialog :panel="$staffAuthPanel ?? 'login'" :email-verification="$staffEmailVerification ?? null" />
 </body>
 </html>

@@ -1,3 +1,81 @@
+function initializeEmailCode(form, view) {
+    const input = form.elements.code;
+    const slots = form.querySelector('.staff-code-slots');
+    const button = form.querySelector('button[type="submit"]');
+    const idle = button.querySelector('[data-code-idle]');
+    const loading = button.querySelector('[data-login-submit-pending]');
+    const error = form.querySelector('#staff-email-code-error');
+    const resend = form.parentElement.querySelector('[data-code-resend]');
+    const resendAt = view.performance.now() + Number(resend.dataset.codeResend) * 1000;
+    const length = input.maxLength;
+    let pending = false;
+
+    function renderResend() {
+        const remaining = Math.max(0, Math.ceil((resendAt - view.performance.now()) / 1000));
+        resend.disabled = pending || remaining > 0;
+        resend.textContent = remaining ? `Resend in 0:${String(remaining).padStart(2, '0')}` : 'Resend code';
+        return remaining;
+    }
+
+    function render() {
+        Array.from(slots.children).forEach((slot, index) => { slot.textContent = input.value[index] || ''; });
+        form.setAttribute('aria-busy', String(pending));
+        input.readOnly = pending;
+        button.disabled = pending || input.value.length !== length;
+        idle.hidden = pending;
+        loading.hidden = !pending;
+        renderResend();
+    }
+
+    function update() {
+        const digits = input.value.replace(/[^0-9]/g, '');
+        if (digits !== input.value) input.value = digits;
+        input.removeAttribute('aria-invalid');
+        if (error) {
+            error.hidden = true;
+            input.setAttribute('aria-describedby', 'staff-email-code-help');
+        }
+        render();
+        if (!pending && input.value.length === length) form.requestSubmit();
+    }
+
+    input.addEventListener('input', update);
+    input.addEventListener('paste', (event) => {
+        const digits = event.clipboardData?.getData('text').replace(/[^0-9]/g, '') || '';
+        if (digits.length < length) return;
+        event.preventDefault();
+        if (digits.length !== length || pending) return;
+        input.value = digits;
+        update();
+    });
+    form.addEventListener('submit', (event) => {
+        if (pending) {
+            event.preventDefault();
+            return;
+        }
+        pending = true;
+        render();
+    });
+
+    slots.hidden = false;
+    form.dataset.codeEnhanced = '';
+    render();
+    if (renderResend()) {
+        const timer = view.setInterval(() => {
+            if (!renderResend()) view.clearInterval(timer);
+        }, 1000);
+    }
+
+    function reset() {
+        pending = false;
+        input.value = '';
+        render();
+    }
+
+    view.addEventListener('pageshow', (event) => { if (event.persisted) reset(); });
+    return reset;
+}
+
 // Pinamamahalaan ang pagbukas at pagsara ng staff login at ang focus pagkatapos gamitin ang dialog.
 export function initializeStaffLogin(doc = document) {
     const dialog = doc.querySelector('#staff-login-dialog');
@@ -9,6 +87,8 @@ export function initializeStaffLogin(doc = document) {
     const loginPassword = dialog.querySelector('#staff-login-password');
     const rejectedPassword = dialog.querySelector('[data-login-rejected]');
     const recoveryForm = dialog.querySelector('[data-recovery-form]');
+    const emailCodeForm = dialog.querySelector('[data-staff-code-form]');
+    const resetEmailCode = emailCodeForm && initializeEmailCode(emailCodeForm, doc.defaultView);
     let panelAnimation;
     let recoveryRequest;
     let activePanel;
@@ -24,7 +104,8 @@ export function initializeStaffLogin(doc = document) {
         dialog.setAttribute('aria-labelledby', heading.id);
         if (focus) {
             const target = name === 'login'
-                ? (next.querySelector('[aria-invalid="true"]') || loginEmail) : heading;
+                ? (next.querySelector('[aria-invalid="true"]') || loginEmail)
+                : (next.querySelector('#staff-email-verify-code') || heading);
             target.focus();
         }
         if (animate && previous !== name && next.animate && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -189,6 +270,7 @@ export function initializeStaffLogin(doc = document) {
     dialog.querySelector('.staff-login-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
         recoveryRequest?.abort();
+        resetEmailCode?.();
         for (const field of dialog.querySelectorAll('[autocomplete=new-password], [autocomplete=one-time-code]')) field.value = '';
         const password = dialog.querySelector('#staff-login-password');
         password.value = '';

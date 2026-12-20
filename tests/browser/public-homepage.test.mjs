@@ -106,6 +106,7 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
         }
         else if (pathname === "/contact") body = await readFile(path.join(fixtures, "contact.html"));
         else if (pathname === "/about") body = await readFile(path.join(fixtures, "about.html"));
+        else if (pathname === "/staff/sign-in-code") body = await readFile(path.join(fixtures, "staff-email-challenge.html"));
         else if (pathname === "/programs") body = await readFile(path.join(fixtures, "programs.html"));
         else if (pathname === "/community/activities") body = await readFile(path.join(fixtures, "activities.html"));
         else if (pathname === "/application") body = await readFile(path.join(fixtures, "application.html"));
@@ -340,6 +341,42 @@ test("public homepage in an isolated browser", { skip: !binary || !fixtureDirect
                         }
                     }
                 }
+            }
+            await viewport(1440);
+            await navigate();
+        });
+
+        await t.test("Staff email codes submit once and show verification progress", async () => {
+            for (const width of [1440, 390]) {
+                await viewport(width);
+                await navigate("", "/staff/sign-in-code");
+                await until("document.querySelector('[data-code-enhanced]') && document.activeElement.id === 'staff-email-verify-code'");
+                const form = "document.querySelector('[data-staff-code-form]')";
+                const submit = `${form}.querySelector('button[type=submit]')`;
+                assert.equal(await evaluate("document.querySelectorAll('.staff-code-slots span').length"), 6);
+                assert.equal(await evaluate("document.querySelector('#staff-login-dialog').scrollWidth <= document.querySelector('#staff-login-dialog').clientWidth"), true);
+                assert.equal(await evaluate(`${submit}.disabled`), true);
+                await evaluate(`window.codeSubmissions = []; ${form}.addEventListener('submit', event => {
+                    if (!event.defaultPrevented) codeSubmissions.push(new FormData(event.target).get('code'));
+                    event.preventDefault();
+                }); true`);
+                await command("Input.insertText", { text: "01234" });
+                assert.deepEqual(await evaluate("codeSubmissions"), []);
+                assert.equal(await evaluate(`${submit}.disabled`), true);
+                if (width === 1440) {
+                    await command("Input.insertText", { text: "5" });
+                } else {
+                    await evaluate(`(() => {
+                        const clipboardData = new DataTransfer();
+                        clipboardData.setData('text/plain', '012 345');
+                        document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData, cancelable: true }));
+                        return true;
+                    })()`);
+                }
+                await until(`${form}.getAttribute('aria-busy') === 'true'`);
+                await evaluate(`${form}.requestSubmit()`);
+                assert.deepEqual(await evaluate("codeSubmissions"), ["012345"]);
+                assert.equal(await evaluate(`${submit}.disabled && !${submit}.querySelector('[data-login-submit-pending]').hidden`), true);
             }
             await viewport(1440);
             await navigate();

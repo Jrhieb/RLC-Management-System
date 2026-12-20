@@ -17,6 +17,8 @@ class StaffEmailChallenge
 
     public const VERIFIED_KEY = 'staff_email_login.verified';
 
+    private const SEND_KEY_PREFIX = 'staff-email-send:';
+
     public function start(Request $request, User $user): void
     {
         $id = Str::random(48);
@@ -39,6 +41,22 @@ class StaffEmailChallenge
             $this->user($challenge);
             $this->send($request, $id, $challenge);
         });
+    }
+
+    /** @return array{email: string, resendIn: int}|null */
+    public function presentation(Request $request): ?array
+    {
+        $challenge = Cache::get($this->key($this->id($request)));
+        if (! is_array($challenge)) {
+            return null;
+        }
+
+        [$local, $domain] = explode('@', $challenge['email'], 2);
+
+        return [
+            'email' => Str::substr($local, 0, 1).'***@'.$domain,
+            'resendIn' => RateLimiter::availableIn(self::SEND_KEY_PREFIX.$challenge['user'].':minute'),
+        ];
     }
 
     public function verify(Request $request, string $code): User
@@ -76,7 +94,7 @@ class StaffEmailChallenge
     /** @param array{user: int, email: string, credential: string, deadline: int, attempts: int, digest?: string} $challenge */
     private function send(Request $request, string $id, array $challenge): void
     {
-        $accountKey = 'staff-email-send:'.$challenge['user'];
+        $accountKey = self::SEND_KEY_PREFIX.$challenge['user'];
         $ipKey = 'staff-email-ip:'.hash('sha256', (string) $request->ip());
         if (! RateLimiter::attempt($ipKey, 15, fn () => true, 3600)
             || ! RateLimiter::attempt($accountKey.':minute', 1, fn () => true, 60)

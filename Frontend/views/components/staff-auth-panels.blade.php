@@ -41,28 +41,44 @@
 @endif
 
 @if ($panel === 'email-code')
-    <section class="staff-login-content" data-auth-panel="email-code">
-        <h2 id="staff-auth-email-code-title" data-auth-heading tabindex="-1">Verify your email code</h2>
-        <p class="staff-login-subtitle">Enter the six-digit code sent to your staff email.</p>
+    <section class="staff-login-content staff-code" data-auth-panel="email-code">
+        <span class="staff-code-icon"><flux:icon.envelope /></span>
+        <h2 id="staff-auth-email-code-title" data-auth-heading tabindex="-1">Check your inbox</h2>
+        <p id="staff-email-code-help" class="staff-login-subtitle">
+            @if ($emailVerification)
+                Enter the 6-digit code sent to<br><strong>{{ $emailVerification['email'] }}</strong>
+            @else
+                Enter the 6-digit code sent to your staff email.
+            @endif
+        </p>
         @if (session('status'))
             <p class="staff-login-status" role="status">{{ session('status') }}</p>
         @endif
-        <form method="POST" action="{{ route('staff-email.verify') }}" class="staff-login-form staff-auth-form">
+        <form method="POST" action="{{ route('staff-email.verify') }}" class="staff-login-form staff-auth-form" data-staff-code-form>
             @csrf
-            <label for="staff-email-verify-code">Sign-in code</label>
-            <input id="staff-email-verify-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" required
-                   @error('code') aria-invalid="true" aria-describedby="staff-email-code-error" @enderror>
+            <label class="public-sr-only" for="staff-email-verify-code">Six-digit verification code</label>
+            <div class="staff-code-field">
+                <input id="staff-email-verify-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" required dir="ltr"
+                    aria-describedby="staff-email-code-help{{ $errors->has('code') ? ' staff-email-code-error' : '' }}" @error('code') aria-invalid="true" @enderror>
+                <div class="staff-code-slots" aria-hidden="true" hidden>
+                    @for ($digit = 0; $digit < 6; $digit++)
+                        <span></span>
+                    @endfor
+                </div>
+            </div>
             @error('code')
                 <p id="staff-email-code-error" class="staff-login-error" role="alert">{{ $message }}</p>
             @enderror
-            <button type="submit" class="staff-login-submit">Verify and sign in</button>
+            <button type="submit" class="staff-login-submit">
+                <span data-code-idle>Verify email</span>
+                <span data-login-submit-pending hidden>Verifying&hellip;</span>
+            </button>
         </form>
-        <div class="staff-login-options">
-            <form method="POST" action="{{ route('staff-email.resend') }}">
-                @csrf
-                <button type="submit" class="staff-auth-action">Resend code</button>
-            </form>
-            <a href="{{ route('login') }}" data-auth-switch="login">Back to sign in</a>
-        </div>
+        <form method="POST" action="{{ route('staff-email.resend') }}" class="staff-code-resend">
+            @csrf
+            <span>Didn’t get it?</span>
+            <button type="submit" class="staff-auth-action" data-code-resend="{{ $emailVerification['resendIn'] ?? 0 }}">Resend code</button>
+        </form>
+        <a class="staff-code-back" href="{{ route('login') }}" data-auth-switch="login">Back to sign in</a>
     </section>
 @endif

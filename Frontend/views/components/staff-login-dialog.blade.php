@@ -1,5 +1,5 @@
 {{-- Binubuksan ulit ang login dialog kapag may auth feedback na dapat makita ng user. --}}
-@props(['panel' => 'login'])
+@props(['panel' => 'login', 'emailVerification' => null])
 @php
     $openLoginDialog = $panel !== 'login' || $errors->has('email') || $errors->has('password') || session('status');
     $invalidCredentials = $panel === 'login' && in_array(__('auth.failed'), $errors->get('email'), true);

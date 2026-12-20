@@ -12,15 +12,17 @@ use Laravel\Fortify\Contracts\LoginResponse;
 
 class StaffEmailChallengeController extends Controller
 {
-    public function show(Request $request): Response|RedirectResponse
+    public function show(Request $request, StaffEmailChallenge $challenge): Response|RedirectResponse
     {
         abort_unless(config('fortify.staff_email_challenge') || $request->session()->has(StaffEmailChallenge::SESSION_KEY), 404);
         if (! $request->session()->has(StaffEmailChallenge::SESSION_KEY)) {
             return redirect()->route('login');
         }
 
-        return response()->view('public.about', ['staffAuthPanel' => 'email-code'])
-            ->header('Cache-Control', 'private, no-store');
+        return response()->view('public.about', [
+            'staffAuthPanel' => 'email-code',
+            'staffEmailVerification' => $challenge->presentation($request),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function verify(Request $request, StaffEmailChallenge $challenge): LoginResponse

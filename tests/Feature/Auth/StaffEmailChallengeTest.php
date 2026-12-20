@@ -25,7 +25,7 @@ class StaffEmailChallengeTest extends TestCase
 
     public function test_verified_staff_remain_guests_until_their_single_use_code_is_confirmed(): void
     {
-        $user = User::factory()->create(['role' => 'project_director']);
+        $user = User::factory()->create(['role' => 'project_director', 'email' => 'jordan@example.test']);
         $this->captureCodes(1);
         $challenge = route('staff-email.challenge');
         $this->get($challenge)->assertRedirect(route('login'));
@@ -36,7 +36,11 @@ class StaffEmailChallengeTest extends TestCase
         $id = session(StaffEmailChallenge::SESSION_KEY);
         $this->get($challenge)->assertOk()
             ->assertSee('data-auth-initial="email-code"', false)
-            ->assertSee('autocomplete="one-time-code"', false);
+            ->assertSee('autocomplete="one-time-code"', false)
+            ->assertSee('Check your inbox')
+            ->assertSee('j***@example.test')
+            ->assertDontSee($user->email)
+            ->assertSee('data-code-resend="60"', false);
 
         $this->post(route('staff-email.verify'), ['code' => $this->codes[0]])->assertRedirect()
             ->assertCookieMissing(Auth::guard('web')->getRecallerName());
@@ -58,6 +62,7 @@ class StaffEmailChallengeTest extends TestCase
         $this->start($user);
         $this->from(route('staff-email.challenge'))->post(route('staff-email.resend'))->assertSessionHasErrors('code');
         $this->travel(6)->minutes();
+        $this->get(route('staff-email.challenge'))->assertSee('data-code-resend="0"', false);
         $this->from(route('staff-email.challenge'))->post(route('staff-email.verify'), ['code' => $this->codes[0]])
             ->assertSessionHasErrors('code');
         $this->post(route('staff-email.resend'))->assertSessionHas('status', 'A new sign-in code was sent.');

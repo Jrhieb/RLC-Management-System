@@ -324,6 +324,10 @@ class PublicHomepageTest extends TestCase
         if (is_string($directory) && $directory !== '') {
             TestIsolation::assertTemporaryPaths([$directory], sys_get_temp_dir());
             file_put_contents($directory.'/about.html', $response->getContent());
+            file_put_contents($directory.'/staff-email-challenge.html', view('public.about', [
+                'staffAuthPanel' => 'email-code',
+                'staffEmailVerification' => ['email' => 'j***@example.test', 'resendIn' => 2],
+            ])->render());
         }
         Mail::assertNothingOutgoing();
         Queue::assertNothingPushed();
