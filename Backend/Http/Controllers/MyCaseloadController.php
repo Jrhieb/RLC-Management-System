@@ -46,8 +46,9 @@ class MyCaseloadController extends Controller
         // caseworker_id, tab and archived parameters, including array values.
         $beneficiaries = $request->user()->assignedBeneficiaries()->with('caseworker:id,name,email')
             ->visibleTo($request->user())
-            ->matchingSearch($search)->when($status !== '', fn ($query) => $query->where('status', $status))
-            ->alphabetical()->paginate(10)->appends($registryFilters);
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->matchingRegistrySearch($search)
+            ->alphabetical()->paginate(Beneficiary::REGISTRY_PAGE_SIZE)->appends($registryFilters);
 
         $view = view('beneficiaries.index', [
             'isMyCaseload' => true, 'beneficiaries' => $beneficiaries, 'search' => $search, 'status' => $status,

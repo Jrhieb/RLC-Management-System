@@ -114,12 +114,16 @@
 }
 .rlc-dashboard-header-search .rlc-search { width: 100%; max-width: none; min-width: 0; }
 .rlc-dashboard-header {
-    --toolbar-control-size: 2.75rem;
+    --toolbar-control-size: 2.5rem;
+    --toolbar-thumb-size: calc(var(--toolbar-control-size) - .75rem);
     --toolbar-control-border: color-mix(in srgb, var(--rlcp-muted) 34%, var(--rlcp-border));
     --toolbar-hover-border: color-mix(in srgb, var(--rlcp-muted) 65%, var(--rlcp-border));
-    column-gap: .75rem;
+    column-gap: .5rem;
 }
-.rlc-dashboard-header .rlc-dashboard-header-search { --beneficiary-search-width: 100%; width: min(36vw, 34rem); margin-inline-end: 0; }
+@media (pointer: coarse), (max-width: 650px) {
+    .rlc-dashboard-header { --toolbar-control-size: 2.75rem; }
+}
+.rlc-dashboard-header .rlc-dashboard-header-search { --beneficiary-search-width: 100%; width: min(30vw, 26rem); margin-inline-end: 0; }
 .rlc-dashboard-header .rlc-search {
     height: var(--toolbar-control-size);
     min-height: var(--toolbar-control-size);
@@ -258,7 +262,17 @@ button.rlc-schedule-day { cursor: pointer; background: var(--rlc-soft); }
 }
 
 /* Director and caseworker dashboard. */
-.rlc-staff-dashboard { display: grid; gap: 1.25rem; padding-block: 1.5rem 2rem; }
+.rlc-shell:has(> [data-flux-main] > .rlc-staff-dashboard) {
+    block-size: 100dvh;
+    min-block-size: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+}
+.rlc-shell > [data-flux-main]:has(> .rlc-staff-dashboard) {
+    min-block-size: 0;
+    overflow: auto;
+}
+.rlc-staff-dashboard { display: grid; gap: 1.25rem; padding-block: .5rem 2rem; }
 .rlc-staff-intro, .rlc-staff-toolbar, .rlc-staff-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
 .rlc-staff-intro h1 { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 750; letter-spacing: -.025em; }
 .rlc-staff-intro p, .rlc-staff-charts .rlc-panel-heading p { margin-top: .25rem; color: var(--rlc-muted); }
@@ -358,7 +372,7 @@ button.rlc-schedule-day { cursor: pointer; background: var(--rlc-soft); }
 .rlc-dashboard-header .rlc-dashboard-theme {
     display: grid;
     place-items: center;
-    width: 4.25rem;
+    width: 3.75rem;
     height: var(--toolbar-control-size);
     padding: 0;
     border: 0;
@@ -382,8 +396,8 @@ button.rlc-schedule-day { cursor: pointer; background: var(--rlc-soft); }
     inset-inline-start: .25rem;
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: var(--toolbar-thumb-size);
+    height: var(--toolbar-thumb-size);
     margin-block: auto;
     border: 1px solid var(--toolbar-control-border);
     border-radius: 50%;
@@ -393,7 +407,7 @@ button.rlc-schedule-day { cursor: pointer; background: var(--rlc-soft); }
 .rlc-theme-moon,
 .rlc-dashboard-theme[aria-checked="true"] .rlc-theme-sun { opacity: 0; }
 .rlc-dashboard-theme:hover .rlc-theme-track { border-color: var(--toolbar-hover-border); }
-.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-thumb { inset-inline-start: calc(100% - 2.25rem); }
+.rlc-dashboard-theme[aria-checked="true"] .rlc-theme-thumb { inset-inline-start: calc(100% - var(--toolbar-thumb-size) - .25rem); }
 .rlc-dashboard-theme[aria-checked="true"] .rlc-theme-moon { opacity: 1; }
 @media (max-width: 639px) {
     .rlc-dashboard-header .rlc-dashboard-theme { width: 4rem; }

@@ -55,6 +55,34 @@ class StaffEmailChallengeTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_verification_stays_on_the_public_page_that_opened_login(): void
+    {
+        $user = User::factory()->create(['role' => 'project_director', 'email' => 'jordan@example.test']);
+        $this->captureCodes(2);
+        $origin = '/programs?area=physical#development-areas';
+
+        $this->post(route('login.store'), [
+            'email' => $user->email, 'password' => 'password', 'login_return_to' => $origin,
+        ])->assertRedirect(url($origin));
+        $this->assertGuest();
+        $this->get('/programs?area=physical')->assertOk()
+            ->assertSee('data-auth-initial="email-code"', false)
+            ->assertSee('j***@example.test')
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $wrong = $this->codes[0] === '000000' ? '000001' : '000000';
+        $this->post(route('staff-email.verify'), ['code' => $wrong])
+            ->assertRedirect(url($origin))->assertSessionHasErrors('code');
+        $this->withCookie(config('session.cookie'), $this->app['session']->getId())
+            ->get('/programs?area=physical')->assertSee('The code is incorrect.');
+        $this->travel(61)->seconds();
+        $this->post(route('staff-email.resend'))->assertRedirect(url($origin));
+        $this->get('/programs?area=physical')->assertSee('A new sign-in code was sent.');
+        $this->post(route('staff-email.verify'), ['code' => $this->codes[1]])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_resend_throttles_requests_and_invalidates_the_expired_code(): void
     {
         $user = User::factory()->create(['role' => 'project_director']);

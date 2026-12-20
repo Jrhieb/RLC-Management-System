@@ -13,6 +13,37 @@ const decode = (value) => value.replaceAll('&amp;', '&');
 const production = decode(/data-registry-selection x-data="([\s\S]*?)"/.exec(template)[1]);
 const handler = (name) => decode(new RegExp(name + '="([^"]*)"').exec(template)[1]);
 
+test('Escape closes filters before clearing the registry selection and leaves open dialogs alone', () => {
+    const { model } = fixture();
+    const filter = { open: true, querySelector: () => null };
+    const menu = { open: true };
+    let dialogOpen = true;
+    let handled = 0;
+    const event = { preventDefault: () => handled++, stopPropagation() {} };
+    model.selecting = true;
+    model.selected = ['1', '2'];
+    Object.assign(model.$el, {
+        ownerDocument: { querySelector: () => dialogOpen ? {} : null },
+        querySelector: () => filter.open ? filter : null,
+        querySelectorAll: () => [menu],
+    });
+
+    assert.equal(handler('x-on:keydown.escape.window.capture'), 'escapeSelection($event)');
+    model.escapeSelection(event);
+    assert.equal(handled, 0);
+    assert.equal(model.selected.length, 2);
+
+    dialogOpen = false;
+    model.escapeSelection(event);
+    assert.equal(filter.open, false);
+    assert.equal(model.selected.length, 2);
+
+    model.escapeSelection(event);
+    assert.equal(menu.open, false);
+    assert.equal(model.selected.length, 0);
+    assert.equal(model.selecting, false);
+});
+
 function page({
     archive = ['1', '2'],
     assignment = ['1', '2'],
@@ -67,6 +98,8 @@ function fixture({
     );
     const model = runInNewContext('(' + source + ')', {
         requestAnimationFrame: (fn) => frames.push(fn),
+        window: { getSelection: () => '' },
+        CustomEvent,
     });
     const root = {
         querySelectorAll: () => [
@@ -259,11 +292,38 @@ test('Rhieb selections survive Julyotskie search and all three reach archive and
     assert.equal(f.model.canAssignSelection, true);
     f.model.confirmArchive(f.model.selected);
     assert.deepEqual([...f.model.pending], ['1', '2', '3']);
-    assert.ok(template.includes('{ ids: [...selected], opener: $el }'));
+    assert.ok(template.includes('{ ids: [...selected], opener }'));
     assert.ok(template.includes('x-for="id in pending"'));
     f.model.updatePage(rhieb);
     assert.equal(f.model.allSelected, true);
     assert.equal(f.model.records['3'].name, 'Julyotskie');
+});
+
+test('row clicks toggle eligible records and opening row actions preserves the bulk selection', () => {
+    const { model } = fixture({ archive: ['1', '2', '3'] });
+    const click = { target: { closest: () => null } };
+    model.selectRow(click, '1');
+    assert.equal(model.selected.length, 0);
+    model.startSelection();
+    for (const id of ['1', '2', '3', '4']) model.selectRow(click, id);
+    model.selectRow({ target: { closest: () => ({}) } }, '1');
+    assert.deepEqual([...model.selected], ['1', '2', '3']);
+
+    let prevented = false;
+    let focused = false;
+    let menuEvent;
+    const menu = { dispatchEvent: (event) => { menuEvent = event; }, querySelector: () => ({ focus: () => { focused = true; } }) };
+    const open = { ...click, currentTarget: { querySelector: () => menu }, preventDefault: () => { prevented = true; } };
+    model.openRowActions({ ...open, type: 'contextmenu', button: 2, clientX: 240, clientY: 160 });
+    assert.ok(prevented && focused);
+    assert.equal(menuEvent.type, 'registry-open-row-menu');
+    assert.deepEqual({ ...menuEvent.detail }, { x: 240, y: 160 });
+    model.openRowActions({ ...open, type: 'keydown' });
+    assert.equal(menuEvent.detail, null);
+    model.confirmArchive(model.selected);
+    assert.deepEqual([...model.pending], ['1', '2', '3']);
+    model.selectRow(click, '2');
+    assert.deepEqual([...model.selected], ['1', '3']);
 });
 
 test('pending or failed results cannot select an outdated page or expose bulk actions', () => {

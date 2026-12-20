@@ -17,6 +17,10 @@ class StaffEmailChallenge
 
     public const VERIFIED_KEY = 'staff_email_login.verified';
 
+    public const ORIGIN_KEY = 'staff_email_login.origin';
+
+    public const PANEL_KEY = 'staff_email_login.panel';
+
     private const SEND_KEY_PREFIX = 'staff-email-send:';
 
     public function start(Request $request, User $user): void
@@ -31,6 +35,32 @@ class StaffEmailChallenge
         $this->send($request, $id, $challenge);
         $request->session()->forget('login');
         $request->session()->put(self::SESSION_KEY, $id);
+    }
+
+    public static function publicLoginOrigin(Request $request): ?string
+    {
+        $origin = $request->input('login_return_to');
+        if (! is_string($origin) || strlen($origin) > 4096 || ! str_starts_with($origin, '/')
+            || str_contains($origin, '\\') || preg_match('/[\x00-\x20\x7f]/', $origin)) {
+            return null;
+        }
+
+        $paths = array_map(fn (string $name): string => route($name, absolute: false),
+            ['home', 'about', 'programs', 'public.activities.index', 'public.contact', 'program-application', 'sitemap']);
+
+        return in_array(strtok($origin, '?#'), $paths, true) ? $origin : null;
+    }
+
+    public static function panelDestination(Request $request): string
+    {
+        $origin = $request->session()->get(self::ORIGIN_KEY);
+        if (is_string($origin) && $request->session()->has(self::SESSION_KEY)) {
+            $request->session()->flash(self::PANEL_KEY, strtok($origin, '?#'));
+
+            return $origin;
+        }
+
+        return route('staff-email.challenge');
     }
 
     public function resend(Request $request): void

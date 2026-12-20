@@ -1,5 +1,5 @@
 {{-- Dito sinusuri ang archived records at lumalabas ang restore actions kapag pinapayagan ng policy. --}}
-<x-layouts::app :title="'Archived Beneficiaries'">
+<x-layouts::app :title="'Beneficiary Trash'">
     @php
         $restoreIds = $beneficiaries->getCollection()
             ->filter(fn ($beneficiary) => \Illuminate\Support\Facades\Gate::allows('restore', $beneficiary))
@@ -16,11 +16,11 @@
         <header class="rlcr-header">
             <div>
                 <p class="rlcr-eyebrow">Risen Lord Church Phils., Inc.</p>
-                <h1>Archived Beneficiaries</h1>
+                <h1>Beneficiary Trash</h1>
                 <p>Restore retained profiles to return them to the beneficiaries directory.</p>
             </div>
             <div class="rlcr-actions">
-                <a href="{{ route('beneficiaries.index') }}" class="rlcr-button rlcr-button-secondary">Back to Beneficiaries</a>
+                <a href="{{ route('beneficiaries.index') }}" class="rlcr-button rlcr-button-secondary" wire:navigate>Back to Beneficiaries</a>
             </div>
         </header>
         @if (session('success'))
@@ -28,11 +28,15 @@
                 @include('beneficiaries.partials.archive-undo', ['returnTo' => null])
             </div>
         @endif
+        @include('beneficiaries.partials.registry-tabs', [
+            'isMyCaseload' => false, 'registryRoute' => 'beneficiaries.index', 'registryFilters' => [],
+            'tab' => 'trash', 'caseloadName' => null, 'status' => null, 'canArchive' => true,
+        ])
         <section class="rlcr-directory" aria-labelledby="rlcr-directory-title">
             <div class="rlcr-directory-top">
                 <div class="rlcr-directory-title">
                     <span class="rlcr-title-icon"><x-rlcp-icon name="users" /></span>
-                    <div><h2 id="rlcr-directory-title">Archived Directory <span>{{ number_format($beneficiaries->total()) }}</span></h2>
+                    <div><h2 id="rlcr-directory-title">Trash <span>{{ number_format($beneficiaries->total()) }}</span></h2>
                     <p>{{ $search !== '' ? 'Records matching your search' : 'Retained profiles · Restore records to return them to the main list' }}</p></div>
                 </div>
                 <div class="rlcr-view-switch" role="group" aria-label="Directory view">
@@ -71,7 +75,7 @@
                         <a href="{{ route('beneficiaries.archived') }}" class="rlcr-button rlcr-button-secondary">Clear</a>
                     @endif
                 </form>
-                <span class="rlcr-sort">Recently archived</span>
+                <span class="rlcr-sort">Recently deleted</span>
             </div>
             @if ($search !== '')
                 <p role="status" class="rlcr-search-summary">{{ number_format($beneficiaries->total()) }} {{ $beneficiaries->total() === 1 ? 'result' : 'results' }} for <strong>“{{ $search }}”</strong></p>
@@ -94,8 +98,8 @@
             @if ($beneficiaries->count())
                 <div class="rlcr-table-wrap" :class="{ 'rlcr-cards': mode === 'cards' }">
                     <table class="rlcr-table">
-                        <caption class="rlcr-sr-only">Archived beneficiaries with ID, archive date, and restore actions.</caption>
-                        <thead><tr><th scope="col">Beneficiary</th><th scope="col">Beneficiary ID</th><th scope="col">Status</th><th scope="col">Archived</th><th scope="col">Actions</th></tr></thead>
+                        <caption class="rlcr-sr-only">Beneficiaries in Trash with ID, deletion date, and restore actions.</caption>
+                        <thead><tr><th scope="col">Beneficiary</th><th scope="col">Beneficiary ID</th><th scope="col">Status</th><th scope="col">Deleted on</th><th scope="col">Actions</th></tr></thead>
                         <tbody>
                         @foreach ($beneficiaries as $beneficiary)
                             <tr>
@@ -117,13 +121,13 @@
                                         </div>
                                         <div class="rlcr-person-name">
                                             <strong>{{ $beneficiary->full_name }}</strong>
-                                            <span>Archived profile</span>
+                                            <span>Deleted profile</span>
                                         </div>
                                     </div>
                                 </td>
                                 <td data-label="Beneficiary ID"><span class="rlcr-id">{{ $beneficiary->beneficiary_id }}</span></td>
-                                <td data-label="Status"><span class="rlcr-status rlcr-status-neutral"><span aria-hidden="true"></span>Archived</span></td>
-                                <td data-label="Archived" class="rlcr-date-cell">{{ $beneficiary->deleted_at?->copy()->timezone('Asia/Manila')->format('m/d/Y') ?? 'Not recorded' }}</td>
+                                <td data-label="Status"><span class="rlcr-status rlcr-status-neutral"><span aria-hidden="true"></span>In Trash</span></td>
+                                <td data-label="Deleted on" class="rlcr-date-cell">{{ $beneficiary->deleted_at?->copy()->timezone('Asia/Manila')->format('m/d/Y') ?? 'Not recorded' }}</td>
                                 <td class="rlcr-row-actions">
                                     <details class="rlcr-more" x-on:click.outside="$el.open = false" x-on:keydown.escape="$el.open = false">
                                         <summary aria-label="{{ 'Actions for '.$beneficiary->full_name }}" title="Beneficiary actions"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></summary>
@@ -140,14 +144,14 @@
                     </table>
                 </div>
                 <footer class="rlcr-pagination">
-                    <p>Showing {{ $beneficiaries->firstItem() }}–{{ $beneficiaries->lastItem() }} of {{ number_format($beneficiaries->total()) }} {{ $search !== '' ? 'matching records' : 'archived profiles' }}</p>
+                    <p>Showing {{ $beneficiaries->firstItem() }}–{{ $beneficiaries->lastItem() }} of {{ number_format($beneficiaries->total()) }} {{ $search !== '' ? 'matching records' : 'deleted profiles' }}</p>
                     <div>{{ $beneficiaries->links() }}</div>
                 </footer>
             @else
                 <div class="rlcr-empty">
                     <span class="rlcr-empty-icon"><x-rlcp-icon name="users" /></span>
-                    <h3>No archived beneficiaries found</h3>
-                    <p>{{ $search !== '' ? 'Try another name or beneficiary ID.' : 'Archived records will appear here.' }}</p>
+                    <h3>No beneficiaries in Trash</h3>
+                    <p>{{ $search !== '' ? 'Try another name or beneficiary ID.' : 'Deleted beneficiaries will appear here.' }}</p>
                     @if ($search !== '')
                         <a href="{{ route('beneficiaries.archived') }}" class="rlcr-button rlcr-button-secondary">Clear search</a>
                     @endif

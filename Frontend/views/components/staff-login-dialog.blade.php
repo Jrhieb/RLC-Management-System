@@ -1,6 +1,13 @@
 {{-- Binubuksan ulit ang login dialog kapag may auth feedback na dapat makita ng user. --}}
 @props(['panel' => 'login', 'emailVerification' => null])
 @php
+    if ($panel === 'login'
+        && session(\App\Services\StaffEmailChallenge::PANEL_KEY) === request()->getPathInfo()
+        && session()->has(\App\Services\StaffEmailChallenge::SESSION_KEY)) {
+        $panel = 'email-code';
+        $emailVerification = app(\App\Services\StaffEmailChallenge::class)->presentation(request());
+        request()->attributes->set('staffEmailPanelRendered', true);
+    }
     $openLoginDialog = $panel !== 'login' || $errors->has('email') || $errors->has('password') || session('status');
     $invalidCredentials = $panel === 'login' && in_array(__('auth.failed'), $errors->get('email'), true);
     $headingId = 'staff-auth-'.$panel.'-title';

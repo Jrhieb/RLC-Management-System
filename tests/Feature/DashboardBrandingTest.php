@@ -98,7 +98,8 @@ class DashboardBrandingTest extends TestCase
             ->assertSee('data-system-menu-trigger', false)
             ->assertSeeInOrder(['Records Retention', 'Settings and Privacy', 'Display and Accessibility', 'Logout'])
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
-            ->assertSeeInOrder(['Staff Dashboard', 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
+            ->assertSee('<h1>Dashboard</h1>', false)
+            ->assertSeeInOrder(['Dashboard', 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
         $html = $response->getContent();
         $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));

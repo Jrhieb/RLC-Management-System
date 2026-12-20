@@ -32,7 +32,7 @@ class StaffEmailChallengeController extends Controller
         $user = $challenge->verify($request, $validated['code']);
 
         Auth::guard(config('fortify.guard'))->login($user);
-        $request->session()->forget(StaffEmailChallenge::SESSION_KEY);
+        $request->session()->forget([StaffEmailChallenge::SESSION_KEY, StaffEmailChallenge::ORIGIN_KEY]);
         $request->session()->regenerate();
         $request->session()->put(StaffEmailChallenge::VERIFIED_KEY, $user->getKey());
 
@@ -44,6 +44,6 @@ class StaffEmailChallengeController extends Controller
         abort_unless(config('fortify.staff_email_challenge') || $request->session()->has(StaffEmailChallenge::SESSION_KEY), 404);
         $challenge->resend($request);
 
-        return redirect()->route('staff-email.challenge')->with('status', 'A new sign-in code was sent.');
+        return redirect()->to(StaffEmailChallenge::panelDestination($request))->with('status', 'A new sign-in code was sent.');
     }
 }

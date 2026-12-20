@@ -81,17 +81,19 @@ class BeneficiaryRegistryTest extends TestCase
         }
 
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
+        $address = 'Purok 4, Barangay Malabog, Daraga, Albay, '.str_repeat('A', 45);
         $record = $this->record([
             'beneficiary_id' => '0027947780', 'full_name' => 'Angel Reyes', 'photo_path' => 'beneficiary-photos/private.jpg',
+            'address' => $address, 'birthdate' => today()->subYearsNoOverflow(12)->toDateString(),
         ]);
-        $this->record(['full_name' => 'Carlo Cruz']);
+        $missing = $this->record(['full_name' => 'Carlo Cruz', 'address' => null, 'birthdate' => null]);
         $response = $this->get(route('beneficiaries.index'))->assertOk()
             ->assertSee('Beneficiary Registry')->assertSee('All Beneficiaries')
-            ->assertSee('Angel Reyes')->assertSee('0027947780')->assertSee('10/07/2026')
+            ->assertSee('Angel Reyes')->assertSee('0027947780')
             ->assertSee(route('beneficiaries.photo', $record))->assertDontSee('beneficiary-photos/private.jpg')
             ->assertSee(route('beneficiaries.show', $record))->assertSee(route('beneficiaries.edit', $record))
             ->assertSee(route('beneficiaries.bulk-archive'))->assertSee(route('beneficiaries.archived'))
-            ->assertSee(route('beneficiaries.create'))->assertSee('Archive Selected')
+            ->assertSee(route('beneficiaries.create'))->assertSee('data-archive-bulk', false)
             ->assertSee('aria-label="List view"', false)->assertSee('aria-label="Grid view"', false)
             ->assertDontSee('Add Caseworker')->assertSee('Caseworker Caseloads')->assertSee('Assign / Reassign Caseworker');
 
@@ -100,11 +102,20 @@ class BeneficiaryRegistryTest extends TestCase
         foreach ($xpath->query('//table[@class="rlcr-table"]/thead/tr/th') as $column) {
             $columns[] = trim($column->textContent);
         }
-        $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Registered date', 'Status', 'NFC card', 'Actions'], $columns);
+        $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Location', 'Status', 'Age', 'Actions'], $columns);
         $this->assertCount(2, $xpath->query('//table[@class="rlcr-table"]/tbody/tr/td[1]/input[@type="checkbox"]'));
         $this->assertCount(1, $xpath->query('//a[@data-flux-sidebar-item and @aria-label="Beneficiary Registry" and @aria-current="page"]'));
         $this->assertCount(1, $xpath->query('//div[@class="rlcr-avatar"]/span[normalize-space(.)="CC"]'));
         $this->assertCount(1, $xpath->query('//select[@name="caseworker"]'));
+
+        $grid = $this->get(route('beneficiaries.index', ['view' => 'grid']))->assertOk();
+        foreach ([$xpath, $this->xpath($grid->getContent())] as $results) {
+            $recordRow = '//tr[.//input[@value="'.$record->id.'"]]';
+            $missingRow = '//tr[.//input[@value="'.$missing->id.'"]]';
+            $this->assertSame($address, trim($results->query($recordRow.'/td[@data-label="Location"]')->item(0)->textContent));
+            $this->assertSame('12', trim($results->query($recordRow.'/td[@data-label="Age"]')->item(0)->textContent));
+            $this->assertCount(2, $results->query($missingRow.'/td[(@data-label="Location" or @data-label="Age") and normalize-space(.)="Not recorded"]'));
+        }
 
         if (is_string($fixtures) && $fixtures !== '') {
             TestIsolation::assertTemporaryPaths([$fixtures], sys_get_temp_dir());
@@ -142,10 +153,10 @@ class BeneficiaryRegistryTest extends TestCase
             ->assertRedirect($return)
             ->assertSessionHas('archived_beneficiary_id', $record->id);
         $this->assertSoftDeleted($record);
-        $this->get($return)->assertOk()->assertSee('Undo archive');
+        $this->get($return)->assertOk()->assertSee('Undo delete');
         $this->post(route('beneficiaries.restore', [$record, 'return' => $return]))->assertRedirect($return);
         $this->assertNotSoftDeleted($record);
-        $this->get($return)->assertOk()->assertSee('Undo fixture')->assertDontSee('Undo archive');
+        $this->get($return)->assertOk()->assertSee('Undo fixture')->assertDontSee('Undo delete');
     }
 
     public function test_full_names_sort_alphabetically_with_record_id_breaking_ties_across_pages(): void
@@ -153,7 +164,7 @@ class BeneficiaryRegistryTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'caseworker']));
         $this->record(['id' => 70, 'full_name' => 'Zoe Santos']);
         $this->record(['id' => 60, 'full_name' => 'Abel Santos']);
-        $ids = [35, 11, 8, 19, 3, 16, 5, 44, 6, 2, 13, 26, 1];
+        $ids = [35, 11, 8, 19, 3, 16, 5, 44, 6, 2, 13, 26, 1, ...range(100, 110)];
         foreach ($ids as $id) {
             $this->record(['id' => $id, 'full_name' => 'Alex Rivera']);
         }
@@ -165,7 +176,7 @@ class BeneficiaryRegistryTest extends TestCase
         foreach ([1, 2] as $page) {
             $response = $this->get(route('beneficiaries.index', ['page' => $page]))->assertOk()->assertDontSee('Aaron Archived');
             $records = $response->viewData('beneficiaries');
-            $this->assertSame(15, $records->total());
+            $this->assertSame(26, $records->total());
             array_push($actual, ...$records->pluck('id')->all());
         }
         $this->assertSame($expected, $actual);
@@ -176,7 +187,7 @@ class BeneficiaryRegistryTest extends TestCase
     public function test_search_and_status_filter_share_pagination_and_never_include_archived_records(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
-        for ($i = 0; $i < 12; $i++) {
+        for ($i = 0; $i < 26; $i++) {
             $this->record(['full_name' => 'Alex Registry '.$i]);
         }
         $this->record(['beneficiary_id' => 'Alex-inactive', 'full_name' => 'Other person', 'status' => 'inactive']);
@@ -188,14 +199,16 @@ class BeneficiaryRegistryTest extends TestCase
 
         $response = $this->get(route('beneficiaries.index', ['search' => ' Alex ', 'status' => 'active']))->assertOk()
             ->assertViewHas('search', 'Alex')->assertViewHas('status', 'active')
-            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 12 && $records->count() === 10);
+            ->assertDontSee('End of results')
+            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 26 && $records->count() === 25);
         $xpath = $this->xpath($response->getContent());
         $next = $xpath->query('//nav[@class="rlcr-page-links"]/a[@rel="next"]')->item(0);
         $this->assertNotNull($next);
         parse_str(parse_url($next->getAttribute('href'), PHP_URL_QUERY), $query);
         $this->assertSame(['search' => 'Alex', 'status' => 'active', 'page' => '2'], $query);
         $this->get($next->getAttribute('href'))->assertOk()
-            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 12 && $records->count() === 2);
+            ->assertSee('End of results')
+            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 26 && $records->count() === 1);
         $this->get(route('beneficiaries.index', ['search' => 'Alex', 'status' => 'inactive']))->assertOk()
             ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 2 && $records->every(fn ($record) => $record->status === 'inactive'));
         $zeroId = $this->record(['beneficiary_id' => '000007', 'full_name' => 'Zero ID beneficiary']);
@@ -210,8 +223,8 @@ class BeneficiaryRegistryTest extends TestCase
         $record = $this->record();
         $response = $this->get(route('beneficiaries.index'))->assertOk()
             ->assertSee(route('beneficiaries.show', $record))->assertSee(route('beneficiaries.edit', $record))
-            ->assertDontSee(route('beneficiaries.create'))->assertDontSee('Add Beneficiary')->assertDontSee('Archive Selected')
-            ->assertDontSee('View Archived')->assertDontSee('Selection options')->assertDontSee('Select all on this page');
+            ->assertDontSee(route('beneficiaries.create'))->assertDontSee('Add Beneficiary')->assertDontSee('Delete Selected')
+            ->assertDontSee('View Trash')->assertDontSee('Selection options')->assertDontSee('Select all on this page');
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(0, $xpath->query('//table[@class="rlcr-table"]//input[@type="checkbox"]'));
         $this->assertCount(0, $xpath->query('//table[@class="rlcr-table"]//*[@class="rlcr-selection-cell"]'));
@@ -240,8 +253,8 @@ class BeneficiaryRegistryTest extends TestCase
             ->assertSee('pageIds: '.Js::from([(string) $allowed->id])->toHtml(), false);
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(1, $xpath->query('//table[@class="rlcr-table"]/tbody//input[@type="checkbox"]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-actions-'.$allowed->id.'"]/button[normalize-space(.)="Archive beneficiary"]'));
-        $this->assertCount(0, $xpath->query('//*[@id="rlcr-actions-'.$blocked->id.'"]/button[normalize-space(.)="Archive beneficiary"]'));
+        $this->assertCount(1, $xpath->query('//*[@id="rlcr-actions-'.$allowed->id.'"]/button[normalize-space(.)="Delete beneficiary"]'));
+        $this->assertCount(0, $xpath->query('//*[@id="rlcr-actions-'.$blocked->id.'"]/button[normalize-space(.)="Delete beneficiary"]'));
     }
 
     public function test_selection_cells_and_bulk_actions_start_hidden_and_controls_support_both_views(): void
@@ -251,21 +264,21 @@ class BeneficiaryRegistryTest extends TestCase
         $response = $this->get(route('beneficiaries.index'))->assertOk();
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(2, $xpath->query('//*[@class="rlcr-selection-cell" and @x-cloak and @x-show="selecting"]'));
-        $this->assertCount(1, $xpath->query('//*[@data-start-selection and @aria-controls="rlcr-selection-controls" and @x-show="!selecting"]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-controls" and @role="group" and @x-cloak and @x-show="selecting"]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-controls"]//label'));
-        $gridLabel = $xpath->query('//*[@id="rlcr-selection-controls"]//label')->item(0);
-        $this->assertSame("mode === 'cards'", $gridLabel->getAttribute('x-show'));
+        $this->assertCount(1, $xpath->query('//*[@data-start-selection and @aria-controls="rlcr-results" and @x-show="!selecting"]'));
+        $this->assertCount(0, $xpath->query('//*[@id="rlcr-selection-controls"]'));
+        $this->assertCount(1, $xpath->query('//label[@class="rlcr-select-page"]/input[@data-select-all]'));
         $this->assertCount(2, $xpath->query('//input[@data-select-all and @type="checkbox" and @aria-label="Select all on this page"]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-controls"]//button[@data-cancel-selection and normalize-space(.)="Cancel selection"]'));
-        $this->assertCount(1, $xpath->query('//button[@data-assignment-bulk and @x-cloak and @x-show="canAssignSelection"]'));
-        $this->assertCount(1, $xpath->query('//button[@data-archive-bulk and @x-cloak and @x-show="canArchiveSelection"]'));
+        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-menu"]//button[@data-cancel-selection and normalize-space(.)="Cancel selection"]'));
+        $this->assertCount(0, $xpath->query('//*[@id="rlcr-selection-menu"]//*[@data-assignment-bulk or @data-archive-bulk]'));
+        $rowMenu = '//*[@id="rlcr-actions-'.$record->id.'"]';
+        $this->assertCount(1, $xpath->query($rowMenu.'/button[@data-assignment-bulk and @x-cloak and contains(@x-show, "canAssignSelection")]'));
+        $this->assertCount(1, $xpath->query($rowMenu.'/button[@data-archive-bulk and @x-cloak and contains(@x-show, "canArchiveSelection")]'));
         $checkbox = $xpath->query('//table[@class="rlcr-table"]//input[@value="'.$record->id.'"]')->item(0);
         $this->assertNotNull($checkbox);
         $this->assertSame('!selecting || refreshing', $checkbox->getAttribute(':disabled'));
         $this->assertStringContainsString('toggleSelection', $checkbox->getAttribute('x-on:change'));
         $this->assertStringContainsString('selected.includes', $checkbox->getAttribute(':checked'));
-        $this->assertSame('polite', $xpath->query('//*[@id="rlcr-selection-controls"]//span[@role="status"]')->item(0)->getAttribute('aria-live'));
+        $this->assertCount(1, $xpath->query('//span[@class="rlcr-sr-only" and @role="status" and @aria-live="polite"]'));
     }
 
     public function test_page_selection_includes_only_records_with_a_permitted_existing_bulk_action(): void
@@ -306,7 +319,7 @@ class BeneficiaryRegistryTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
         $caseworker = User::factory()->create(['role' => 'caseworker']);
         $ids = [];
-        for ($i = 1; $i <= 12; $i++) {
+        for ($i = 1; $i <= 26; $i++) {
             $ids[] = (string) $this->record(['full_name' => 'Alex '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'caseworker_id' => $caseworker->id])->id;
         }
         $this->record(['full_name' => 'Alex Inactive', 'status' => 'inactive', 'caseworker_id' => $caseworker->id]);
@@ -314,7 +327,7 @@ class BeneficiaryRegistryTest extends TestCase
         $this->record(['full_name' => 'Zoe Outside search', 'caseworker_id' => $caseworker->id]);
         $filters = ['search' => 'Alex', 'status' => 'active', 'caseworker' => $caseworker->id];
         foreach ([1, 2] as $page) {
-            $expected = array_slice($ids, ($page - 1) * 10, 10);
+            $expected = array_slice($ids, ($page - 1) * 25, 25);
             $response = $this->get(route('beneficiaries.index', $filters + ['page' => $page]))->assertOk()
                 ->assertSee('selectablePageIds: '.Js::from($expected)->toHtml(), false);
             $xpath = $this->xpath($response->getContent());
@@ -324,6 +337,23 @@ class BeneficiaryRegistryTest extends TestCase
             }
             $this->assertSame($expected, $actual);
         }
+    }
+
+    public function test_live_typo_search_respects_caseworker_scope_and_keeps_ids_literal(): void
+    {
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $this->actingAs($worker);
+        $match = $this->record(['full_name' => 'Maria Santos', 'beneficiary_id' => '000741', 'caseworker_id' => $worker->id]);
+        $this->record(['full_name' => 'Marai Santos', 'caseworker_id' => $other->id]);
+        $this->record(['full_name' => 'Maria Santoz', 'status' => 'inactive', 'caseworker_id' => $worker->id]);
+
+        $this->get(route('beneficiaries.index', ['search' => 'Marai Santos', 'status' => 'active']), ['X-Registry-Fragment' => 'results'])
+            ->assertOk()->assertSee($match->full_name)->assertSee('1 result')->assertDontSee('Maria Santoz');
+        $this->get(route('my-caseload.index', ['search' => 'Maira Santos', 'status' => 'active']))
+            ->assertOk()->assertViewHas('beneficiaries', fn ($records) => $records->pluck('id')->all() === [$match->id]);
+        $this->get(route('beneficiaries.index', ['search' => '000714']))
+            ->assertOk()->assertSee('No beneficiaries found');
     }
 
     public function test_empty_filters_escape_search_text_and_unknown_status_does_not_filter_records(): void
@@ -347,7 +377,7 @@ class BeneficiaryRegistryTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
         $caseworker = User::factory()->create(['role' => 'caseworker', 'name' => 'Registry Caseworker']);
         $ids = [];
-        for ($i = 1; $i <= 12; $i++) {
+        for ($i = 1; $i <= 26; $i++) {
             $ids[] = (string) $this->record([
                 'full_name' => 'Alex '.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
                 'beneficiary_id' => '000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT),
@@ -362,14 +392,14 @@ class BeneficiaryRegistryTest extends TestCase
 
         foreach ([1, 2] as $page) {
             $response = $this->get(route('beneficiaries.index', $filters + ['page' => $page]), ['X-Registry-Fragment' => 'results'])
-                ->assertOk()->assertSee('12 results')->assertSee('Registry Caseworker')->assertDontSee('Alex Archived')
+                ->assertOk()->assertSee('26 results')->assertSee('Registry Caseworker')->assertDontSee('Alex Archived')
                 ->assertDontSee('<html', false)->assertDontSee('rlcr-search-form')
                 ->assertDontSee('beneficiary-photos/private.jpg')->assertHeader('X-Content-Type-Options', 'nosniff');
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
             $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
             $xpath = $this->xpath($response->getContent());
             $this->assertCount(0, $xpath->query('//dialog[@id="rlcr-assignment-dialog"]'));
-            $expected = array_slice($ids, ($page - 1) * 10, 10);
+            $expected = array_slice($ids, ($page - 1) * 25, 25);
             $metadata = json_decode($xpath->query('//*[@data-registry-results]')->item(0)->getAttribute('data-registry-page'), true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame($expected, $metadata['archiveIds']);
             $this->assertSame($expected, $metadata['selectableIds']);
@@ -394,15 +424,15 @@ class BeneficiaryRegistryTest extends TestCase
         $this->assertSame($before, Beneficiary::withTrashed()->orderBy('id')->get()->toArray());
     }
 
-    public function test_selected_record_details_and_controls_remain_outside_replaced_results(): void
+    public function test_row_bulk_actions_and_selection_metadata_are_available_inside_replaced_results(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
         $record = $this->record(['full_name' => 'Rhieb One', 'beneficiary_id' => '000001']);
         $response = $this->actingAs($director)->get(route('beneficiaries.index'))->assertOk();
         $xpath = $this->xpath($response->getContent());
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-controls" and not(ancestor::*[@data-registry-results])]'));
-        $this->assertCount(1, $xpath->query('//*[@id="rlcr-selection-controls"]//ul[@aria-label="Selected beneficiaries"]//button[@data-remove-selected]'));
-        $this->assertCount(0, $xpath->query('//*[@data-registry-results]//*[@id="rlcr-selection-controls"]'));
+        $this->assertCount(0, $xpath->query('//*[@id="rlcr-selection-controls" or @data-remove-selected]'));
+        $this->assertCount(1, $xpath->query('//*[@data-registry-results]//*[@data-archive-bulk]'));
+        $this->assertCount(1, $xpath->query('//*[@data-registry-results]//*[@data-assignment-bulk]'));
         $this->assertSame('rlcp.registry.selection.v1.'.$director->id,
             $xpath->query('//*[@data-registry-selection]')->item(0)->getAttribute('data-registry-selection-key'));
         $metadata = json_decode($xpath->query('//*[@data-registry-results]')->item(0)->getAttribute('data-registry-page'), true, flags: JSON_THROW_ON_ERROR);

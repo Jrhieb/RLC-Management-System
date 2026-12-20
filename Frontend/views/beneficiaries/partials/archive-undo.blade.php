@@ -3,7 +3,7 @@
     @if (session('archived_beneficiary_id'))
         <form method="POST" class="rlcr-undo" action="{{ route('beneficiaries.restore', [session('archived_beneficiary_id'), 'return' => $returnTo]) }}">
             @csrf
-            <button type="submit" class="rlcr-button rlcr-button-secondary">Undo archive</button>
+            <button type="submit" class="rlcr-button rlcr-button-secondary">Undo delete</button>
         </form>
     @endif
 @endcan

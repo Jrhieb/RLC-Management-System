@@ -2,16 +2,21 @@
 @props(['label', 'id', 'horizontal' => false])
 
 <details class="rlcr-more" x-data="{
+    pointer: null,
     positionMenu() {
         const trigger = this.$refs.trigger.getBoundingClientRect();
         const menu = this.$refs.menu;
         const bounds = menu.getBoundingClientRect();
-        menu.style.left = Math.max(12, Math.min(trigger.right - bounds.width, window.innerWidth - bounds.width - 12)) + 'px';
-        menu.style.top = Math.max(12, trigger.bottom + bounds.height + 8 > window.innerHeight
-            ? trigger.top - bounds.height - 8 : trigger.bottom + 8) + 'px';
+        const left = this.pointer?.x ?? trigger.right - bounds.width;
+        const below = this.pointer?.y ?? trigger.bottom + 8;
+        const above = (this.pointer?.y ?? trigger.top - 8) - bounds.height;
+        const top = below + bounds.height + 12 <= window.innerHeight ? below : above;
+        menu.style.left = Math.max(12, Math.min(left, window.innerWidth - bounds.width - 12)) + 'px';
+        menu.style.top = Math.max(12, Math.min(top, window.innerHeight - bounds.height - 12)) + 'px';
     }
 }"
-         x-on:toggle.self="if ($el.open) { $refs.menu.showPopover(); positionMenu(); } else { $refs.menu.hidePopover(); }"
+         x-on:registry-open-row-menu="pointer = $event.detail; if ($el.open) positionMenu(); else $el.open = true"
+         x-on:toggle.self="if ($el.open) { $refs.menu.showPopover(); positionMenu(); } else { pointer = null; $refs.menu.hidePopover(); }"
          x-on:click.outside="$el.open = false" x-on:keydown.escape.stop.prevent="if ($el.open) { $el.open = false; $refs.trigger.focus(); }"
          x-on:resize.window="if ($el.open) positionMenu()" x-on:scroll.window="$el.open = false">
     <summary x-ref="trigger" aria-label="{{ $label }}" aria-controls="{{ $id }}" title="{{ $label }}">

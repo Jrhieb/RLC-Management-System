@@ -15,11 +15,12 @@ class ProtectRegistrationResponse
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->is('register', 'register/*', 'account/phone', 'account/phone/*')) {
-            return $next($request);
-        }
-
         $response = $next($request);
+
+        if (! $request->is('register', 'register/*', 'account/phone', 'account/phone/*')
+            && ! $request->attributes->get('staffEmailPanelRendered')) {
+            return $response;
+        }
 
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'no-referrer');

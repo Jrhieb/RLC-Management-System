@@ -24,8 +24,10 @@ class RedirectToStaffEmailChallenge extends RedirectIfTwoFactorAuthenticatable
             throw ValidationException::withMessages(['email' => $exception->errors()['code'][0]]);
         }
 
+        $request->session()->put(StaffEmailChallenge::ORIGIN_KEY, StaffEmailChallenge::publicLoginOrigin($request));
+
         return $request->wantsJson()
             ? response()->json(['two_factor' => true, 'redirect' => route('staff-email.challenge')])
-            : redirect()->route('staff-email.challenge');
+            : redirect()->to(StaffEmailChallenge::panelDestination($request));
     }
 }

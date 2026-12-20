@@ -120,16 +120,43 @@
             this.selectionChanged();
             if (restoreFocus) this.$nextTick(() => this.$el.closest('[data-registry-selection]').querySelector('[aria-controls=rlcr-selection-menu]')?.focus());
         },
+        escapeSelection(event) {
+            if (!this.selecting || event.repeat || this.$el.ownerDocument.querySelector('dialog[open]')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const filter = this.$el.querySelector('.rlcr-filter-disclosure[open]');
+            if (filter) {
+                filter.open = false;
+                filter.querySelector('summary')?.focus();
+                return;
+            }
+            this.$el.querySelectorAll('.rlcr-more[open]').forEach(menu => { menu.open = false; });
+            this.cancelSelection();
+        },
+        selectRow(event, id) {
+            if (event.target.closest('a, button, input, label, details') || window.getSelection()?.toString()) return;
+            this.toggleSelection(id, !this.selected.includes(id));
+        },
+        openRowActions(event) {
+            if (event.target.closest('.rlcr-menu')) return;
+            const menu = event.currentTarget.querySelector('.rlcr-row-actions details');
+            if (!menu) return;
+            event.preventDefault();
+            const point = event.type === 'contextmenu' && event.button === 2 ? { x: event.clientX, y: event.clientY } : null;
+            menu.dispatchEvent(new CustomEvent('registry-open-row-menu', { detail: point }));
+            menu.querySelector('summary')?.focus({ preventScroll: true });
+        },
         confirmArchive(ids) { this.pending = [...ids]; this.$refs.archiveDialog.showModal(); }
     }"
          data-registry-selection-key="rlcp.registry.selection.v1.{{ auth()->id() }}"
          data-registry-selection-complete="{{ session('registry_selection_complete') ? 'true' : 'false' }}"
          x-init="mode = $el.querySelector('[name=view]')?.value === 'grid' ? 'cards' : 'list'; $dispatch('registry-selection-ready')"
+         x-on:keydown.escape.window.capture="escapeSelection($event)"
          x-on:pageshow.window="saving = false; $refs.archiveDialog?.close()">
         <header class="rlcr-header">
             <div>
                 <h1>{{ $isMyCaseload ? 'My Caseload' : 'Beneficiary Registry' }}</h1>
-                <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding archived profiles.' : 'Manage beneficiary profiles and records.' }}</p>
+                <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding profiles in Trash.' : 'Manage beneficiary profiles and records.' }}</p>
                 @if ($isMyCaseload)
                     <a href="{{ route('applications.assigned') }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                         <flux:icon.folder class="size-5" aria-hidden="true" />
@@ -161,58 +188,14 @@
 
         <section aria-labelledby="rlcr-directory-title">
             <h2 id="rlcr-directory-title" class="rlcr-sr-only">{{ $isMyCaseload ? 'My Caseload' : ($tab === 'caseloads' ? 'Caseworker Caseloads' : 'All Beneficiaries') }}</h2>
-            <div class="rlcr-tabs">
-                <nav aria-label="Registry tabs" class="rlcr-tab-links">
-                    @if ($isMyCaseload)
-                        <a data-registry-tab href="{{ route($registryRoute, $registryFilters) }}" aria-current="page">My Caseload</a>
-                        <a href="{{ route('beneficiaries.index') }}">All Beneficiaries</a>
-                    @else
-                    <a data-registry-tab href="{{ route('beneficiaries.index', array_diff_key($registryFilters, ['caseworker' => true])) }}" @if ($tab === 'beneficiaries' && $caseloadName === null) aria-current="page" @endif>All Beneficiaries</a>
-                    <a data-caseload-tab href="{{ route('beneficiaries.index', ['tab' => 'caseloads']) }}" @if ($tab === 'caseloads' || $caseloadName !== null) aria-current="page" @endif>Caseworker Caseloads</a>
-                    @endif
-                    @foreach (['active' => 'Active', 'inactive' => 'Inactive'] as $statusValue => $statusLabel)
-                        <a data-registry-status-tab="{{ $statusValue }}" href="{{ route($registryRoute, array_replace($registryFilters, ['status' => $statusValue])) }}"
-                           @if ($status === $statusValue && $tab === 'beneficiaries') aria-current="page" @endif>{{ $statusLabel }}</a>
-                    @endforeach
-                    @if ($canArchive)
-                        <a href="{{ route('beneficiaries.archived') }}">Archived</a>
-                    @endif
-                </nav>
-                <span class="rlcr-sort">Name: A&ndash;Z</span>
-            </div>
+            @include('beneficiaries.partials.registry-tabs')
                 @if ($tab === 'caseloads')
-                    <div class="rlcr-directory">
+                    <div class="rlcr-directory rlcr-directory-results">
                     @include('beneficiaries.partials.caseworker-caseloads')
                     </div>
                 @else
                 @fragment('registry-caseload')
                 <div data-registry-caseload-heading>
-                @if (! $isMyCaseload && ($registryCaseworkers->isNotEmpty() || $canAssign))
-                    <nav aria-label="Caseworker folders" class="rlcr-folder-strip" data-registry-folders>
-                        @foreach ($registryCaseworkers as $account)
-                            <a class="rlcr-folder-link"
-                               @if ($caseworkerFilter === (string) $account->id) aria-current="true" @endif
-                               href="{{ $canAssign ? route('beneficiaries.index', array_replace($registryFilters, ['caseworker' => $account->id])) : route('my-caseload.index', array_replace($registryFilters, ['from' => 'registry'])) }}">
-                                <flux:icon.folder variant="mini" aria-hidden="true" />
-                                <span class="min-w-0 break-words">
-                                    <span class="block font-semibold">{{ $account->name }}</span>
-                                    <span class="block text-xs opacity-75">{{ number_format($account->assigned_beneficiaries_count) }} {{ Str::plural('beneficiary', $account->assigned_beneficiaries_count) }}</span>
-                                </span>
-                            </a>
-                        @endforeach
-                        @if ($canAssign)
-                            <a class="rlcr-folder-link"
-                               @if ($caseworkerFilter === 'unassigned') aria-current="true" @endif
-                               href="{{ route('beneficiaries.index', array_replace($registryFilters, ['caseworker' => 'unassigned'])) }}">
-                                <flux:icon.folder variant="mini" aria-hidden="true" />
-                                <span>
-                                    <span class="block font-semibold">Unassigned</span>
-                                    <span class="block text-xs opacity-75">{{ number_format($unassignedCount) }} {{ Str::plural('beneficiary', $unassignedCount) }}</span>
-                                </span>
-                            </a>
-                        @endif
-                    </nav>
-                @endif
                 @if ($caseloadName !== null)
                     <div class="rlcr-caseload-heading" data-selected-caseload>
                         <div>
@@ -263,6 +246,7 @@
                                         <option value="inactive" @selected($status === 'inactive')>Inactive</option>
                                     </select>
                                 </div>
+                                <a data-registry-clear-filters data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}">Clear filters</a>
                             </div>
                         </details>
                     </form>
@@ -277,17 +261,18 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
                             </button>
                         </div>
-                        @can('viewArchived', \App\Models\Beneficiary::class)
-                            <a href="{{ route('beneficiaries.archived') }}" class="rlcr-archived-link">View Archived</a>
-                        @endcan
                         @if ($canSelect)
                             <x-registry-menu label="Selection options" id="rlcr-selection-menu">
                                 <button type="button" data-start-selection x-show="!selecting" :disabled="refreshing || !selectablePageIds.length"
-                                        aria-controls="rlcr-selection-controls" x-on:click="startSelection(); $el.closest('details').open = false">Select records</button>
+                                        aria-controls="rlcr-results" x-on:click="startSelection(); $el.closest('details').open = false">Select records</button>
                                 <button type="button" x-cloak x-show="selecting" :disabled="refreshing || !selectablePageIds.length"
                                         x-on:click="selectAll(); $el.closest('details').open = false">Select all on this page</button>
-                                <button type="button" x-cloak x-show="selecting"
+                                <button type="button" data-cancel-selection x-cloak x-show="selecting"
                                         x-on:click="cancelSelection(); $el.closest('details').open = false">Cancel selection</button>
+                                @if ($canArchive)
+                                    <a href="{{ route('beneficiaries.archived') }}" wire:navigate
+                                        x-on:click="if ($event.button === 0 && !$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { cancelSelection(false); $el.closest('details').open = false; }">Trash</a>
+                                @endif
                             </x-registry-menu>
                         @endif
                     </div>
@@ -299,41 +284,19 @@
                 </div>
 
                 @if ($canSelect)
-                    <div id="rlcr-selection-controls" class="rlcr-selection" role="group" aria-label="Selection controls" x-cloak x-show="selecting">
-                        <label class="rlcr-select-page" x-cloak x-show="mode === 'cards'">
+                    <div x-cloak x-show="selecting && mode === 'cards'">
+                        <label class="rlcr-select-page">
                             <input type="checkbox" data-select-all class="rlcr-checkbox" aria-label="Select all on this page"
                                    :checked="allSelected" x-effect="$el.indeterminate = partlySelected"
                                    x-on:change="selectAll($event.target.checked)" :disabled="refreshing || !selectablePageIds.length">
                             Select all on this page
                         </label>
-                        <span role="status" aria-live="polite" aria-atomic="true" x-text="selected.length + ' selected'"></span>
-                        @can('assignCaseworker', \App\Models\Beneficiary::class)
-                            <button type="button" data-assignment-bulk class="rlcr-button rlcr-button-secondary" x-cloak x-show="canAssignSelection"
-                                    aria-haspopup="dialog" aria-controls="rlcr-assignment-dialog"
-                                    :disabled="!canAssignSelection"
-                                    x-on:click="$dispatch('open-caseworker-assignment', { ids: [...selected], opener: $el })">Assign / Reassign Caseworker</button>
-                        @endcan
-                        @can('viewArchived', \App\Models\Beneficiary::class)
-                            <button type="button" data-archive-bulk class="rlcr-button rlcr-button-secondary" x-cloak x-show="canArchiveSelection"
-                                    :disabled="!canArchiveSelection" x-on:click="confirmArchive(selected)">Archive Selected</button>
-                        @endcan
-                        <span x-cloak x-show="!refreshing && selected.length && !canArchiveSelection && !canAssignSelection">No bulk action is permitted for this selection.</span>
-                        <button type="button" data-cancel-selection class="rlcr-clear-selection" x-on:click="cancelSelection()">Cancel selection</button>
-                        <p class="rlcr-selection-notice" role="status" x-cloak x-show="selectionNotice" x-text="selectionNotice"></p>
-                        <ul class="rlcr-selected-records" aria-label="Selected beneficiaries" x-cloak x-show="selected.length">
-                            <template x-for="id in selected" :key="id">
-                                <li class="rlcr-selected-record" :data-selected-id="id">
-                                    <span><strong x-text="records[id]?.name"></strong><span class="rlcr-id" x-text="records[id]?.beneficiary_id"></span></span>
-                                    <button type="button" data-remove-selected :aria-label="'Remove ' + records[id]?.name + ' (' + records[id]?.beneficiary_id + ') from selection'"
-                                            x-on:click="removeSelected(id)">Remove <span aria-hidden="true">&times;</span></button>
-                                </li>
-                            </template>
-                        </ul>
                     </div>
+                    <span class="rlcr-sr-only" role="status" aria-live="polite" x-text="selectionNotice || (selecting ? selected.length + ' selected' : '')"></span>
                 @endif
 
                 @fragment('registry-results')
-                <div id="rlcr-results" class="rlcr-results" data-registry-results data-registry-page="{{ json_encode([
+                <div id="rlcr-results" class="rlcr-results" data-registry-results data-registry-clear-url="{{ route($registryRoute, $clearFilters) }}" data-registry-page="{{ json_encode([
                     'archiveIds' => $archiveIds, 'assignmentRecords' => $assignmentRecords, 'selectableIds' => $selectableIds,
                     'visibleIds' => $pageBeneficiaries->pluck('id')->map(fn ($id) => (string) $id)->values()->all(),
                     'selectionRecords' => $selectionRecords, 'createUrl' => $createUrl,
@@ -345,12 +308,11 @@
                     </p>
                 @endif
                 @if ($search !== '' || $status !== '' || $caseworkerFilter !== '')
-                    <p role="status" class="rlcr-search-summary">
+                    <p role="status" class="rlcr-sr-only">
                         {{ number_format($beneficiaries->total()) }} {{ $beneficiaries->total() === 1 ? 'result' : 'results' }}
                         @if ($search !== '') for <strong>&ldquo;{{ $search }}&rdquo;</strong> @endif
                         @if ($status !== '') &middot; {{ ucfirst($status) }} @endif
                         @if ($caseloadName !== null) &middot; {{ $caseloadName }} @endif
-                        <a data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}">Clear filters</a>
                     </p>
                 @endif
 
@@ -375,15 +337,19 @@
                                     <th scope="col">Beneficiary</th>
                                     <th scope="col">Beneficiary ID</th>
                                     <th scope="col">Caseworker</th>
-                                    <th scope="col">Registered date</th>
+                                    <th scope="col">Location</th>
                                     <th scope="col">Status</th>
-                                    <th scope="col">NFC card</th>
+                                    <th scope="col">Age</th>
                                     <th scope="col" class="rlcr-actions-heading">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($beneficiaries as $beneficiary)
-                                    <tr :class="{ 'is-selected': selected.includes('{{ $beneficiary->id }}') }">
+                                    @php($rowIsSelected = "selecting && selected.includes('{$beneficiary->id}')")
+                                    <tr :class="{ 'is-selected': {{ $rowIsSelected }} }"
+                                        x-on:click="selectRow($event, '{{ $beneficiary->id }}')"
+                                        x-on:contextmenu="openRowActions($event)"
+                                        x-on:keydown.shift.f10="openRowActions($event)">
                                         @if ($canSelect)
                                         <td class="rlcr-selection-cell" x-cloak x-show="selecting">
                                             @if (in_array((string) $beneficiary->id, $selectableIds, true))
@@ -407,26 +373,39 @@
                                                 <span class="rlcr-unassigned">Unassigned</span>
                                             @endif
                                         </td>
-                                        <td data-label="Registered date" class="rlcr-date-cell">{{ $beneficiary->registered_at?->format('m/d/Y') ?? 'Not recorded' }}</td>
+                                        <td data-label="Location"><span class="rlcr-location">{{ filled($beneficiary->address) ? $beneficiary->address : 'Not recorded' }}</span></td>
                                         <td data-label="Status"><x-registry-beneficiary-status :status="$beneficiary->status" /></td>
-                                        <td data-label="NFC card">{{ filled($beneficiary->nfc_uid) ? 'Linked' : 'Not linked' }}</td>
+                                        <td data-label="Age">{{ $beneficiary->birthdate?->age ?? 'Not recorded' }}</td>
                                         <td class="rlcr-row-actions">
                                             <x-registry-menu :label="'Actions for '.$beneficiary->full_name" :id="'rlcr-actions-'.$beneficiary->id">
+                                                @if ($canSelect)
+                                                    @if ($canAssign)
+                                                        <button type="button" data-assignment-bulk x-cloak x-show="({{ $rowIsSelected }}) && canAssignSelection"
+                                                            aria-haspopup="dialog" aria-controls="rlcr-assignment-dialog" :disabled="!canAssignSelection"
+                                                            x-on:click="const opener = $el.closest('details').querySelector('summary'); $el.closest('details').open = false; $dispatch('open-caseworker-assignment', { ids: [...selected], opener })"><x-rlcp-icon name="users" /> Assign Caseworker</button>
+                                                    @endif
+                                                    @if ($canArchive)
+                                                        <button type="button" data-archive-bulk class="rlcr-menu-danger" x-cloak x-show="({{ $rowIsSelected }}) && canArchiveSelection"
+                                                            aria-haspopup="dialog" :disabled="!canArchiveSelection"
+                                                            x-on:click="$el.closest('details').open = false; confirmArchive(selected)"><x-rlcp-icon name="archive" /> Move to Trash</button>
+                                                    @endif
+                                                    <p class="px-2 py-1 text-xs" x-cloak x-show="({{ $rowIsSelected }}) && !canAssignSelection && !canArchiveSelection">No bulk actions available.</p>
+                                                @endif
                                                 @can('view', $beneficiary)
-                                                    <a data-registry-preview="{{ route('beneficiaries.show', [$beneficiary, 'preview' => 1], absolute: false) }}"
+                                                    <a x-show="! ({{ $rowIsSelected }})" data-registry-preview="{{ route('beneficiaries.show', [$beneficiary, 'preview' => 1], absolute: false) }}"
                                                        data-registry-record-link href="{{ route('beneficiaries.show', [$beneficiary, 'return' => $registryReturn]) }}"><x-rlcp-icon name="document" /> View details</a>
                                                 @endcan
                                                 @can('update', $beneficiary)
-                                                    <a data-registry-record-link href="{{ route('beneficiaries.edit', [$beneficiary, 'return' => $registryReturn]) }}"><x-rlcp-icon name="pencil" /> Edit profile</a>
+                                                    <a x-show="! ({{ $rowIsSelected }})" data-registry-record-link href="{{ route('beneficiaries.edit', [$beneficiary, 'return' => $registryReturn]) }}"><x-rlcp-icon name="pencil" /> Edit profile</a>
                                                 @endcan
                                                 @can('assignCaseworker', $beneficiary)
-                                                    <button type="button" data-assignment-row aria-haspopup="dialog" aria-controls="rlcr-assignment-dialog"
+                                                    <button type="button" data-assignment-row x-show="! ({{ $rowIsSelected }})" aria-haspopup="dialog" aria-controls="rlcr-assignment-dialog"
                                                             x-on:click="$el.closest('details').open = false; $dispatch('open-caseworker-assignment', { ids: ['{{ $beneficiary->id }}'], opener: $el.closest('details').querySelector('summary') })"><x-rlcp-icon name="users" /> Assign caseworker</button>
                                                 @endcan
                                                 @can('delete', $beneficiary)
-                                                    <hr>
-                                                    <button type="button" class="rlcr-menu-danger" data-registry-archive="{{ route('beneficiaries.destroy', [$beneficiary, 'return' => $registryReturn]) }}"
-                                                            data-registry-record-name="{{ $beneficiary->full_name }}"><x-rlcp-icon name="archive" /> Archive beneficiary</button>
+                                                    <hr x-show="! ({{ $rowIsSelected }})">
+                                                    <button type="button" class="rlcr-menu-danger" x-show="! ({{ $rowIsSelected }})" data-registry-archive="{{ route('beneficiaries.destroy', [$beneficiary, 'return' => $registryReturn]) }}"
+                                                            data-registry-record-name="{{ $beneficiary->full_name }}"><x-rlcp-icon name="archive" /> Delete beneficiary</button>
                                                 @endcan
                                             </x-registry-menu>
                                         </td>
@@ -437,7 +416,12 @@
                     </div>
                     <footer class="rlcr-pagination">
                         <p>Showing {{ $beneficiaries->firstItem() }}&ndash;{{ $beneficiaries->lastItem() }} of {{ number_format($beneficiaries->total()) }} beneficiaries</p>
-                        {{ $beneficiaries->onEachSide(1)->links('beneficiaries.partials.registry-pagination') }}
+                        @if (! $beneficiaries->hasMorePages())
+                            <span class="rlcr-end-of-results">End of results</span>
+                        @endif
+                        @if ($beneficiaries->hasPages())
+                            {{ $beneficiaries->onEachSide(1)->links('beneficiaries.partials.registry-pagination') }}
+                        @endif
                     </footer>
                 @else
                     <div class="rlcr-empty">
@@ -478,10 +462,10 @@
         @endcan
 
         @can('viewArchived', \App\Models\Beneficiary::class)
-            <dialog x-ref="archiveDialog" class="rlcr-archive-dialog" aria-labelledby="rlcr-archive-title"
+            <dialog x-ref="archiveDialog" class="rlcr-archive-dialog" role="alertdialog" aria-labelledby="rlcr-archive-title" aria-describedby="rlcr-bulk-trash-description"
                     x-on:cancel="if (saving) $event.preventDefault()">
-                <h2 id="rlcr-archive-title">Archive selected beneficiaries?</h2>
-                <p><strong x-text="pending.length"></strong> selected. Profiles, photos, attendance, and assistance history will be retained. You can restore them from View Archived.</p>
+                <h2 id="rlcr-archive-title">Delete selected beneficiaries?</h2>
+                <p id="rlcr-bulk-trash-description"><strong x-text="pending.length"></strong> selected. Their profiles and history will be kept in Trash, where you can restore them.</p>
                 <form method="POST" action="{{ route('beneficiaries.bulk-archive') }}"
                       x-on:submit="if (saving) { $event.preventDefault(); } else { saving = true; }">
                     @csrf
@@ -490,7 +474,7 @@
                         <button type="button" class="rlcr-button rlcr-button-secondary" :disabled="saving" x-on:click="$refs.archiveDialog.close()">Cancel</button>
                         <button type="submit" class="rlcr-button rlcr-button-primary" :disabled="saving || !pending.length" :aria-busy="saving">
                             <span x-cloak x-show="saving" class="rlcr-saving-spinner" aria-hidden="true"></span>
-                            <span x-text="saving ? 'Archiving...' : 'Archive'"></span>
+                            <span x-text="saving ? 'Moving to Trash...' : 'Move to Trash'"></span>
                         </button>
                     </div>
                     <p role="status" x-cloak x-show="saving">Saving changes. Please wait...</p>

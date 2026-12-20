@@ -64,7 +64,7 @@ class BeneficiaryCaseloadsTest extends TestCase
         $caseworker = $this->caseworker();
         $other = $this->caseworker();
         $expected = [];
-        for ($i = 12; $i >= 0; $i--) {
+        for ($i = 24; $i >= 0; $i--) {
             $expected[] = $this->record(['full_name' => 'Alex '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'caseworker_id' => $caseworker->id]);
         }
         $expected[] = $this->record(['full_name' => 'Alex 00', 'caseworker_id' => $caseworker->id]);
@@ -77,13 +77,13 @@ class BeneficiaryCaseloadsTest extends TestCase
         $filters = ['search' => 'Alex', 'status' => 'active', 'caseworker' => (string) $caseworker->id];
 
         $response = $this->get(route('beneficiaries.index', $filters))->assertOk()
-            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 14 && $records->count() === 10);
+            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 26 && $records->count() === 25);
         $xpath = $this->xpath($response->getContent());
         $next = $xpath->query('//nav[@class="rlcr-page-links"]/a[@rel="next"]')->item(0)->getAttribute('href');
         parse_str(parse_url($next, PHP_URL_QUERY), $query);
         $this->assertSame($filters + ['page' => '2'], $query);
         $second = $this->get($next)->assertOk()
-            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 14 && $records->count() === 4);
+            ->assertViewHas('beneficiaries', fn ($records) => $records->total() === 26 && $records->count() === 1);
         $this->assertSame(array_map(fn ($record) => $record->id, $expected),
             $response->viewData('beneficiaries')->pluck('id')->merge($second->viewData('beneficiaries')->pluck('id'))->all());
         $this->assertTrue($response->viewData('beneficiaries')->every(fn ($record) => $record->relationLoaded('caseworker')));
@@ -142,8 +142,8 @@ class BeneficiaryCaseloadsTest extends TestCase
         $this->record(['status' => 'inactive']);
         $this->record()->delete();
 
-        // Caseload totals cover all non-archived records, independent of table filters.
-        $response = $this->get(route('beneficiaries.index', ['tab' => 'caseloads', 'search' => 'missing', 'status' => 'active']))
+        // Caseload totals cover all non-archived records, independent of beneficiary status filters.
+        $response = $this->get(route('beneficiaries.index', ['tab' => 'caseloads', 'view' => 'grid', 'status' => 'active']))
             ->assertOk()->assertSee('Caseworker Caseloads')->assertSee('No beneficiaries assigned')
             ->assertDontSee('Hidden Admin')->assertViewHas('unassignedCount', 2)->assertViewHas('beneficiaries', null);
         $this->assertSame([$alex->id => 1, $empty->id => 0, $zoe->id => 2],
@@ -159,6 +159,48 @@ class BeneficiaryCaseloadsTest extends TestCase
         $filtered->assertDontSee($archived->beneficiary_id);
         $this->get($xpath->query('//a[@data-caseload="unassigned"]')->item(0)->getAttribute('href'))->assertOk()
             ->assertViewHas('caseworkerFilter', 'unassigned')->assertViewHas('beneficiaries', fn ($records) => $records->total() === 2);
+    }
+
+    public function test_caseload_list_is_default_and_both_views_use_the_same_search(): void
+    {
+        $this->director();
+        $account = $this->caseworker(['name' => 'Alex Cruz']);
+        $other = $this->caseworker(['name' => 'Zoe Santos']);
+        $this->record(['caseworker_id' => $account->id]);
+        $tab = ['tab' => 'caseloads'];
+
+        $default = $this->get(route('beneficiaries.index', $tab))->assertOk();
+        $xpath = $this->xpath($default->getContent());
+        $this->assertCount(1, $xpath->query('//table[contains(@class, "rlcr-caseload-table")]'));
+        $this->assertCount(3, $xpath->query('//table//a[@data-caseload]'));
+        $this->assertCount(1, $xpath->query('//table//th[normalize-space(.)="Email"]'));
+        $this->assertSame($account->email, trim($xpath->query('//tr[.//a[@data-caseload="'.$account->id.'"]]/td[2]')->item(0)->textContent));
+
+        foreach (['list', 'grid'] as $view) {
+            $response = $this->get(route('beneficiaries.index', $tab + ['view' => $view, 'search' => ' cRuZ ']))
+                ->assertOk();
+            $xpath = $this->xpath($response->getContent());
+            $this->assertCount(1, $xpath->query('//a[@data-caseload="'.$account->id.'"]'));
+            $this->assertCount(0, $xpath->query('//a[@data-caseload="'.$other->id.'"]'));
+            $count = $view === 'grid'
+                ? '//a[@data-caseload="'.$account->id.'"]//strong'
+                : '//tr[.//a[@data-caseload="'.$account->id.'"]]/td[3]';
+            $this->assertSame('1', trim($xpath->query($count)->item(0)->textContent));
+            $this->assertSame($view === 'grid', $xpath->query('//a[@data-caseload]//*[contains(concat(" ", normalize-space(@class), " "), " rlcr-folder-front ")]')->length > 0);
+            $this->assertCount(1, $xpath->query('//button[@name="view" and @value="'.$view.'" and @aria-pressed="true"]'));
+
+            $fragment = $this->get(route('beneficiaries.index', $tab + ['view' => $view, 'search' => 'cRuZ']), ['X-Registry-Fragment' => 'results'])
+                ->assertOk()->assertSee('id="rlcr-caseload-results"', false)
+                ->assertSee('data-caseload="'.$account->id.'"', false)
+                ->assertDontSee('data-caseload="'.$other->id.'"', false)
+                ->assertDontSee('data-caseload-search', false);
+            $this->assertCount($view === 'grid' ? 1 : 0, $this->xpath($fragment->getContent())->query('//ul[@class="rlcr-caseload-grid"]'));
+        }
+
+        $this->get(route('beneficiaries.index', $tab + ['view' => 'grid', 'search' => 'unassigned']))->assertOk()
+            ->assertSee('data-caseload="unassigned"', false)->assertDontSee('data-caseload="'.$account->id.'"', false);
+        $this->get(route('beneficiaries.index', $tab + ['search' => 'missing']))->assertOk()
+            ->assertSee('No caseloads match your search')->assertSee('Clear search');
     }
 
     public function test_counts_update_after_archive_restore_assignment_and_unassignment(): void
@@ -243,7 +285,7 @@ class BeneficiaryCaseloadsTest extends TestCase
     {
         $this->director();
         $this->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
-            ->assertSee('No caseworker accounts yet')->assertSee('No unassigned beneficiaries')->assertViewHas('unassignedCount', 0);
+            ->assertSee('No caseworker accounts yet')->assertSee('Unassigned')->assertViewHas('unassignedCount', 0);
         $account = $this->caseworker(['name' => 'Empty Caseworker']);
         $response = $this->get(route('beneficiaries.index', ['caseworker' => $account->id]))->assertOk()
             ->assertSee('No non-archived beneficiaries are assigned to Empty Caseworker.')->assertSee('Back to Caseloads');
@@ -251,7 +293,7 @@ class BeneficiaryCaseloadsTest extends TestCase
         $this->assertSame(route('beneficiaries.index', ['tab' => 'caseloads']), $xpath->query('//*[@data-selected-caseload]/a')->item(0)->getAttribute('href'));
         $this->assertCount(1, $xpath->query('//nav[@aria-label="Registry tabs"]/a[@aria-current="page" and normalize-space(.)="Caseworker Caseloads"]'));
         $tabUrl = $xpath->query('//nav[@aria-label="Registry tabs"]/a[normalize-space(.)="Caseworker Caseloads"]')->item(0)->getAttribute('href');
-        $cards = $this->get($tabUrl)->assertOk()->assertDontSee('No caseworker accounts yet')->assertSee('No beneficiaries assigned');
+        $cards = $this->get($tabUrl)->assertOk()->assertDontSee('No caseworker accounts yet')->assertSee('Empty Caseworker');
         $this->assertCount(1, $this->xpath($cards->getContent())->query('//nav[@aria-label="Registry tabs"]/a[@aria-current="page" and normalize-space(.)="Caseworker Caseloads"]'));
         $this->get(route('beneficiaries.index', ['caseworker' => 'unassigned']))->assertOk()->assertSee('There are no unassigned beneficiaries.');
         $this->get(route('beneficiaries.index', ['caseworker' => $account->id, 'search' => 'Missing']))->assertOk()

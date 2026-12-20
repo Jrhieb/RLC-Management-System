@@ -74,7 +74,7 @@
                         <flux:button type="button" icon="ellipsis-horizontal" icon:trailing="chevron-down">More</flux:button>
                         <flux:menu>
                             @can('viewArchived', \App\Models\Beneficiary::class)
-                                <flux:menu.item :href="route('beneficiaries.archived')" icon="archive-box">View Archived</flux:menu.item>
+                                <flux:menu.item :href="route('beneficiaries.archived')" icon="archive-box">View Trash</flux:menu.item>
                             @endcan
                             @can('update', $beneficiary)
                                 @if ($beneficiary->status === 'active')
@@ -85,7 +85,7 @@
                             @can('delete', $beneficiary)
                                 <flux:menu.separator />
                                 <flux:menu.item as="button" type="button" variant="danger" icon="archive-box" aria-haspopup="dialog"
-                                    onclick="document.getElementById('profile-archive-dialog').showModal()">Archive beneficiary</flux:menu.item>
+                                    onclick="document.getElementById('profile-archive-dialog').showModal()">Delete beneficiary</flux:menu.item>
                             @endcan
                         </flux:menu>
                     </flux:dropdown>
@@ -99,9 +99,9 @@
         </section>
 
         @can('delete', $beneficiary)
-            <dialog id="profile-archive-dialog" class="rlcr-archive-dialog rlcr-profile-archive" aria-labelledby="profile-archive-title" x-data="{ saving: false }">
-    <h2 id="profile-archive-title" class="text-lg font-semibold">Archive beneficiary?</h2>
-    <p class="my-3">Archive {{ $beneficiary->full_name }}? Their history will be retained.</p>
+            <dialog id="profile-archive-dialog" class="rlcr-archive-dialog rlcr-profile-archive" role="alertdialog" aria-labelledby="profile-archive-title" aria-describedby="profile-trash-description" x-data="{ saving: false }">
+    <h2 id="profile-archive-title" class="text-lg font-semibold">Delete beneficiary?</h2>
+    <p class="my-3" id="profile-trash-description">{{ $beneficiary->full_name }} will move to Trash. You can restore the profile and its history from there.</p>
     <form method="POST" action="{{ route('beneficiaries.destroy', [$beneficiary, 'return' => $registryReturn]) }}"
           x-on:submit="if (saving) $event.preventDefault(); else saving = true">
                 @csrf
@@ -110,7 +110,7 @@
                 <button type="button" class="rounded-xl border border-zinc-300 px-5 py-3 text-sm" onclick="this.closest('dialog').close()" autofocus>Cancel</button>
                 <button type="submit" :disabled="saving"
                         class="rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700">
-                    Archive Beneficiary
+                    Move to Trash
                 </button>
             </form>
 </dialog>

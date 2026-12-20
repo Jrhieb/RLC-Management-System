@@ -78,14 +78,14 @@ class BeneficiaryController extends Controller
             $beneficiaries = Beneficiary::query()
                 ->visibleTo($user)
                 ->with('caseworker:id,name,email')
-                ->matchingSearch($search)
                 ->when(isset($registryFilters['intake_round']), fn ($query) => $query->whereIn('beneficiaries.id',
                     BeneficiaryApplication::query()->where('ppi_intake_round_id', $intakeRound)->whereNotNull('beneficiary_id')->select('beneficiary_id')))
                 ->when($status !== '', fn ($query) => $query->where('status', $status))
                 ->when($caseworkerFilter === 'unassigned', fn ($query) => $query->whereNull('caseworker_id'))
                 ->when($selectedCaseworker !== null, fn ($query) => $query->where('caseworker_id', $selectedCaseworker->id))
+                ->matchingRegistrySearch($search)
                 ->alphabetical()
-                ->paginate(10)
+                ->paginate(Beneficiary::REGISTRY_PAGE_SIZE)
                 ->appends($registryFilters);
         }
 
@@ -96,8 +96,10 @@ class BeneficiaryController extends Controller
         $view = view('beneficiaries.index', compact('beneficiaries', 'search', 'status', 'caseworkers',
             'registryCaseworkers', 'caseworkerFilter', 'caseloadName', 'registryFilters', 'tab', 'unassignedCount'));
 
-        if ($tab === 'beneficiaries' && $request->header('X-Registry-Fragment') === 'results') {
-            return response($view->fragments(['registry-caseload', 'registry-results']))->withHeaders([
+        if ($request->header('X-Registry-Fragment') === 'results') {
+            $fragments = $tab === 'caseloads' ? ['registry-caseload-results'] : ['registry-caseload', 'registry-results'];
+
+            return response($view->fragments($fragments))->withHeaders([
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
             ]);
@@ -325,7 +327,7 @@ class BeneficiaryController extends Controller
         }
 
         return $response
-            ->with('success', 'Beneficiary archived. You can restore this record anytime.');
+            ->with('success', 'Beneficiary moved to Trash. You can restore this record from there.');
     }
 
     public function restore(Request $request, string $beneficiary): RedirectResponse

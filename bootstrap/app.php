@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureAccountApproval;
 use App\Http\Middleware\ProtectRegistrationResponse;
 use App\Http\Middleware\RegistrationSafeSession;
 use App\Http\Middleware\RequirePasswordConfirmation;
+use App\Services\StaffEmailChallenge;
 use App\Support\ProjectApplication as Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -52,23 +53,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $exception, Request $request): ?Response {
             if ($exception instanceof ValidationException && $request->routeIs('login.store')) {
-                $returnTo = $request->input('login_return_to');
-                $publicPaths = array_map(
-                    fn (string $route): string => route($route, absolute: false),
-                    ['home', 'about', 'programs', 'public.activities.index', 'public.contact', 'program-application', 'sitemap'],
-                );
-                $destination = route('about').'#staff-login';
+                $exception->redirectTo(StaffEmailChallenge::publicLoginOrigin($request) ?? route('about').'#staff-login');
+            }
 
-                if (is_string($returnTo)
-                    && strlen($returnTo) <= 4096
-                    && str_starts_with($returnTo, '/')
-                    && ! str_contains($returnTo, '\\')
-                    && ! preg_match('/[\x00-\x20\x7f]/', $returnTo)
-                    && in_array(strtok($returnTo, '?#'), $publicPaths, true)) {
-                    $destination = $returnTo;
-                }
-
-                $exception->redirectTo($destination);
+            if ($exception instanceof ValidationException && ! $request->expectsJson()
+                && $request->routeIs('staff-email.verify', 'staff-email.resend')
+                && $request->session()->has(StaffEmailChallenge::ORIGIN_KEY)) {
+                $exception->redirectTo(StaffEmailChallenge::panelDestination($request));
             }
 
             if (! $request->is('register', 'register/*')) {

@@ -43,6 +43,6 @@ class BeneficiaryBulkArchiveController extends Controller
         });
 
         return redirect()->route('beneficiaries.index')->with('registry_selection_complete', true)->with('success',
-            $count.' '.($count === 1 ? 'beneficiary archived.' : 'beneficiaries archived.'));
+            $count.' '.($count === 1 ? 'beneficiary moved to Trash.' : 'beneficiaries moved to Trash.'));
     }
 }

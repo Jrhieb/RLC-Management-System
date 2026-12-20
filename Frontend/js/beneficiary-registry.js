@@ -63,7 +63,7 @@ export class RegistryLiveSearch {
 
 export function registrySearchUrl(form) {
     const url = new URL(form.action);
-    for (const name of ["search", "caseworker", "status", "view", "from"]) {
+    for (const name of ["search", "caseworker", "status", "view", "from", "tab"]) {
         const value = form.elements.namedItem(name)?.value.trim();
         if (value) url.searchParams.set(name, value);
         else url.searchParams.delete(name);
@@ -269,8 +269,9 @@ export function watchBeneficiaryForm(form) {
 }
 
 export function mountRegistry(root) {
-    const form = root.querySelector(".rlcr-search-form");
+    const form = root.querySelector("form.rlcr-search-form, [data-caseload-search]");
     if (!form) return () => {};
+    const caseloadView = form.querySelector("[data-caseload-default-view]");
     const input = form.elements.namedItem("search");
     const loading = root.querySelector("[data-registry-loading]");
     const error = root.querySelector("[data-registry-error]");
@@ -302,17 +303,19 @@ export function mountRegistry(root) {
         persistence.save(model());
         root.dataset.registrySelectionComplete = "false";
     };
-    listen(root, "registry-selection-ready", restoreSelection);
-    if (root._x_dataStack) restoreSelection();
-    listen(root, "registry-selection-changed", () => persistence.save(model()));
-    listen(window, "pageshow", (event) => {
-        if (event.persisted) {
-            persistence.restore(model());
-            model().updatePage(
-                JSON.parse(root.querySelector("[data-registry-results]").dataset.registryPage),
-            );
-        }
-    });
+    if (!caseloadView) {
+        listen(root, "registry-selection-ready", restoreSelection);
+        if (root._x_dataStack) restoreSelection();
+        listen(root, "registry-selection-changed", () => persistence.save(model()));
+        listen(window, "pageshow", (event) => {
+            if (event.persisted) {
+                persistence.restore(model());
+                model().updatePage(
+                    JSON.parse(root.querySelector("[data-registry-results]").dataset.registryPage),
+                );
+            }
+        });
+    }
     let composing = false;
 
     const search = new RegistryLiveSearch({
@@ -326,9 +329,26 @@ export function mountRegistry(root) {
         },
         apply(html, url) {
             const document = new DOMParser().parseFromString(html, "text/html");
-            const next = document.querySelector("[data-registry-results]");
+            const next = document.querySelector(caseloadView ? "#rlcr-caseload-results[data-registry-results]" : "[data-registry-results]");
+            if (!next) throw new Error("Invalid Registry response");
+            if (caseloadView) {
+                window.Alpine.mutateDom(() => {
+                    const previous = root.querySelector("[data-registry-results]");
+                    window.Alpine.destroyTree(previous);
+                    previous.replaceWith(next);
+                    window.Alpine.initTree(next);
+                });
+                caseloadView.value = new URL(url).searchParams.get("view") === "grid" ? "grid" : "list";
+                form.querySelectorAll(".rlcr-view-switch button").forEach((button) => {
+                    const active = button.value === caseloadView.value;
+                    button.classList.toggle("is-selected", active);
+                    button.setAttribute("aria-pressed", String(active));
+                });
+                window.history.replaceState(window.history.state, "", url);
+                return;
+            }
             const heading = document.querySelector("[data-registry-caseload-heading]");
-            if (!next || !heading) throw new Error("Invalid Registry response");
+            if (!heading) throw new Error("Invalid Registry response");
             const page = JSON.parse(next.dataset.registryPage);
             if (
                 !Array.isArray(page.archiveIds) ||
@@ -371,26 +391,22 @@ export function mountRegistry(root) {
             }
             const create = root.querySelector("[data-registry-create]");
             if (create) create.href = page.createUrl;
+            const clearFilters = root.querySelector("[data-registry-clear-filters]");
+            if (clearFilters) clearFilters.href = next.dataset.registryClearUrl;
             const tab = root.querySelector("[data-registry-tab]");
             const firstPage = new URL(url);
             firstPage.searchParams.delete("page");
-            for (const statusTab of root.querySelectorAll("[data-registry-status-tab]")) {
-                const status = statusTab.dataset.registryStatusTab;
-                const statusUrl = new URL(firstPage);
-                statusUrl.searchParams.set("status", status);
-                statusTab.href = statusUrl.href;
-                if (firstPage.searchParams.get("status") === status) statusTab.setAttribute("aria-current", "page");
-                else statusTab.removeAttribute("aria-current");
-            }
             const caseloadTab = root.querySelector("[data-caseload-tab]");
+            let activeTab = tab;
             if (caseloadTab) {
                 firstPage.searchParams.delete("caseworker");
                 const inCaseload = Boolean(heading.querySelector("[data-selected-caseload]"));
-                const active = inCaseload ? caseloadTab : tab;
-                const inactive = inCaseload ? tab : caseloadTab;
-                active?.setAttribute("aria-current", "page");
-                inactive?.removeAttribute("aria-current");
+                if (inCaseload) activeTab = caseloadTab;
+                caseloadTab.removeAttribute("aria-current");
             }
+            tab?.removeAttribute("aria-current");
+            activeTab?.setAttribute("aria-current", "page");
+            firstPage.searchParams.delete("status");
             if (tab) tab.href = firstPage.href;
             window.history.replaceState(window.history.state, "", url);
         },
@@ -399,7 +415,7 @@ export function mountRegistry(root) {
         },
         settled(applied) {
             loading.hidden = true;
-            if (applied) {
+            if (applied || caseloadView) {
                 model().refreshing = false;
                 const results = root.querySelector("[data-registry-results]");
                 results.inert = false;
@@ -408,8 +424,11 @@ export function mountRegistry(root) {
         },
     });
 
-    const refresh = (debounce = false) =>
-        search.change(registrySearchUrl(form), { debounce, composing });
+    const refresh = (debounce = false) => {
+        const url = new URL(registrySearchUrl(form));
+        if (caseloadView) url.searchParams.set("view", caseloadView.value);
+        search.change(url.href, { debounce, composing });
+    };
     listen(input, "input", (event) => {
         composing = event.isComposing || composing;
         refresh(true);
@@ -431,7 +450,9 @@ export function mountRegistry(root) {
     });
     listen(form, "submit", (event) => {
         event.preventDefault();
-        if (!composing) refresh();
+        if (composing) return;
+        if (caseloadView && event.submitter?.name === "view") caseloadView.value = event.submitter.value;
+        refresh();
     });
     listen(root.querySelector("[data-clear-beneficiary-search]"), "click", () => {
         composing = false;

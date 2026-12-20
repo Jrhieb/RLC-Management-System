@@ -76,9 +76,9 @@ class BeneficiaryArchiveRestoreTest extends TestCase
         $this->get(route('beneficiaries.archived'))->assertForbidden();
         $this->get(route('beneficiaries.archived-photo', $archived->id))->assertForbidden();
         $this->get(route('beneficiaries.index'))->assertOk()
-            ->assertDontSee('Archive Selected')
+            ->assertDontSee('Delete Selected')
             ->assertDontSee('Select all on this page')
-            ->assertDontSee('View Archived');
+            ->assertDontSee('View Trash');
     }
 
     #[DataProvider('bulkModes')]
@@ -274,13 +274,14 @@ class BeneficiaryArchiveRestoreTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
 
-        for ($i = 0; $i < 13; $i++) {
+        $pageSize = $action === 'archive' ? 25 : 10;
+        for ($i = 0; $i < $pageSize + 3; $i++) {
             $last = $this->beneficiary($action === 'restore');
         }
 
         $route = $action === 'archive' ? 'beneficiaries.index' : 'beneficiaries.archived';
 
-        foreach ([1 => 10, 2 => 3] as $page => $count) {
+        foreach ([1 => $pageSize, 2 => 3] as $page => $count) {
             $response = $this->get(route($route, ['page' => $page]))->assertOk();
             $records = $response->viewData('beneficiaries')->getCollection();
             $this->assertCount($count, $records);
