@@ -14,20 +14,10 @@
 </head>
 <body class="rlcp-public public-programs-page" id="page-top" data-public-home>
     <a class="public-skip" href="#main-content">Skip to content</a>
-    <div class="programs-header"><x-public.header /></div>
+    <x-public.photo-banner page="Programs" image="programs-leadership-camp.webp">
+        Explore how our proposed programs support learning, strengthen families, and nurture faith.
+    </x-public.photo-banner>
     <main id="main-content" tabindex="-1">
-        <section class="programs-hero public-container" aria-labelledby="programs-title">
-            <div class="programs-hero__layout">
-                <div class="programs-hero__copy">
-                    <p class="public-eyebrow">Our Programs · Preview</p>
-                    <h1 id="programs-title">Growing Together,<br>Guided by Care</h1>
-                    <p>Draft introduction: exploring learning, family connection, community, and faith-centered care. Content pending RLCP approval.</p>
-                    <a class="public-button public-button--gold programs-button" href="#program-overview">Explore Programs <x-public.icon name="arrow" /></a>
-                </div>
-                <img class="programs-hero__photo" src="{{ asset('images/Image assets/499845680_122248840736015911_5909610696459591670_n.jpg') }}" alt="A large group gathers outdoors" fetchpriority="high">
-            </div>
-        </section>
-
         <section class="public-section programs-overview" id="program-overview" tabindex="-1" aria-labelledby="program-overview-title">
             <div class="public-container">
                 <h2 class="programs-section-title" id="program-overview-title">How We Support <span>Growth</span></h2>

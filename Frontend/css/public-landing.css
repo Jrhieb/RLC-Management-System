@@ -145,6 +145,7 @@
 .public-landing-page [type=search]::placeholder { color: var(--public-muted); }
 
 /* Application preparation and questions. */
+.public-landing-page #application-guide { padding-top: 0; }
 .public-landing-page .home-guide, .public-landing-page .home-faq {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; gap: clamp(32px, 6vw, 90px);
 }

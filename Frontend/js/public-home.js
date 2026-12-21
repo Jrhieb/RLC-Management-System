@@ -1,5 +1,6 @@
 // Ikinokonekta ang public navigation, program tabs, at links sa current page state.
 import "./registration-ui.js";
+import { initializeActivities } from "./public-activities.js";
 import { initializeLanding } from "./public-landing.js";
 import "./staff-login-dialog.js";
 import { initializePublicTheme } from "./public-theme.js";
@@ -16,6 +17,7 @@ export function initializePublicHome(root) {
     initializeApplicationDraft(root.querySelector("[data-application-draft]"));
     initializePpiApplication(root.querySelector("[data-ppi-application]"));
 
+    if (root.classList.contains("public-activities-page")) initializeActivities(root);
     if (root.classList.contains("public-landing-page")) initializeLanding(root);
 
     const activityPopup = root.querySelector("[data-public-activity-popup]");

@@ -19,6 +19,6 @@
             <span class="public-theme-toggle__moon" aria-hidden="true"><x-public.icon name="moon" /></span>
         </button>
         <a class="public-button public-nav-login" href="{{ route('login') }}" data-staff-login-open>Log In</a>
-        <a class="public-button public-button--gold public-nav-apply" href="{{ route('program-application', ['public' => 1]) }}" @if (request()->routeIs('program-application')) aria-current="page" @endif>Start an Application</a>
+        <a class="public-button public-nav-apply" href="{{ route('program-application', ['public' => 1]) }}" @if (request()->routeIs('program-application')) aria-current="page" @endif>Start an Application</a>
     </nav>
 </header>

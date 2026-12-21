@@ -18,7 +18,6 @@
             @unless ($pagesOnly)
                 <nav aria-label="Program navigation"><h2>Our Programs</h2><a href="{{ $homepageBase }}#education-learning">Education & Learning</a><a href="{{ $homepageBase }}#health-wellbeing">Health & Well-being</a><a href="{{ $homepageBase }}#faith-community">Faith & Community</a></nav>
             @endunless
-            <nav aria-label="Staff access"><h2>For Staff</h2><a href="{{ route('login') }}" data-staff-login-open>Staff Login</a><a href="{{ route('register') }}" data-registration-open>Apply as Caseworker</a></nav>
         </div>
         <div class="public-footer__bottom"><p>Risen Lord Church Phils., Inc.</p><p>All for God’s glory. For children. For families. For a brighter Daraga, Albay.</p><a href="{{ $landing ? '#home' : '#page-top' }}">Back to top <x-public.icon name="arrow" /></a></div>
     </div>

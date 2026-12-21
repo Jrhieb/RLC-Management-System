@@ -91,7 +91,7 @@ class PublicHomepageTest extends TestCase
             'Our Story', 'Our Mission', 'Our Vision',
             'Our Programs', 'Growing Together', 'Life in',
             'Let’s Connect With Our Community', 'Activities',
-            'No public announcements just yet.', 'For Staff',
+            'No public announcements just yet.', 'Back to top',
         ])->assertDontSee('data-flux-sidebar', false)
             ->assertDontSee('wire:snapshot', false);
 
@@ -108,7 +108,8 @@ class PublicHomepageTest extends TestCase
 
     public function test_public_footer_links_to_the_visitor_sitemap(): void
     {
-        $this->get(route('about'))->assertOk()->assertSee('href="'.route('sitemap').'"', false);
+        $this->get(route('about'))->assertOk()->assertSee('href="'.route('sitemap').'"', false)
+            ->assertDontSeeText('For Staff')->assertDontSeeText('Apply as Caseworker');
 
         $page = $this->get(route('sitemap'))->assertOk()->assertViewIs('public.sitemap')
             ->assertSeeInOrder(['Site Map', 'About RLCP', 'Programs', 'Community Activities', 'Start an Application', 'Contact']);
@@ -299,7 +300,7 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['Growing in Faith.', 'Building Brighter Futures.', 'For Staff'])
+            ->assertSeeTextInOrder(['Growing in Faith.', 'Building Brighter Futures.', 'Back to top'])
             ->assertDontSee('Serving Our Community.')
             ->assertDontSee('Community photo')
             ->assertDontSee('pending RLCP approval')
@@ -370,7 +371,7 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get('/programs')->assertOk()->assertViewIs('public.programs')
-            ->assertSeeTextInOrder(['Growing Together,', 'Guided by Care', 'Explore Programs',
+            ->assertSeeTextInOrder(['Risen Lord Programs', 'Explore how our proposed programs',
                 'How We Support Growth', 'Learning & Development', 'Family & Community Care',
                 'Faith & Formation', 'Stories & Insights', 'Start an Application'])
             ->assertSee('Content pending RLCP approval.')
@@ -391,7 +392,10 @@ class PublicHomepageTest extends TestCase
             $this->assertStringContainsString('Read Article', $preview->textContent);
             $this->assertStringContainsString('Draft preview', $preview->textContent);
         }
-        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog) and not(ancestor::main)]') as $image) {
+        $banner = (new DOMXPath($document))->query('//section[@aria-labelledby="programs-title"]/img');
+        $this->assertCount(1, $banner);
+        $this->assertStringEndsWith('programs-leadership-camp.webp', $banner->item(0)->getAttribute('src'));
+        foreach ((new DOMXPath($document))->query('//img[not(ancestor::dialog or ancestor::main or ancestor::section[@aria-labelledby="programs-title"])]') as $image) {
             $this->assertSame('/images/branding/rlc-logo.png', parse_url($image->getAttribute('src'), PHP_URL_PATH));
         }
         $directory = getenv('HOMEPAGE_UI_FIXTURES');
@@ -452,7 +456,8 @@ class PublicHomepageTest extends TestCase
     public function test_public_activities_shows_stories_and_shared_contact_navigation(): void
     {
         $response = $this->get(route('public.activities.index'))->assertOk()->assertViewIs('public.activities')
-            ->assertSeeTextInOrder(['Community in Action', 'Stories & Activities', '32 Years of Faithfulness'])
+            ->assertSeeTextInOrder(['Risen Lord Activities', 'Featured Activities', '32 Years of Faithfulness'])
+            ->assertDontSeeText('Stories & Activities')
             ->assertDontSee('No public activities to share yet.')
             ->assertDontSee('Attendance records');
 
@@ -463,14 +468,14 @@ class PublicHomepageTest extends TestCase
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($document);
 
-        $posts = $xpath->query('//article[@class="about-post"]/a');
+        $this->assertCount(0, $xpath->query('//*[@id="story-grid"]'));
+        $this->assertCount(7, $xpath->query('//*[@data-feature]'));
+        $posts = json_decode($xpath->query('//dialog/@data-stories')->item(0)->nodeValue, true, flags: JSON_THROW_ON_ERROR);
         $this->assertCount(31, $posts);
-        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts->item(0)->getAttribute('href'));
-        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts->item(1)->getAttribute('href'));
-        $postImages = $xpath->query('//article[@class="about-post"]//img');
-        $this->assertCount(31, $postImages);
-        foreach ($postImages as $image) {
-            $this->assertFileExists(public_path(ltrim(parse_url($image->getAttribute('src'), PHP_URL_PATH), '/')));
+        $this->assertSame('https://www.facebook.com/share/p/1CTZSKNbUH/', $posts[0]['url']);
+        $this->assertSame('https://www.facebook.com/photo.php?fbid=122307221054015911&type=3', $posts[1]['url']);
+        foreach ($posts as $post) {
+            $this->assertFileExists(public_path('images/about-posts/'.$post['image']));
         }
         $contact = $xpath->query('//nav[@aria-label="Main navigation"]/a[normalize-space()="Contact"]');
         $this->assertCount(1, $contact);
@@ -486,7 +491,7 @@ class PublicHomepageTest extends TestCase
     public function test_public_activities_cannot_select_or_open_an_operational_activity(): void
     {
         $this->get('/community/activities?filter=all&activity_id=1&is_public=1&page=2')->assertOk()
-            ->assertSeeText('Stories & Activities')
+            ->assertSeeText('Featured Activities')
             ->assertDontSee('View Details')->assertDontSee('Attendance records');
         $this->get('/community/activities/1')->assertNotFound();
         $this->get('/activities/1')->assertRedirect(route('login'));
