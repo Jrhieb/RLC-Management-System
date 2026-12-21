@@ -1,9 +1,12 @@
 /* Landing page artwork. */
 .rlcp-public .landing-hero {
     display: grid;
+    overflow: clip;
     align-items: center;
     min-height: clamp(540px, 53vw, 780px);
-    background: #fbf5f3 url('/images/homepage/management-system-pattern.png') center / cover no-repeat;
+    background:
+        linear-gradient(to top, var(--public-surface), transparent clamp(80px, 12vw, 180px)),
+        #fbf5f3 url('/images/homepage/management-system-pattern.png') center / cover no-repeat;
     color: #181818;
 }
 .rlcp-public .landing-hero__inner {
@@ -13,12 +16,29 @@
     gap: clamp(20px, 3vw, 48px);
     padding-block: 128px 54px;
 }
-.rlcp-public .landing-hero__art img {
+.rlcp-public .landing-hero__art {
+    position: relative;
     width: 100%;
-    height: auto;
-    /* The source has transparent padding above and below the devices. */
-    margin-block: -23% -25%;
-    filter: drop-shadow(0 18px 16px rgb(0 0 0 / 20%));
+    margin: 0;
+    aspect-ratio: 100 / 77;
+    pointer-events: none;
+}
+.rlcp-public .landing-hero__art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Follow the laptop base to exclude the floor shadow baked into the PNG. */
+    clip-path: polygon(0 0, 100% 0, 100% 80%, 89% 81%, 33% 96%, 31% 96%, 29% 94.5%, 14% 80%, 0 80%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .rlcp-public .landing-hero__art img {
+        animation: device-float 3.8s ease-in-out infinite;
+    }
+    @keyframes device-float {
+        50% { translate: 0 -3%; }
+    }
 }
 .rlcp-public .landing-hero h1 { font-size: clamp(2.15rem, 3.9vw, 3.5rem); }
 .rlcp-public .landing-hero h1 span { display: block; color: #b91c1c; }
@@ -33,7 +53,7 @@
 }
 .rlcp-public .landing-hero .public-button:hover:not(:focus-visible) { box-shadow: none; }
 .rlcp-public .landing-hero .landing-secondary { background: transparent; border-color: currentColor; color: inherit; }
-.rlcp-public[data-public-theme="dark"] .landing-hero { background-color: #211916; background-blend-mode: multiply; color: #fff9ef; }
+.rlcp-public[data-public-theme="dark"] .landing-hero { background-color: #211916; background-blend-mode: normal, multiply; color: #fff9ef; }
 .rlcp-public[data-public-theme="dark"] .landing-hero h1 span { color: #ff9c92; }
 .rlcp-public #how-we-help { scroll-margin-top: 100px; }
 .rlcp-public .landing-help p { margin-block: 10px; color: var(--public-muted); }
@@ -125,7 +145,6 @@
 
 /* Home-only navigation and visual hierarchy. */
 .public-landing-page .landing-hero__tagline { margin: 0 0 16px; color: var(--public-accent-text); text-transform: uppercase; }
-.public-landing-page .landing-hero__tagline::before { content: ""; display: inline-block; width: 28px; height: 3px; background: var(--public-gold); vertical-align: middle; margin-right: 10px; }
 .public-landing-page .landing-hero h1 { font-size: clamp(2.25rem, 4vw, 3.6rem); line-height: 1.08; }
 .public-landing-page .landing-hero .public-actions { gap: 12px; }
 .public-landing-page .landing-hero .public-button { padding-inline: 18px; gap: 10px; }

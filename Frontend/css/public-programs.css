@@ -3,15 +3,13 @@
 .rlcp-public.public-programs-page { --public-red: #a50021; --public-accent-text: #a50021; --public-warm-link: #765016; }
 .rlcp-public.public-programs-page :is(main, .public-footer) { --public-gold: #d4a039; }
 .rlcp-public.public-programs-page[data-public-theme="dark"] { --public-accent-text: #ffb7c6; --public-warm-link: #edc36a; }
-.rlcp-public.public-programs-page.public-nav-scrolled .public-navigation > a[aria-current="page"] { color: var(--public-accent-text); }
 .rlcp-public.public-programs-page .public-footer nav a[aria-current="page"] { color: var(--public-gold); text-decoration: underline; text-underline-offset: 5px; }
-.rlcp-public.public-programs-page :is(h2, h3) { font-family: Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+.rlcp-public.public-programs-page :is(h2, h3) { letter-spacing: -.035em; }
 .rlcp-public.public-programs-page .public-footer h2 { font-family: inherit; letter-spacing: 0; }
-.rlcp-public.public-programs-page .programs-button { justify-content: center; border-radius: 12px; gap: 18px; padding: 13px 22px; margin-top: 24px; color: #181818; }
+.rlcp-public.public-programs-page .programs-button { justify-content: center; border-radius: 12px; gap: 18px; padding: 13px 22px; margin-top: 24px; background: #800020; color: #fff; }
 .rlcp-public.public-programs-page main img { display: block; object-fit: cover; border-radius: 20px; }
 .rlcp-public.public-programs-page .programs-overview { padding-block: 72px; }
-.rlcp-public.public-programs-page .programs-section-title { position: relative; padding-left: 66px; font-size: clamp(2rem, 3.4vw, 2.85rem); }
-.rlcp-public.public-programs-page .programs-section-title::before { content: ""; position: absolute; left: 0; top: .55em; width: 44px; height: 2px; background: #ad761a; }
+.rlcp-public.public-programs-page .programs-section-title { font-size: clamp(2rem, 3.4vw, 2.85rem); }
 .rlcp-public.public-programs-page :is(.programs-section-title, .programs-application h2) > span { color: var(--public-accent-text); }
 .rlcp-public.public-programs-page .programs-section-intro { max-width: 82ch; margin-top: 16px; color: var(--public-muted); }
 .rlcp-public.public-programs-page .programs-overview__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 32px; margin-top: 32px; }
@@ -26,28 +24,25 @@
 .rlcp-public.public-programs-page .programs-category h3 { font-size: 1.5rem; }
 .rlcp-public.public-programs-page .programs-category h3 + p { color: var(--public-muted); font-size: .88rem; margin-top: 8px; }
 .rlcp-public.public-programs-page .programs-stories { background: var(--public-soft); padding-block: 72px; }
-.rlcp-public.public-programs-page .programs-stories__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 28px; margin-top: 32px; align-items: start; }
-.rlcp-public.public-programs-page .programs-article { display: grid; grid-template-columns: minmax(110px, .6fr) minmax(0, 1fr); gap: 22px; padding: 20px; border: 1px solid var(--public-border); border-radius: 24px; background: var(--public-surface); box-shadow: 0 4px 12px #1818180c; }
+.rlcp-public.public-programs-page .programs-stories__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 28px; margin-top: 32px; align-items: stretch; }
+.rlcp-public.public-programs-page .programs-article { display: grid; align-items: start; grid-template-columns: minmax(110px, .6fr) minmax(0, 1fr); gap: 22px; padding: 20px; border: 1px solid var(--public-border); border-radius: 24px; background: var(--public-surface); box-shadow: 0 4px 12px #1818180c; }
 .rlcp-public.public-programs-page .programs-article__photo { aspect-ratio: 3 / 4; border-radius: 16px; }
 .rlcp-public.public-programs-page .programs-article--featured { display: block; grid-row: span 2; }
 .rlcp-public.public-programs-page .programs-article--featured .programs-article__photo { width: 100%; aspect-ratio: 16 / 7; min-height: 210px; }
 .rlcp-public.public-programs-page .programs-article--featured .programs-article__content { padding: 22px 12px 10px; }
 .rlcp-public.public-programs-page .programs-article h3 { font-size: 1.45rem; margin-block: 14px 12px; }
 .rlcp-public.public-programs-page .programs-article--featured h3 { font-size: clamp(1.8rem, 2.8vw, 2.35rem); }
-.rlcp-public.public-programs-page .programs-article__status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .68rem; color: var(--public-muted); }
-.rlcp-public.public-programs-page .programs-article__status strong { background: #fbecef; color: #a50021; border-radius: 99px; padding: 4px 10px; text-transform: uppercase; }
 .rlcp-public.public-programs-page .programs-article__excerpt { font-size: .9rem; line-height: 1.6; color: var(--public-muted); }
 .rlcp-public.public-programs-page .programs-article-preview { margin-top: 16px; }
 .rlcp-public.public-programs-page .programs-article-preview > summary { display: inline-flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; min-height: 44px; padding-block: 8px; color: var(--public-accent-text); font-size: .88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .rlcp-public.public-programs-page .programs-article-preview > summary::-webkit-details-marker { display: none; }
-.rlcp-public.public-programs-page .programs-article--featured .programs-article-preview > summary { padding: 12px 20px; border-radius: 10px; text-decoration: none; background: var(--public-gold); color: #181818; }
+.rlcp-public.public-programs-page .programs-article--featured .programs-article-preview > summary { padding: 12px 20px; border-radius: 10px; text-decoration: none; background: #800020; color: #fff; }
 .rlcp-public.public-programs-page .programs-read-less { display: none; }
 .rlcp-public.public-programs-page .programs-article-preview[open] .programs-read-more { display: none; }
 .rlcp-public.public-programs-page .programs-article-preview[open] .programs-read-less { display: inline; }
 .rlcp-public.public-programs-page .programs-article-preview[open] > summary > svg { transform: rotate(90deg); }
 .rlcp-public.public-programs-page .programs-article-preview__body { border-top: 1px solid var(--public-border); margin-top: 20px; padding-top: 20px; font-size: .94rem; }
 .rlcp-public.public-programs-page .programs-article-preview__body p + p { margin-top: 16px; }
-.rlcp-public.public-programs-page .programs-article-preview__notice { color: var(--public-warm-link); font-size: .8rem; }
 .rlcp-public.public-programs-page .programs-application { padding-block: 56px; }
 .rlcp-public.public-programs-page .programs-application__grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 48px; align-items: center; }
 .rlcp-public.public-programs-page .programs-application__photo { width: 100%; aspect-ratio: 3 / 1; }
@@ -69,8 +64,7 @@
 }
 @media (max-width: 700px) {
     .rlcp-public.public-programs-page :is(.programs-overview, .programs-stories) { padding-block: 48px; }
-    .rlcp-public.public-programs-page .programs-section-title { padding-left: 42px; font-size: 2rem; }
-    .rlcp-public.public-programs-page .programs-section-title::before { width: 26px; }
+    .rlcp-public.public-programs-page .programs-section-title { font-size: 2rem; }
     .rlcp-public.public-programs-page .programs-section-intro { font-size: .95rem; }
     .rlcp-public.public-programs-page .programs-overview__photo { aspect-ratio: 3 / 2; }
     .rlcp-public.public-programs-page .programs-category { gap: 16px; padding: 22px 18px; }
@@ -84,7 +78,6 @@
     .rlcp-public.public-programs-page .programs-article__content,
     .rlcp-public.public-programs-page .programs-article--featured .programs-article__content { padding: 0 6px 8px; }
     .rlcp-public.public-programs-page .programs-article h3 { font-size: 1.65rem; }
-    .rlcp-public.public-programs-page .programs-article__status { font-size: .72rem; }
     .rlcp-public.public-programs-page .programs-application { padding-block: 48px; }
     .rlcp-public.public-programs-page .programs-application__grid { grid-template-columns: 1fr; gap: 28px; }
     .rlcp-public.public-programs-page .programs-application__copy { border-left: 0; padding-left: 0; }

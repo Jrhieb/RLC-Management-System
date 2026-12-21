@@ -1,10 +1,20 @@
-        <section class="photo-masthead" id="home" aria-labelledby="hero-title">
+        <section class="about-location" id="home" aria-labelledby="hero-title">
             <div class="public-header-space" aria-hidden="true"></div>
-            <div class="photo-banner public-container">
-                <img src="{{ asset('images/Image assets/471756549_122219734472015911_6480705109806610238_n.jpg') }}" alt="" fetchpriority="high">
-                <h1 id="hero-title">About <em>RLCP</em></h1>
-                <p>Growing in Faith. Building Brighter Futures.</p>
-                <a class="banner-action" href="#about">Get to Know Us <x-public.icon name="arrow" /></a>
+            <div class="about-location__intro public-container">
+                <h1 id="hero-title">About Risen Lord Church</h1>
+                <p>At Risen Lord Church, we support children and families through worship, learning, and community service.</p>
+            </div>
+            <div class="about-location__scene">
+                <div class="about-location__map" aria-hidden="true">
+                    <span><x-public.icon name="pin" />RLCP</span>
+                </div>
+                @php($address = 'Lakandula Drive, Purok 1, Binitayan, Daraga, Albay 4500, Philippines')
+                <a class="about-office" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ rawurlencode($address) }}" target="_blank" rel="noopener noreferrer">
+                    <img src="{{ asset('images/about/rlcp-exterior.webp') }}" alt="Risen Lord Church entrance with colorful floral murals" width="1874" height="839" fetchpriority="high">
+                    <strong>Risen Lord Church Phils., Inc.</strong>
+                    <span>{{ $address }}</span>
+                    <span class="about-office__action">Get directions <span class="public-sr-only">in Google Maps (opens in a new tab)</span><x-public.icon name="arrow" /></span>
+                </a>
             </div>
         </section>
 
@@ -40,21 +50,7 @@
                                 <p>A caring community where children can learn, families can flourish, and hope can grow. Together, we look toward a brighter future rooted in faith and compassion.</p>
                             </div>
                         </div>
-                        <a class="public-button public-button--red" href="#values">What Guides Us <span class="public-button__arrow"><x-public.icon name="arrow" /></span></a>
                     </div>
-                </div>
-                <div class="public-values" id="values" role="group" aria-label="Our values">
-                    @foreach ([
-                        ['faith', 'Faith', 'Nurturing spiritual growth and godly values.'],
-                        ['learning', 'Learning', 'Equipping children and families with knowledge and life skills.'],
-                        ['heart', 'Well-being', 'Supporting healthier, stronger families.'],
-                        ['community', 'Community', 'Building a caring and inclusive community in Daraga, Albay.'],
-                    ] as [$icon, $title, $description])
-                        <div class="public-value" data-public-reveal>
-                            <span class="public-value__icon public-value__icon--{{ $icon }}"><x-public.icon :name="$icon" /></span>
-                            <h3>{{ $title }}</h3><p>{{ $description }}</p>
-                        </div>
-                    @endforeach
                 </div>
             </div>
         </section>

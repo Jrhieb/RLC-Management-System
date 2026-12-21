@@ -113,16 +113,10 @@
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
-    @media (min-width: 961px) {
-        &:not(.public-nav-scrolled):is(.public-landing-page, .public-contact-page) .public-navigation > a[aria-current] {
-            color: inherit;
-            background: color-mix(in srgb, currentColor 8%, transparent);
-        }
-    }
-    &:not(.public-nav-scrolled):is(.public-about-page, .public-programs-page, .public-activities-page) {
+    &:not(.public-nav-scrolled):is(.public-programs-page, .public-activities-page) {
         & .public-header, & .public-menu-toggle { color: white; }
         @media (min-width: 961px) {
-            & .public-navigation > a:not(.public-button):is([aria-current],:hover) {
+            & .public-navigation > a:not(.public-button):not([aria-current]):hover {
                 background: #ffffff24;
                 color: white;
             }
@@ -132,19 +126,19 @@
 .rlcp-public .public-brand { display: inline-flex; align-items: center; gap: 14px; flex-shrink: 0; }
 .rlcp-public .public-brand__emblem { width: 80px; height: 80px; object-fit: contain; background: var(--public-white); border-radius: 50%; padding: 3px; }
 .rlcp-public .public-brand__wordmark { display: flex; flex-direction: column; }
-.rlcp-public .public-brand__wordmark strong { font-family: Georgia, serif; font-size: 2.8rem; line-height: 1.1; letter-spacing: -.025em; }
+.rlcp-public .public-brand__wordmark strong { font-size: 2.8rem; line-height: 1.1; letter-spacing: -.025em; }
 .rlcp-public .public-brand__wordmark > span { font-size: .73rem; font-weight: 600; margin-top: 4px; }
 .rlcp-public .public-navigation { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; }
 .rlcp-public .public-navigation > a:not(.public-button) {
     display: flex; align-items: center; min-height: 44px; padding: 8px 10px;
     border-radius: 10px; font-weight: 500;
 }
-.rlcp-public .public-navigation > a:not(.public-button):hover {
+.rlcp-public .public-navigation > a:not(.public-button):not([aria-current]):hover {
     background: color-mix(in srgb, var(--public-ink) 8%, transparent);
 }
-.rlcp-public .public-navigation > a:not(.public-button)[aria-current] {
-    background: color-mix(in srgb, var(--public-accent-text) 16%, transparent);
-    color: var(--public-accent-text);
+.rlcp-public .public-navigation > a[aria-current] {
+    background: #f4dbdb;
+    color: #b91c1c;
     font-weight: 600;
 }
 .rlcp-public .public-header .public-brand { gap: 10px; }
@@ -186,7 +180,7 @@
     position: absolute; bottom: 2px; left: 13%; display: flex; flex-direction: column;
     align-items: center; justify-content: center; width: 140px; height: 140px;
     border: 6px solid var(--public-soft); border-radius: 50%; background: var(--public-red);
-    color: var(--public-white); font: italic 1.7rem/1.05 Georgia, serif; transform: rotate(-9deg);
+    color: var(--public-white); font-style: italic; font-size: 1.7rem; line-height: 1.05; transform: rotate(-9deg);
 }
 .rlcp-public .public-faith-seal span { display: block; width: 40px; height: 3px; background: var(--public-gold); margin-top: 9px; }
 .rlcp-public .public-about h2 { font-size: clamp(1.9rem, 2.8vw, 2.65rem); }
@@ -267,20 +261,6 @@
 .rlcp-public .public-footer__bottom a { display: inline-flex; align-items: center; min-height: 40px; gap: 8px; }
 .rlcp-public .public-footer__bottom svg { width: 16px; height: 16px; transform: rotate(-90deg); }
 /* Reveal moves content gently without ever making it invisible, even if JS stops. */
-@keyframes public-settle { from { opacity: .65; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes public-scale-in {
-    from { opacity: .65; transform: scale(.97); }
-    to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-    .rlcp-public [data-public-reveal].is-revealed {
-        animation: public-settle 320ms ease-out both;
-    }
-    .rlcp-public :is(.public-collage, .public-program-card, .public-care__image, .public-gallery-card,
-        .about-community-photo, .about-person, .programs-article)[data-public-reveal].is-revealed {
-        animation-name: public-scale-in;
-    }
-}
 @media (max-width: 1100px) {
     .rlcp-public .public-header { gap: 24px; }
     .rlcp-public .public-navigation { gap: 18px; }

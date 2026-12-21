@@ -1,3 +1,4 @@
+import "./scroll-reveal.js";
 // Ikinokonekta ang email form state sa standalone page at sa registration dialog.
 import { registrationEmailForm } from "./registration-email.js";
 

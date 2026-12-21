@@ -74,13 +74,11 @@
                         <article class="programs-article {{ $loop->first ? 'programs-article--featured' : '' }}" data-public-reveal>
                             <img class="programs-article__photo" src="{{ asset($article['image']) }}" alt="" loading="lazy" decoding="async">
                             <div class="programs-article__content">
-                                <p class="programs-article__status"><strong>Draft article</strong><span>Pending RLCP approval</span></p>
                                 <h3>{{ $article['title'] }}</h3>
                                 <p class="programs-article__excerpt">{{ $article['excerpt'] }}</p>
                                 <details class="programs-article-preview">
                                     <summary><span class="programs-read-more">Read Article</span><span class="programs-read-less">Close Preview</span><span class="public-sr-only">: {{ $article['title'] }}</span><x-public.icon name="arrow" /></summary>
                                     <div class="programs-article-preview__body">
-                                        <p class="programs-article-preview__notice">Draft preview · Content pending RLCP approval.</p>
                                         @foreach ($article['paragraphs'] as $paragraph)
                                             <p>{{ $paragraph }}</p>
                                         @endforeach
@@ -99,7 +97,7 @@
                 <div class="programs-application__copy" data-public-reveal>
                     <h2 id="program-application-title">Start an <span>Application</span></h2>
                     <p>The application page is a draft preview. Online applications are not open yet. Eligibility and intake details are awaiting RLCP approval.</p>
-                    <a class="public-button public-button--gold programs-button" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
+                    <a class="public-button programs-button" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
                 </div>
             </div>
         </section>

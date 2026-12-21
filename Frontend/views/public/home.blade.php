@@ -38,9 +38,9 @@
                         <a class="public-button landing-secondary" href="{{ route('programs') }}">Explore Our Programs</a>
                     </div>
                 </div>
-                <div class="landing-hero__art">
+                <figure class="landing-hero__art">
                     <img src="{{ asset('images/homepage/management-system-devices.png') }}" width="1080" height="1350" alt="RLCP staff dashboard preview on a laptop and phone" fetchpriority="high">
-                </div>
+                </figure>
             </div>
         </section>
 
