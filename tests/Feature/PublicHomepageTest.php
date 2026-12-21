@@ -131,14 +131,15 @@ class PublicHomepageTest extends TestCase
         ], $links);
     }
 
-    public function test_homepage_exposes_responsive_images_and_a_social_preview(): void
+    public function test_about_page_exposes_the_photo_banner_responsive_images_and_a_social_preview(): void
     {
         $this->get(route('about'))->assertOk()
             ->assertSee('property="og:image"', false)
             ->assertSee('rlcp-social-preview.jpg')
-            ->assertSee('hero-768.webp')
-            ->assertSee('hero-1920.webp')
+            ->assertSee('class="photo-masthead"', false)
+            ->assertSee('fetchpriority="high"', false)
             ->assertSee('learning-480.webp')
+            ->assertSee('learning-960.webp')
             ->assertDontSee('Herobanner.png')
             ->assertDontSee(route('launch-review.privacy'))
             ->assertDontSee(route('launch-review.terms'));
