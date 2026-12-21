@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PpiApplicationStatus;
+use App\Models\BeneficiaryApplication;
 use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 use App\Services\PpiScorecardResolver;
@@ -19,6 +20,32 @@ class PpiApplicationAccessTest extends TestCase
     // Director review ang access boundary, habang ang tracked statuses ang basehan kung kailan puwedeng mag-handoff.
 
     use RefreshDatabase;
+
+    public function test_application_sheet_uses_staff_scope_and_keeps_the_public_form_available(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create();
+        $assigned = BeneficiaryApplication::submit(['guardian_name' => 'Fixture Guardian', 'contact_number' => '09123456789', 'barangay' => 'Test', 'municipality' => 'Test City', 'reason' => 'Fixture']);
+        $assigned->forceFill(['assigned_caseworker_id' => $worker->id])->save();
+        PpiHouseholdApplication::factory()->create([
+            'beneficiary_application_id' => $assigned->id, 'child_first_name' => 'Sample', 'child_last_name' => 'Applicant',
+        ]);
+        $unassigned = BeneficiaryApplication::submit(['guardian_name' => 'Other Guardian', 'contact_number' => '09123456788', 'barangay' => 'Test', 'municipality' => 'Test City', 'reason' => 'Fixture']);
+
+        $this->get(route('program-application'))->assertOk()->assertViewIs('public.application');
+        $this->actingAs($director)->get(route('attendance.index'))->assertOk()->assertSee('data-application-url="/application"', false);
+        $this->get(route('program-application'))->assertOk()
+            ->assertSee('data-application-sheet', false)->assertSee('data-attendance-url="/attendance"', false);
+        $this->getJson(route('program-application'))->assertOk()->assertJsonPath('total', 2)
+            ->assertJsonFragment(['id' => $unassigned->id]);
+        $this->get(route('program-application', ['public' => 1]))->assertOk()->assertViewIs('public.application');
+
+        $this->actingAs($worker)->getJson(route('program-application', ['q' => 'Sample Applicant']))->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $assigned->id)
+            ->assertJsonPath('rows.0.name', 'Sample Applicant')->assertJsonPath('rows.0.registeredOn', null);
+        $this->getJson(route('program-application'))->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonMissing(['id' => $unassigned->id]);
+    }
 
     public function test_task_filters_preserve_application_scope_and_round_links(): void
     {
@@ -60,12 +87,12 @@ class PpiApplicationAccessTest extends TestCase
         PpiTestScorecard::create((string) config('ppi.scorecard.version'));
 
         $this->assertTrue(PpiScorecardResolver::staging());
-        $this->get(route('program-application'))->assertOk()
+        $this->get(route('program-application', ['public' => 1]))->assertOk()
             ->assertSee('Live testing requires an approved staging staff account.')
             ->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'))->assertForbidden();
 
-        $this->actingAs(User::factory()->create())->get(route('program-application'))->assertOk()
+        $this->actingAs(User::factory()->create())->get(route('program-application', ['public' => 1]))->assertOk()
             ->assertSee('Staging applications are open')
             ->assertDontSee('Sample preview');
 
@@ -75,7 +102,7 @@ class PpiApplicationAccessTest extends TestCase
         ]);
 
         $this->assertFalse(PpiScorecardResolver::staging());
-        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->get(route('program-application', ['public' => 1]))->assertOk()->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'))->assertForbidden();
     }
 

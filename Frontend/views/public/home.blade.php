@@ -34,7 +34,7 @@
                     <h1 id="landing-title">Risen Lord Church <span>Management System</span></h1>
                     <p class="landing-hero__description">Discover our community programs, explore church activities, and apply for beneficiary assistance in Daraga, Albay.</p>
                     <div class="public-actions">
-                        <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
+                        <a class="public-button public-button--red" href="{{ route('program-application', ['public' => 1]) }}">Start an Application <x-public.icon name="arrow" /></a>
                         <a class="public-button landing-secondary" href="{{ route('programs') }}">Explore Our Programs</a>
                     </div>
                 </div>
@@ -74,7 +74,7 @@
 
         <nav class="home-shortcuts" aria-label="Quick actions">
             <a href="{{ route('public.contact') }}">Contact RLCP</a>
-            <a class="public-button public-button--red" href="{{ route('program-application') }}">Apply now</a>
+            <a class="public-button public-button--red" href="{{ route('program-application', ['public' => 1]) }}">Apply now</a>
         </nav>
 
         <section class="public-section public-container" id="how-we-help" aria-labelledby="help-title">
@@ -128,7 +128,7 @@
                         <li>Answer 10 questions about your household.</li>
                         <li>Review your answers and submit the application.</li>
                     </ol>
-                    <a class="public-button public-button--red" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
+                    <a class="public-button public-button--red" href="{{ route('program-application', ['public' => 1]) }}">Start an Application <x-public.icon name="arrow" /></a>
                 </div>
                 <details class="home-checklist" open>
                     <summary>Preparation checklist</summary>

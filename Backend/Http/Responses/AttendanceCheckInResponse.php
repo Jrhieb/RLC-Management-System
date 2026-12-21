@@ -22,6 +22,7 @@ class AttendanceCheckInResponse
             'message' => $created ? 'Checked in successfully' : 'Already checked in',
             'activity' => ['id' => $activity->id, 'title' => $activity->title],
             'beneficiary' => [
+                ...($activity->wla_session_date !== null ? ['id' => $beneficiary->id] : []),
                 'full_name' => $beneficiary->full_name,
                 'beneficiary_id' => $beneficiary->beneficiary_id,
                 'status' => $beneficiary->status,
@@ -30,6 +31,7 @@ class AttendanceCheckInResponse
                     ? route('beneficiaries.photo', $beneficiary) : null,
             ],
             'source' => $attendance->source,
+            ...($activity->wla_session_date !== null ? ['checked_in_at_iso' => $attendance->checked_in_at->toISOString()] : []),
             'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M d, Y - g:i A'),
         ], $created ? 201 : 200)->header('Cache-Control', 'private, no-store');
     }

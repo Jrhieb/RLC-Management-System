@@ -143,7 +143,7 @@
         <label class="sr-only" for="{{ $inputId }}">Search beneficiaries by name or ID</label>
         <input id="{{ $inputId }}" name="search" type="search" maxlength="100" value="{{ $value }}" x-ref="input"
                @unless ($registry) aria-keyshortcuts="Control+k Meta+k" @endunless
-               placeholder="{{ $registry ? 'Search by name or beneficiary ID' : 'Search beneficiaries or ID...' }}" autocomplete="off" spellcheck="false"
+               placeholder="Search by name or beneficiary ID" autocomplete="off" spellcheck="false"
                role="combobox" aria-autocomplete="list" aria-controls="{{ $listId }}"
                :aria-expanded="open.toString()"
                :aria-activedescendant="open &amp;&amp; active >= 0 ? optionId(active) : null"

@@ -307,7 +307,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rlcp-scheduling">
                 {!archived && node.dataset.attendanceUrl && <DropdownMenuItem asChild>
-                    <a href={`${node.dataset.attendanceUrl}?${new URLSearchParams({ activity_id: String(activity.id), month: activity.date.slice(0, 7) })}`}><Users aria-hidden="true" /> Attendance</a>
+                    <a href={`${node.dataset.attendanceUrl.replace(/\/0$/, "/" + activity.id)}?month=${activity.date.slice(0, 7)}`}><Users aria-hidden="true" /> Attendance</a>
                 </DropdownMenuItem>}
                 {!archived && !inEditor && <>
                     <DropdownMenuItem onSelect={() => edit(activity)}>Edit</DropdownMenuItem>

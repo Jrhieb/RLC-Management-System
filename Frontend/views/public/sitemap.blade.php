@@ -22,7 +22,7 @@
                 <li><a href="{{ route('about') }}">About RLCP</a></li>
                 <li><a href="{{ route('programs') }}">Programs</a></li>
                 <li><a href="{{ route('public.activities.index') }}">Community Activities</a></li>
-                <li><a href="{{ route('program-application') }}">Start an Application</a></li>
+                <li><a href="{{ route('program-application', ['public' => 1]) }}">Start an Application</a></li>
                 <li><a href="{{ route('public.contact') }}">Contact</a></li>
             </ul>
         </nav>

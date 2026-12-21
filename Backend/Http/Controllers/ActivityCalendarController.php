@@ -99,7 +99,7 @@ class ActivityCalendarController extends Controller
 
             $shift = (int) CarbonImmutable::parse($current->activity_date->toDateString(), 'Asia/Manila')->diffInDays($start);
             foreach ($records as $record) {
-                $protected = $record->hasAttendanceHistory();
+                $protected = $record->wla_session_date !== null || $record->hasAttendanceHistory();
                 $scheduleChanged = $shift !== 0
                     || (array_key_exists('start_time', $data) && $data['start_time'] !== ($record->start_time ? substr($record->start_time, 0, 5) : null))
                     || (array_key_exists('end_time', $data) && $data['end_time'] !== ($record->end_time ? substr($record->end_time, 0, 5) : null));

@@ -22,11 +22,6 @@
     <div class="rlc-dashboard rlc-attendance-workspace" data-attendance-workspace data-config="{{ json_encode($workspaceConfig) }}">
         <header class="rlca-page-header">
             <div>
-                <nav class="rlca-breadcrumb" aria-label="Breadcrumb">
-                    <a href="{{ route('dashboard') }}">RLC System</a>
-                    <span aria-hidden="true">›</span>
-                    <span aria-current="page">Attendance</span>
-                </nav>
                 <h1>Attendance</h1>
                 <p class="rlca-muted">Review the monthly roster and record activity check-ins.</p>
             </div>
@@ -221,8 +216,7 @@
 
         <section class="rlc-panel rlca-records" aria-labelledby="attendance-records-heading" @if (! $activity) hidden @endif>
             @if ($activity)
-                    <form method="GET" action="{{ route('attendance.index') }}" class="rlca-form" data-attendance-search>
-                        <input type="hidden" name="activity_id" value="{{ $activity->id }}" />
+                    <form method="GET" action="{{ route('activities.show', $activity) }}" class="rlca-form" data-attendance-search>
                         <div>
                             <label for="attendance-search">Search Beneficiary</label>
                             <div class="rlca-search-field">
@@ -231,7 +225,7 @@
                             </div>
                         </div>
                         <button type="submit" class="rlc-button">Search</button>
-                        <a href="{{ route('attendance.index', ['activity_id' => $activity->id]) }}" class="rlc-button" data-clear-search>Clear</a>
+                        <a href="{{ route('activities.show', $activity) }}" class="rlc-button" data-clear-search>Clear</a>
                     </form>
                 @error('search') <p class="rlca-error">{{ $message }}</p> @enderror
             @endif

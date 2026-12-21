@@ -294,10 +294,10 @@ test("Registry drawer and archive cancellation work by keyboard at phone and des
             await ui.theme(width === 375 ? "dark" : "light");
             await evaluate("document.querySelector('summary[aria-label=\"Actions for Angel Reyes\"]').focus()");
             await key("Enter");
-            await until("document.querySelector('[data-registry-preview]')?.getClientRects().length");
-            await evaluate("document.querySelector('[data-registry-preview]').focus()");
+            await until("document.querySelector('.rlcr-menu [data-registry-preview]')?.getClientRects().length");
+            await evaluate("document.querySelector('.rlcr-menu [data-registry-preview]').focus()");
             await key("Enter");
-            await until("document.querySelector('[data-registry-drawer][open] [data-drawer-value=name]')?.textContent === 'Angel Reyes'");
+            await until("document.querySelector('[data-registry-drawer][open] #beneficiary-name')?.textContent === 'Angel Reyes'");
             await key("Escape");
             assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
             await key("Enter");
@@ -308,6 +308,14 @@ test("Registry drawer and archive cancellation work by keyboard at phone and des
             await key("Escape");
             assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), "Actions for Angel Reyes");
             assert.equal(await evaluate("!!document.querySelector('[data-record-archive-dialog][open]')"), false);
+            const registryUrl = await evaluate("location.href");
+            await evaluate("document.querySelector('[data-registry-record-row] td[data-label=Age]').click()");
+            await until("document.querySelector('[data-registry-drawer][open] #beneficiary-name')?.textContent === 'Angel Reyes'");
+            await evaluate("document.querySelector('[data-drawer-record] .rlcr-detail-tabs a[href*=\"tab=attendance\"]').click()");
+            await until("document.querySelector('[data-drawer-record] .rlcr-detail-tabs [aria-current=page]')?.href.includes('tab=attendance')");
+            assert.equal(await evaluate("location.href"), registryUrl);
+            await key("Escape");
+            assert.equal(await evaluate("document.activeElement.classList.contains('rlcr-person-link')"), true);
         }
         assert.deepEqual(ui.errors, []);
     } finally {

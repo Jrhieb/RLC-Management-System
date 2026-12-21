@@ -7,7 +7,11 @@ use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
 use App\Models\User;
 use App\Policies\ProgramActivityPolicy;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,12 +47,11 @@ class AttendanceWorkspaceTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'caseworker']));
         $activity = $this->activity();
 
-        $this->get(route('attendance.index'))->assertOk()->assertViewHas('activity', null)
-            ->assertSee('Manage Activities')->assertSee(route('activities.index'))
-            ->assertSee($activity->title)->assertSee('data-activity-date="2026-10-05"', false)->assertSee('Test venue')
-            ->assertSee('data-start-scanning disabled', false)
-            ->assertDontSee('data-uid-form', false);
+        $this->get(route('attendance.index'))->assertOk()->assertSee('data-reui-wla', false)
+            ->assertSee('data-attendance-url="/attendance"', false)->assertDontSee('data-reui-attendance ', false);
         $this->get(route('attendance.index', ['activity_id' => $activity->id]))
+            ->assertRedirect(route('activities.show', $activity));
+        $this->get(route('activities.show', $activity))
             ->assertOk()->assertViewHas('activity', fn ($selected) => $selected->is($activity))
             ->assertSee('Check-in open')->assertSee('Search by name or beneficiary ID')->assertSee('Retry phone NFC')->assertSee('data-uid-fields disabled', false)
             ->assertSee('Mute scan sounds')->assertSee('data-scan-mute', false)
@@ -117,6 +120,315 @@ class AttendanceWorkspaceTest extends TestCase
             ->assertJsonMissing(['name' => 'Ben Reyes']);
     }
 
+    public function test_wla_uses_registry_permissions_and_updates_identity_without_losing_leading_zeros(): void
+    {
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $allowed = $this->beneficiary();
+        $allowed->forceFill(['caseworker_id' => $worker->id])->save();
+        $restricted = $this->beneficiary();
+        $restricted->forceFill(['caseworker_id' => $other->id])->save();
+
+        $this->get(route('wla'))->assertRedirect(route('login'));
+        $this->actingAs($worker)->get(route('wla'))->assertRedirect(route('attendance.index'));
+        $this->get(route('attendance.index'))->assertOk()->assertSee('data-reui-wla', false);
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.id', $allowed->id);
+
+        $identity = [
+            'expected_name' => $allowed->full_name, 'expected_reference' => $allowed->beneficiary_id,
+            'full_name' => 'Updated beneficiary', 'beneficiary_id' => $restricted->beneficiary_id,
+        ];
+        $this->patchJson(route('wla.identity', $restricted), $identity)->assertForbidden();
+        $this->patchJson(route('wla.identity', $allowed), $identity)->assertUnprocessable()
+            ->assertJsonValidationErrors('beneficiary_id');
+        $identity['beneficiary_id'] = '00042';
+        $this->patchJson(route('wla.identity', $allowed), $identity)->assertOk()->assertJsonPath('reference', '00042');
+        $this->patchJson(route('wla.identity', $allowed), $identity)->assertConflict();
+        $this->assertSame('Updated beneficiary', $allowed->refresh()->full_name);
+        $this->assertSame('00042', $allowed->beneficiary_id);
+    }
+
+    public function test_wla_daily_session_records_nfc_and_manual_attendance_for_today(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-04 17:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $otherActivity = $this->activity();
+        $manual = $this->beneficiary(['beneficiary_id' => '00042']);
+        $scanned = $this->beneficiary();
+        $unmarked = $this->beneficiary();
+
+        $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertUnauthorized();
+        $this->actingAs($director)->postJson(route('wla.session'), ['date' => '2026-10-06'])
+            ->assertUnprocessable()->assertJsonValidationErrors('date');
+
+        $session = $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->json('id');
+        $this->assertNotEquals($otherActivity->id, $session);
+        $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->assertJsonPath('id', $session);
+        $this->assertDatabaseCount('program_activities', 2);
+
+        $this->postJson(route('activities.attendance.store', $session), ['beneficiary_id' => '00042'])->assertCreated();
+        $this->postJson(route('activities.attendance.nfc', $session), [
+            'nfc_uid' => $scanned->nfc_uid, 'scan_method' => 'reader',
+        ])->assertCreated();
+        $this->assertDatabaseHas('activity_attendances', [
+            'program_activity_id' => $session, 'beneficiary_id' => $manual->id, 'source' => 'manual',
+        ]);
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonPath('dailyPresent.5', 2)
+            ->assertJsonFragment(['id' => $session, 'wla' => true]);
+
+        $this->postJson(route('wla.finalize', $session))->assertOk();
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonPath('dailyAbsent.5', 1);
+        $this->assertDatabaseHas('activity_attendance_sheet_entries', [
+            'program_activity_id' => $session, 'beneficiary_id' => $unmarked->id, 'status' => 'absent',
+        ]);
+    }
+
+    public function test_wla_can_edit_past_dates_without_an_existing_daily_session(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-06 02:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $first = $this->beneficiary();
+        $second = $this->beneficiary();
+        $activity = $this->activity();
+        $this->attendance($activity, $first, 'manual', $director);
+        $this->attendance($activity, $second, 'manual', $director);
+        $this->actingAs($director);
+
+        $session = $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->json('id');
+        $url = route('wla.mark', [$session, $first->id]);
+        $this->patchJson($url, ['expected' => 'pending', 'status' => 'absent'])->assertOk();
+        $sheet = $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonPath('dailyPresent.5', 1)->assertJsonPath('dailyAbsent.5', 1);
+        $row = collect($sheet->json('rows'))->firstWhere('id', $first->id);
+
+        $this->patchJson($url, ['expected' => 'absent', 'status' => 'pending', 'status_version' => $row['versions'][$session]])->assertOk();
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonPath('dailyPresent.5', 1)->assertJsonPath('dailyAbsent.5', 0);
+    }
+
+    public function test_wla_card_lookup_and_live_check_ins_respect_beneficiary_scope(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-05 02:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $visible = $this->beneficiary(['beneficiary_id' => '00123']);
+        $visible->forceFill(['caseworker_id' => $worker->id, 'nfc_uid' => 'AABBCCDD'])->save();
+        $hidden = $this->beneficiary();
+        $hidden->forceFill(['caseworker_id' => User::factory()->create(['role' => 'caseworker'])->id, 'nfc_uid' => '11223344'])->save();
+
+        $this->getJson(route('wla.check-ins'))->assertUnauthorized();
+        $this->actingAs($worker)->getJson(route('wla.check-ins'))->assertExactJson([]);
+        $this->postJson(route('wla.card-lookup'), ['uid' => 'aa:bb:cc:dd'])->assertOk()->assertExactJson([
+            'person' => ['id' => $visible->id, 'name' => $visible->full_name, 'reference' => '00123'],
+        ]);
+        $this->postJson(route('wla.card-lookup'), ['uid' => '11223344'])->assertOk()->assertExactJson(['person' => null]);
+        $this->postJson(route('wla.card-lookup'), ['uid' => 'AABB'])->assertUnprocessable();
+        $this->assertDatabaseCount('activity_attendances', 0);
+        $this->assertDatabaseCount('program_activities', 0);
+
+        $session = $this->actingAs($director)->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->json('id');
+        $scan = ['nfc_uid' => 'AABBCCDD', 'scan_method' => 'reader'];
+        $timestamp = $this->postJson(route('activities.attendance.nfc', $session), $scan)
+            ->assertCreated()->assertJsonPath('beneficiary.id', $visible->id)->json('checked_in_at_iso');
+        $this->travel(1)->minute();
+        $this->postJson(route('activities.attendance.store', $session), ['beneficiary_id' => $hidden->beneficiary_id])->assertCreated();
+        $this->postJson(route('activities.attendance.nfc', $session), $scan)
+            ->assertOk()->assertJsonPath('checked_in_at_iso', $timestamp);
+        $this->getJson(route('wla.check-ins'))->assertJsonCount(2)
+            ->assertJsonPath('0.id', $hidden->id)->assertJsonPath('0.source', 'manual')
+            ->assertJsonPath('1.id', $visible->id)->assertJsonPath('1.source', 'nfc_test');
+        $this->actingAs($worker)->getJson(route('wla.check-ins'))->assertJsonCount(1)
+            ->assertJsonPath('0.id', $visible->id)->assertJsonPath('0.time', $timestamp);
+    }
+
+    public function test_wla_export_uses_the_selected_roster_and_ignores_live_search(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-05 02:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $person = $this->beneficiary(['beneficiary_id' => '00123', 'full_name' => '=1+2']);
+        $person->forceFill(['caseworker_id' => $worker->id])->save();
+        $hidden = $this->beneficiary(['full_name' => 'Other caseload person']);
+        $hidden->forceFill(['caseworker_id' => $other->id])->save();
+        $this->actingAs($director);
+
+        $session = $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->json('id');
+        $this->patchJson(route('wla.mark', [$session, $person->id]), ['expected' => 'pending', 'status' => 'present'])->assertOk();
+
+        $filters = ['month' => '2026-10', 'caseworker' => $worker->id, 'search' => 'no match'];
+        $this->get(route('wla.export', $filters + ['format' => 'preview']))->assertOk()
+            ->assertHeader('X-Beneficiary-Count', '1')->assertSee('October 2026')
+            ->assertSee('00123')->assertSee('✓')->assertDontSee('Other caseload person')->assertDontSee('window.print()', false);
+        $csv = $this->get(route('wla.export', $filters + ['format' => 'csv']))->assertOk()
+            ->assertDownload('wla-attendance-2026-10.csv')->streamedContent();
+        $this->assertStringContainsString("00123,'=1+2", $csv);
+        $this->assertStringContainsString('Daily present total', $csv);
+        $this->assertStringNotContainsString('Other caseload person', $csv);
+        $withoutHeaders = $this->get(route('wla.export', $filters + ['format' => 'csv', 'csv_headers' => '0']))
+            ->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('Beneficiary ID', $withoutHeaders);
+        $this->assertStringContainsString("00123,'=1+2", $withoutHeaders);
+        $this->get(route('wla.export', $filters + ['format' => 'pdf']))->assertOk()->assertDownload('wla-attendance-2026-10.pdf');
+        $this->get(route('wla.export', $filters + ['format' => 'print']))->assertOk()->assertSee('window.print()', false);
+        $empty = ['month' => '2025-01', 'caseworker' => $worker->id];
+        $this->get(route('wla.export', $empty + ['format' => 'preview']))->assertOk()
+            ->assertHeader('X-Beneficiary-Count', '0')->assertSee('January 2025')->assertDontSee('00123');
+        $this->get(route('wla.export', $empty + ['format' => 'print']))->assertOk()->assertSee($worker->name)->assertDontSee('00123');
+        $blankCsv = $this->get(route('wla.export', $empty + ['format' => 'csv']))->assertOk()->streamedContent();
+        $this->assertStringContainsString($worker->name, $blankCsv);
+        $this->assertStringNotContainsString('00123', $blankCsv);
+        $this->actingAs($other)->get(route('wla.export', $filters + ['format' => 'csv']))->assertForbidden();
+    }
+
+    public function test_wla_export_applies_page_and_layout_options(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        for ($index = 0; $index < 21; $index++) {
+            $this->beneficiary();
+        }
+        $filters = ['month' => '2026-10', 'headers' => '1', 'margins' => 'narrow', 'backgrounds' => '0'];
+        $this->actingAs($director)->get(route('wla.export', $filters + ['format' => 'preview', 'pages' => '2']))
+            ->assertOk()->assertHeader('X-Report-Page-Count', '2')
+            ->assertSee('Page 2 of 2')->assertDontSee('Page 1 of 2')
+            ->assertSee('margin: 5mm', false);
+        $this->get(route('wla.export', $filters + ['format' => 'preview', 'pages' => '3']))->assertUnprocessable();
+        $this->get(route('wla.export', $filters + ['format' => 'print', 'paper' => 'letter', 'color' => 'grayscale', 'scale' => '90']))
+            ->assertOk()->assertSee('size: letter landscape', false)->assertSee('zoom: 90%', false)
+            ->assertSee('background-color: #353535', false);
+
+        $pdf = $this->get(route('wla.export', $filters + ['format' => 'pdf', 'per_sheet' => '2']))
+            ->assertOk()->assertDownload('wla-attendance-2026-10.pdf');
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b/', $pdf->getContent()));
+    }
+
+    public function test_wla_grid_edits_survive_finalization_and_preserve_the_check_in(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-05 02:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $person = $this->beneficiary();
+        $person->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->actingAs($director);
+        $session = $this->postJson(route('wla.session'), ['date' => '2026-10-05'])->assertOk()->json('id');
+        $url = route('wla.mark', [$session, $person->id]);
+        $this->patchJson($url, ['expected' => 'pending', 'status' => 'present'])->assertOk();
+        $sheet = $this->getJson(route('wla', ['month' => '2026-10']))->assertOk()
+            ->assertJsonPath('rows.0.caseworkerId', $worker->id)
+            ->assertJsonPath('caseworkers.0.id', $worker->id)->assertJsonPath('dailyPresent.5', 1);
+        $version = $sheet->json('rows.0.versions.'.$session);
+        $this->patchJson($url, ['expected' => 'pending', 'status' => 'present'])->assertConflict();
+        $this->patchJson($url, ['expected' => 'present', 'status' => 'absent', 'status_version' => $version])->assertOk();
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertJsonPath('dailyAbsent.5', 1);
+
+        $stamp = $this->postJson(route('activities.attendance.store', $session), ['beneficiary_id' => $person->beneficiary_id])
+            ->assertCreated()->json('checked_in_at_iso');
+        $this->getJson(route('wla.check-ins'))->assertJsonPath('0.time', $stamp);
+        $version = $this->getJson(route('wla', ['month' => '2026-10']))->json('rows.0.versions.'.$session);
+        $this->patchJson($url, ['expected' => 'present', 'status' => 'pending', 'status_version' => $version])->assertOk();
+        $this->postJson(route('wla.finalize', $session))->assertOk();
+        $sheet = $this->getJson(route('wla', ['month' => '2026-10']))->assertJsonPath('rows.0.cells.5', '');
+        $this->patchJson($url, ['expected' => 'pending', 'status' => 'present', 'status_version' => $sheet->json('rows.0.versions.'.$session)])->assertOk();
+        $this->getJson(route('wla.check-ins'))->assertJsonPath('0.time', $stamp);
+    }
+
+    public function test_wla_scans_and_finalizes_only_eligible_absences_for_the_selected_session(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $activity = $this->activity();
+        $anotherSession = $this->activity();
+        $present = $this->beneficiary();
+        $absent = $this->beneficiary();
+        $later = $this->beneficiary(['registered_at' => '2026-10-06']);
+        $inactive = $this->beneficiary(['status' => 'inactive']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $this->actingAs($worker)->postJson(route('wla.finalize', $activity))->assertForbidden();
+        $this->actingAs($director);
+
+        $scan = route('activities.attendance.nfc', $activity);
+        foreach ([201, 200] as $status) {
+            $this->postJson($scan, ['nfc_uid' => $present->nfc_uid, 'scan_method' => 'reader'])->assertStatus($status);
+        }
+        $this->assertDatabaseCount('activity_attendances', 1);
+        $this->assertDatabaseCount('activity_attendance_sheet_entries', 0);
+        $this->getJson(route('wla', ['month' => '2026-10']))->assertJsonPath('rows.0.cells.5', 'P');
+
+        foreach ([1, 2] as $attempt) {
+            $this->postJson(route('wla.finalize', $activity))->assertOk()->assertJsonPath('closed', true);
+        }
+        $this->assertDatabaseHas('activity_attendance_sheet_entries', ['program_activity_id' => $activity->id, 'beneficiary_id' => $present->id, 'status' => 'present']);
+        $this->assertDatabaseHas('activity_attendance_sheet_entries', ['program_activity_id' => $activity->id, 'beneficiary_id' => $absent->id, 'status' => 'absent']);
+        foreach ([$later, $inactive] as $excluded) {
+            $this->assertDatabaseMissing('activity_attendance_sheet_entries', ['program_activity_id' => $activity->id, 'beneficiary_id' => $excluded->id]);
+        }
+        $this->assertNull($anotherSession->refresh()->attendance_closed_at);
+        $this->postJson($scan, ['nfc_uid' => $absent->nfc_uid, 'scan_method' => 'reader'])->assertUnprocessable();
+
+        $report = $this->get(route('attendance.index', [
+            'report' => 'print', 'month' => '2026-10', 'activity_id' => $activity->id,
+        ]))->assertOk();
+        $document = new DOMDocument;
+        $document->loadHTML($report->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $this->assertSame('1', $xpath->evaluate('string(//tfoot/tr[1]/td[5])'));
+        $this->assertSame('1', $xpath->evaluate('string(//tfoot/tr[2]/td[5])'));
+    }
+
+    public function test_monthly_report_uses_visible_beneficiaries_and_explicit_daily_marks(): void
+    {
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $other = User::factory()->create(['role' => 'caseworker']);
+        $first = $this->activity();
+        $first->forceFill(['activity_date' => '2026-02-28', 'attendance_closed_at' => now()])->save();
+        $second = $this->activity();
+        $second->forceFill(['activity_date' => '2026-02-28', 'attendance_closed_at' => now()])->save();
+
+        foreach (['Attended' => ['absent', 'present'], 'Absent' => ['absent', 'absent'], 'Pending' => ['absent', 'pending']] as $name => [$firstMark, $secondMark]) {
+            $person = $this->beneficiary(['full_name' => $name]);
+            $person->forceFill(['caseworker_id' => $worker->id])->save();
+            DB::table('activity_attendance_sheet_entries')->insert([
+                ['program_activity_id' => $first->id, 'beneficiary_id' => $person->id, 'status' => $firstMark],
+                ['program_activity_id' => $second->id, 'beneficiary_id' => $person->id, 'status' => $secondMark],
+            ]);
+        }
+        $this->beneficiary(['full_name' => 'Outside assignment'])->forceFill(['caseworker_id' => $other->id])->save();
+
+        $response = $this->actingAs($worker)->get(route('attendance.index', [
+            'report' => 'print', 'month' => '2026-02', 'caseworker' => $other->id, 'roster_page' => 2,
+        ]))->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('February 2026')->assertDontSee('Outside assignment');
+
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        foreach (['Attended' => 'P', 'Absent' => 'A', 'Pending' => ''] as $name => $mark) {
+            $this->assertSame($mark, $xpath->evaluate('string(//tbody/tr[td[3]="'.$name.'"]/td[31])'));
+        }
+        $this->assertSame('1', $xpath->evaluate('string(//tfoot/tr[1]/td[28])'));
+        $this->assertSame('1', $xpath->evaluate('string(//tfoot/tr[2]/td[28])'));
+    }
+
+    public function test_monthly_pdf_download_paginates_a_full_month_roster_in_landscape(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        for ($index = 0; $index < 21; $index++) {
+            $this->beneficiary();
+        }
+        $response = $this->actingAs($director)->get(route('attendance.index', [
+            'report' => 'pdf', 'month' => '2026-10',
+        ]))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertDownload('monthly-attendance-2026-10.pdf');
+
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $response->getContent()));
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[0(?:\.\d+)?\s+0(?:\.\d+)?\s+84\d\.\d+\s+59\d\.\d+\]/', $response->getContent());
+    }
+
     public function test_roster_appears_from_registration_week_into_future_months_without_activities(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
@@ -141,14 +453,14 @@ class AttendanceWorkspaceTest extends TestCase
         ]))->assertOk()->assertJsonCount(0, 'columns')->assertJsonCount(1, 'rows')
             ->assertJsonPath('rows.0.id', $person->id)->assertJsonPath('rows.0.active', false);
         $this->get(route('attendance.index', ['month' => '2027-02']))->assertOk()
-            ->assertSee($person->full_name)->assertSee('No activities are scheduled this month.');
+            ->assertSee('data-reui-wla', false);
     }
 
     public function test_activities_created_on_the_same_date_have_separate_attendance_columns(): void
     {
         $director = User::factory()->create(['role' => 'project_director']);
         $this->actingAs($director);
-        $this->get(route('attendance.index'))->assertOk()
+        $this->get(route('activities.show', $this->activity()))->assertOk()
             ->assertSee('data-activity-create-url', false);
 
         foreach (['Reading session', 'Art session'] as $title) {
@@ -215,7 +527,7 @@ class AttendanceWorkspaceTest extends TestCase
             ->assertJsonPath('records.rows.0.source_label', 'NFC')
             ->assertJsonPath('records.rows.0.number', 1);
 
-        $this->get(route('attendance.index', ['activity_id' => $activity->id]))->assertOk()
+        $this->get(route('activities.show', $activity))->assertOk()
             ->assertSee('data-reui-attendance-records', false)
             ->assertSee('Grid Person');
     }
@@ -266,14 +578,14 @@ class AttendanceWorkspaceTest extends TestCase
         $this->attendance($activity, $this->beneficiary(['full_name' => 'Excluded person']), 'manual', $user);
         $this->attendance($this->activity(), $this->beneficiary(['full_name' => 'Matching other activity']), 'manual', $user);
 
-        $response = $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => ' Matching ']));
+        $response = $this->get(route('activities.show', ['activity' => $activity, 'search' => ' Matching ']));
         $response->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 10 && $rows->total() === 12)
             ->assertSee('Archived')->assertSee('Test Recorder')->assertSee('Oct 05, 2026 - 8:30 AM')
             ->assertSee('Test UID')->assertDontSee('Excluded person');
         $this->assertFalse($response->viewData('attendances')->contains(
             fn ($row) => $row->beneficiary?->full_name === 'Matching other activity'
         ));
-        $this->get(route('attendance.index', ['activity_id' => $activity->id, 'search' => 'Matching', 'page' => 2]))
+        $this->get(route('activities.show', ['activity' => $activity, 'search' => 'Matching', 'page' => 2]))
             ->assertOk()->assertViewHas('attendances', fn ($rows) => $rows->count() === 2 && $rows->total() === 12);
 
         $export = $this->get(route('activities.attendance.export', ['activity' => $activity, 'search' => 'Matching']));
@@ -463,7 +775,7 @@ class AttendanceWorkspaceTest extends TestCase
         };
         $this->app->instance(ProgramActivityPolicy::class, $policy);
         Gate::policy(ProgramActivity::class, ProgramActivityPolicy::class);
-        $this->get(route('attendance.index', ['activity_id' => $denied->id]))->assertOk()->assertDontSee('data-uid-form', false);
+        $this->get(route('activities.show', $denied))->assertOk()->assertDontSee('data-uid-form', false);
         $this->postJson(route('activities.attendance.nfc', $denied), ['nfc_uid' => $beneficiary->nfc_uid])->assertForbidden();
         $this->postJson(route('activities.attendance.store', $denied), ['beneficiary_id' => $beneficiary->beneficiary_id])->assertForbidden();
         $this->postJson(route('activities.attendance.nfc', $allowed), ['nfc_uid' => $beneficiary->nfc_uid])->assertCreated();

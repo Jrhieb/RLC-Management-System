@@ -2,7 +2,79 @@
 .rlc-loading-skeleton {
     visibility: hidden;
     padding: 4px 8px;
-    animation: rlc-reveal-skeleton 0s 150ms forwards;
+    animation: rlc-reveal-skeleton 0s 1s forwards;
+}
+
+/* shortcut: follows Livewire's progress marker, switch to a navigation lifecycle hook if the marker changes. */
+.rlc-workspace-loading {
+    display: none;
+    position: sticky;
+    top: 0;
+    height: 0;
+    z-index: 2;
+}
+
+.nprogress-busy .rlc-workspace-loading {
+    display: block;
+}
+
+.rlc-workspace-loading-panel {
+    position: absolute;
+    inset-inline: 0;
+    visibility: hidden;
+    padding: 24px;
+    background: var(--background, Canvas);
+    border-bottom: 1px solid var(--border, transparent);
+    animation: rlc-reveal-skeleton 0s 850ms forwards;
+}
+
+.rlc-workspace-loading-panel .rlc-loading-skeleton,
+.rlcr-live-feedback .rlc-loading-skeleton {
+    visibility: inherit;
+    animation: none;
+}
+
+.rlcr-live-feedback > [data-registry-loading]:not([hidden]),
+.rlc-still-loading {
+    visibility: hidden;
+    animation: rlc-reveal-skeleton 0s 1s forwards;
+}
+
+.rlcr-live-feedback:has(> [data-registry-loading]:not([hidden])) {
+    position: relative;
+    z-index: 2;
+}
+
+.rlcr-live-feedback > [data-registry-loading] {
+    position: absolute;
+    inset-inline: 0;
+    padding: 12px 20px;
+    background: var(--background, Canvas);
+    border-bottom: 1px solid var(--border, transparent);
+}
+
+.rlc-still-loading {
+    padding-inline: 12px;
+    color: var(--rlc-muted, currentColor);
+    font-size: 0.875rem;
+    animation-delay: 10s;
+}
+
+.rlc-shell [data-slot="skeleton"] {
+    visibility: hidden;
+    animation: var(--animate-pulse), rlc-reveal-skeleton 0s 1s forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .rlc-skeleton-row {
+        animation: var(--animate-pulse);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rlc-shell [data-slot="skeleton"] {
+        animation: rlc-reveal-skeleton 0s 1s forwards;
+    }
 }
 
 .rlc-loading-skeleton[x-cloak],

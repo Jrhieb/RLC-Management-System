@@ -11,6 +11,8 @@
     --rlcp-text: #181818;
     --rlcp-muted: #625a52;
     --rlcp-border: #e4ded6;
+    --rlcp-table-header: #fafafa;
+    --rlcp-table-divider: #e5e5e5;
     --rlcp-link: #6b4226;
     --rlcp-primary: #b91c1c;
     --rlcp-primary-hover: #991b1b;
@@ -59,6 +61,8 @@
     --rlcp-text: #fff9ef;
     --rlcp-muted: #c6bdb3;
     --rlcp-border: #4b4038;
+    --rlcp-table-header: #242424;
+    --rlcp-table-divider: #404040;
     --rlcp-link: #ffc107;
     --rlcp-highlight: #591d22;
     --rlcp-highlight-text: #ffc107;
@@ -112,6 +116,14 @@
 }
 .dark .rlcp-staff-brand {
     background: var(--rlcp-canvas);
+}
+
+body.rlc-shell.rlcp-staff-brand [data-flux-main] :is(thead, thead th) {
+    background-color: var(--rlcp-table-header);
+}
+
+body.rlc-shell.rlcp-staff-brand [data-flux-main] thead th:not(:last-child) {
+    border-inline-end: 1px solid var(--rlcp-table-divider);
 }
 
 .rlcp-staff-brand .rlc-sidebar {

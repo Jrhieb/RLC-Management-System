@@ -45,7 +45,10 @@
 </form>
 
 <div class="rlcr-live-feedback" aria-live="polite" aria-atomic="true">
-    <span data-registry-loading hidden><span class="rlcr-search-spinner" aria-hidden="true"></span> Updating caseloads&hellip;</span>
+    <div data-registry-loading hidden>
+        <x-rlcp-loading-skeleton />
+        <p class="rlc-still-loading" role="status">{{ __('Still loading…') }}</p>
+    </div>
     <span data-registry-error hidden>Unable to update caseloads. Showing previous results. <button type="button" data-registry-retry>Retry</button></span>
 </div>
 

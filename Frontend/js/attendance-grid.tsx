@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Gift, Plus, UserRound } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Gift, Plus, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { type ColumnDef, useTable } from "@tanstack/react-table";
 import { Badge } from "@/components/reui/badge";
@@ -93,7 +93,9 @@ function ActivityDetailsSheet({ header, url, close, rename, renameEditor, cancel
     </Sheet>;
 }
 
-function BeneficiaryDetails({ person, node, close }: { person: Person; node: HTMLElement; close: () => void }) {
+export function BeneficiaryDetails({ person, node, close, showAssistanceLink = true }: {
+    person: Pick<Person, "id" | "name" | "reference" | "group">; node: HTMLElement; close: () => void; showAssistanceLink?: boolean;
+}) {
     const [tab, setTab] = useState("Overview");
     const [data, setData] = useState<Details>();
     const [error, setError] = useState("");
@@ -176,7 +178,7 @@ function BeneficiaryDetails({ person, node, close }: { person: Person; node: HTM
                             <p className="text-muted-foreground capitalize">{release.category.replaceAll("_", " ")} · Qty {release.quantity}</p>
                             <p className="text-muted-foreground">{formatTime(release.releasedAt)}</p>
                         </li>)}</ul> : <p className="text-muted-foreground">No assistance releases recorded.</p>}
-                        {data.assistance.length > 0 && <Button asChild type="button" size="sm" variant="outline">
+                        {showAssistanceLink && data.assistance.length > 0 && <Button asChild type="button" size="sm" variant="outline">
                             <a href={data.profile.assistanceUrl}>View all assistance</a>
                         </Button>}
                     </div>}
@@ -227,8 +229,8 @@ function Status({ status }: { status?: string }) {
 const rosterGroups = ["Girls", "Boys", "Unspecified"];
 const minimumGroupRows = 5;
 
-function WeeklyRoster({ groups, columns, list, days, selected, toggle, open, edit, addActivity, clickHeader, locked }: {
-    groups: Map<string, Person[]>; columns: Column[]; list: boolean; days: string[];
+function WeeklyRoster({ groups, columns, list, days, today, selected, toggle, open, edit, addActivity, clickHeader, locked }: {
+    groups: Map<string, Person[]>; columns: Column[]; list: boolean; days: string[]; today: string;
     selected: Set<number>; toggle: (id: number, checked: boolean) => void;
     open: (person: Person) => void; edit: (edit: Edit) => void; addActivity?: (date: string) => void; clickHeader: (header: DateHeader) => void; locked: boolean;
 }) {
@@ -267,21 +269,26 @@ function WeeklyRoster({ groups, columns, list, days, selected, toggle, open, edi
     }] : [...identifiers, ...days.flatMap<GridColumn>(date => {
         const dayLabel = new Date(date + "T00:00:00Z").toLocaleDateString("en-PH", { weekday: "short", timeZone: "UTC" });
         const scheduled = columns.filter(column => column.date === date);
+        const isToday = date === today;
+        const todayClass = isToday ? "bg-primary/10" : "";
         const dateHeading = (column?: Column, showAdd = true) => <div className="rlcp-attendance-date-heading flex items-center justify-between gap-1">
             <button type="button" className="min-w-0 flex-1 cursor-pointer text-start hover:underline focus-visible:underline"
+                aria-current={isToday ? "date" : undefined}
                 aria-label={column ? "View details for " + column.title + " on " + date : "View attendance for " + date}
-                title={column?.title} onClick={() => clickHeader({ date, column })}>{dayLabel} {date.slice(8)}</button>
+                title={column?.title} onClick={() => clickHeader({ date, column })}>
+                {dayLabel} {date.slice(8)}
+            </button>
             {addActivity && showAdd && <Button type="button" variant="ghost" size="icon-xs" className="rlcp-attendance-add"
                 aria-label={"Add activity on " + date} title="Add activity"
                 onClick={() => addActivity(date)}><Plus aria-hidden="true" /></Button>}
         </div>;
         return scheduled.length ? scheduled.map((column, index) => ({
             id: String(column.id), size: activityDayWidth,
-            meta: { cellClassName: "bg-primary/5 text-center" },
+            meta: { cellClassName: "text-center " + todayClass },
             header: () => dateHeading(column, index === scheduled.length - 1),
             cell: ({ row }) => row.original.id < 0 ? null : mark(row.original, column),
         })) : [{
-            id: date, size: emptyDayWidth, meta: { cellClassName: "text-center text-muted-foreground" },
+            id: date, size: emptyDayWidth, meta: { cellClassName: "text-center text-muted-foreground " + todayClass },
             header: () => dateHeading(),
             cell: ({ row }) => row.original.id < 0 ? null : <span aria-label="No session" title="No session">–</span>,
         }];
@@ -314,6 +321,8 @@ function WeeklyRoster({ groups, columns, list, days, selected, toggle, open, edi
 
 export function AttendanceGrid({ node }: { node: HTMLElement }) {
     const query = new URLSearchParams(location.search);
+    const [today, setToday] = useState(() => manilaDate(new Date()));
+    const focusDate = query.get("attendance_date") || "";
     const [searchInput, setSearchInput] = useState(query.get("search") || "");
     const [search, setSearch] = useState(searchInput);
     const [selected, setSelected] = useState(new Set<number>());
@@ -322,16 +331,22 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
     const [undo, setUndo] = useState<Edit>();
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState("");
-    const [month, setMonth] = useState(query.get("month") || node.dataset.month || manilaDate(new Date()).slice(0, 7));
+    const [month, setMonth] = useState(() => query.get("month")
+        || (/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(focusDate) ? focusDate.slice(0, 7) : "")
+        || (node.dataset.activity && node.dataset.activity !== "all" ? node.dataset.month : "")
+        || today.slice(0, 7));
     const options = useMemo(() => JSON.parse(node.dataset.activities || "[]") as ActivityOption[], [node]);
     const weekForActivity = (id: string) => {
         const date = options.find(option => String(option.id) === id)?.date;
         return date ? monthWeeks(month).findIndex(days => days.includes(date)) : -1;
     };
     const [week, setWeek] = useState(() => {
-        const focusDate = query.get("attendance_date") || "";
-        const focusedWeek = monthWeeks(month).findIndex(days => days.includes(focusDate));
-        return focusedWeek >= 0 ? focusedWeek : Math.max(0, weekForActivity(node.dataset.activity || "all"));
+        const weeks = monthWeeks(month);
+        const focusedWeek = weeks.findIndex(days => days.includes(focusDate));
+        const activityWeek = weekForActivity(node.dataset.activity || "all");
+        if (focusedWeek >= 0) return focusedWeek;
+        if (activityWeek >= 0) return activityWeek;
+        return Math.max(0, weeks.findIndex(days => days.includes(today)));
     });
     const [activityDetails, setActivityDetails] = useState<DateHeader>();
     const [renameDraft, setRenameDraft] = useState<{ column: Column; title: string }>();
@@ -349,13 +364,68 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
     const [worker, setWorker] = useState("all");
     const [sort, setSort] = useState("asc");
     const [list, setList] = useState(false);
-    const matrixViewport = useRef<HTMLDivElement>(null);
+    const reportFilters = new URLSearchParams({ month, sort });
+    if (activity !== "all") reportFilters.set("activity_id", activity);
+    if (worker !== "all") reportFilters.set("caseworker", worker);
+    if (search) reportFilters.set("search", search);
+    const reportUrl = node.dataset.url + "?" + reportFilters;
+    const printUrl = reportUrl + "&report=print";
+
     useEffect(() => {
-        const viewport = matrixViewport.current;
-        if (list || !viewport) return;
+        const printReport = (event: KeyboardEvent) => {
+            if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey
+                || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "p") return;
+            event.preventDefault();
+            window.open(printUrl, "_blank", "noopener");
+        };
+        window.addEventListener("keydown", printReport);
+        return () => window.removeEventListener("keydown", printReport);
+    }, [printUrl]);
+    const rosterViewport = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        let timer: number;
+        const updateToday = () => {
+            window.clearTimeout(timer);
+            const now = new Date();
+            const date = manilaDate(now);
+            setToday(date);
+            const midnight = new Date(date + "T00:00:00+08:00").getTime();
+            timer = window.setTimeout(updateToday, midnight + 24 * 60 * 60 * 1000 - now.getTime());
+        };
+        updateToday();
+        window.addEventListener("focus", updateToday);
+        window.addEventListener("pageshow", updateToday);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener("focus", updateToday);
+            window.removeEventListener("pageshow", updateToday);
+        };
+    }, []);
+    useEffect(() => {
+        const viewport = rosterViewport.current;
+        const roster = viewport?.closest<HTMLElement>(".rlcp-attendance-roster");
+        const heading = viewport?.querySelector("thead");
+        if (!viewport || !roster || !heading) return;
+        const workspace = roster.closest(".rlc-attendance-workspace");
+
+        const fitRoster = () => {
+            const bounds = viewport.getBoundingClientRect();
+            const footer = roster.getBoundingClientRect().bottom - bounds.bottom;
+            const top = bounds.top + window.scrollY;
+            const bottomGap = workspace ? parseFloat(getComputedStyle(workspace).paddingBlockEnd) : 15;
+            viewport.style.setProperty("--attendance-rows-max-height", Math.max(160, window.innerHeight - top - footer - bottomGap) + "px");
+            viewport.style.setProperty("--attendance-heading-height", heading.getBoundingClientRect().height + "px");
+        };
+        fitRoster();
+        const observer = new ResizeObserver(fitRoster);
+        observer.observe(roster);
+        observer.observe(heading);
+        if (workspace) observer.observe(workspace);
+        window.addEventListener("resize", fitRoster);
 
         const scrollMatrix = (event: WheelEvent) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+            if (list || viewport.scrollHeight > viewport.clientHeight || event.ctrlKey || event.metaKey
+                || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
             const maxScroll = viewport.scrollWidth - viewport.clientWidth;
             const atEdge = event.deltaY > 0 ? viewport.scrollLeft >= maxScroll - 1 : viewport.scrollLeft <= 0;
             if (maxScroll <= 1 || atEdge || !event.cancelable) return;
@@ -365,7 +435,11 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
         };
 
         viewport.addEventListener("wheel", scrollMatrix, { passive: false });
-        return () => viewport.removeEventListener("wheel", scrollMatrix);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", fitRoster);
+            viewport.removeEventListener("wheel", scrollMatrix);
+        };
     }, [list]);
     const [revision, setRevision] = useState(0);
     const [data, setData] = useState<GridData>();
@@ -527,6 +601,11 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
                 <Button type="button" size="sm" variant={!list ? "default" : "ghost"} aria-pressed={!list} onClick={() => setList(false)}>Matrix</Button>
                 <Button type="button" size="sm" variant={list ? "default" : "ghost"} aria-pressed={list} onClick={() => setList(true)}>List</Button>
             </div>
+            <Button variant="outline" size="icon" asChild>
+                <a href={reportUrl + "&report=pdf"} download aria-label="Download monthly attendance PDF" title="Download monthly attendance PDF">
+                    <Download aria-hidden="true" />
+                </a>
+            </Button>
         </div>
         {Boolean(selected.size) && <p className="text-xs text-muted-foreground" role="status">{selected.size} selected</p>}
         {activity !== "all" && activity !== node.dataset.activity && <div>
@@ -541,6 +620,18 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
                 </span>
                 <Button type="button" variant="outline" size="sm" aria-label="Next week" disabled={week >= weeks.length - 1}
                     onClick={() => { setWeek(week + 1); setPage(1); }}><ChevronRight aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => {
+                    const date = manilaDate(new Date());
+                    const currentMonth = date.slice(0, 7);
+                    const currentWeeks = monthWeeks(currentMonth);
+                    const currentWeek = currentWeeks.findIndex(days => days.includes(date));
+                    const activityDate = options.find(option => String(option.id) === activity)?.date;
+                    setToday(date);
+                    setMonth(currentMonth);
+                    setWeek(currentWeek);
+                    setPage(1);
+                    if (activityDate && !currentWeeks[currentWeek].includes(activityDate)) setActivity("all");
+                }}>Today</Button>
             </nav>
             <ul className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" aria-label="Attendance status legend">
                 <li className="flex items-center gap-1"><Status status="present" /> Present</li>
@@ -560,16 +651,16 @@ export function AttendanceGrid({ node }: { node: HTMLElement }) {
                 <Button type="button" size="sm" variant="outline" onClick={() => { setSearchInput(""); setSearch(""); setActivity("all"); setWorker("all"); setPage(1); }}>Clear filters</Button>
             </> : "No beneficiaries were registered by the end of this week."}
         </div>}
-        <div ref={matrixViewport} className={list ? "rlcp-attendance-list" : "rlcp-attendance-matrix"}
-            role={list ? undefined : "region"} aria-label={list ? undefined : "Attendance matrix"}
-            tabIndex={list ? undefined : 0}
+        <div ref={rosterViewport} className={list ? "rlcp-attendance-list" : "rlcp-attendance-matrix"}
+            role="region" aria-label={list ? "Attendance list" : "Attendance matrix"}
+            tabIndex={0}
             onKeyDown={event => {
                 if (list || event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
                 event.preventDefault();
                 event.currentTarget.scrollLeft += event.key === "ArrowRight" ? 48 : -48;
             }}>
             <div className="rlcp-weekly-roster" style={list ? undefined : { minWidth: matrixDateWidth + 324 }}>
-                <WeeklyRoster groups={groups} columns={(data?.columns || []).map(column => ({ ...column, title: renamedTitles[column.id] ?? column.title }))} list={list} days={days}
+                <WeeklyRoster groups={groups} columns={(data?.columns || []).map(column => ({ ...column, title: renamedTitles[column.id] ?? column.title }))} list={list} days={days} today={today}
                     selected={selected} toggle={toggleSelected} open={setPerson} edit={edit => { setSaveError(""); setPendingEdit(edit); }}
                     addActivity={node.dataset.activityCreateUrl ? date => { setActivityError(""); setActivityDraft({ title: "", date, area: "physical" }); } : undefined}
                     clickHeader={setActivityDetails} locked={loading || Boolean(error) || saving} />

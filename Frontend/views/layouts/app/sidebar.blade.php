@@ -3,6 +3,9 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" >
     <head>
         @include('partials.head')
+        @if (request()->routeIs('dashboard'))
+            @vite('Frontend/js/activity-workspaces.tsx')
+        @endif
     </head>
     <body class="rlc-shell rlcp-staff-brand min-h-screen bg-white dark:bg-zinc-800">
         @php
@@ -51,6 +54,38 @@
             ];
         @endphp
 
+        @if (request()->routeIs('dashboard'))
+            @php
+                $workspaceLinks = collect($navigationGroups)->flatten(1)
+                    ->reject(fn ($item) => in_array($item[2], ['dashboard', 'attendance.index'], true))
+                    ->map(fn ($item) => ['label' => $item[0], 'url' => route($item[2], absolute: false)])
+                    ->values();
+                if ($staff->can('reviewAccountRequests', \App\Models\User::class)) {
+                    $workspaceLinks->push(['label' => __('Policy drafts'), 'url' => route('launch-review.privacy', absolute: false)]);
+                }
+                if ($staff->isProjectDirector() || $staff->isEligibleCaseworker()) {
+                    $workspaceLinks->push(['label' => __('Records Retention'), 'url' => route('retention.index', absolute: false)]);
+                }
+                $workspaceLinks->push(['label' => __('Display and Accessibility'), 'url' => route('appearance.edit', absolute: false)]);
+            @endphp
+            <header class="rlc-dashboard-topbar rlcp-scheduling">
+                <div data-reui-dashboard-navigation
+                    data-logo-url="{{ asset('images/branding/rlc-logo.png') }}"
+                    data-overview-url="{{ route('dashboard', absolute: false) }}"
+                    data-account-name="{{ $staff->name }}"
+                    data-account-email="{{ $staff->email }}"
+                    data-settings-url="{{ route('profile.edit', absolute: false) }}"
+                    data-application-url="{{ route('program-application', absolute: false) }}"
+                    data-attendance-url="{{ route('attendance.index', absolute: false) }}"
+                    data-workspace-links="{{ $workspaceLinks->toJson() }}"></div>
+                @if ($canViewRegistry)
+                    <template id="wla-dashboard-search-template"><x-rlcp-beneficiary-search /></template>
+                @endif
+                <template id="wla-inbox-template"><x-rlcp-notifications inbox /></template>
+                @include('activities.partials.workspace-theme-switch')
+                <button type="button" data-wla-confirm-logout hidden x-data x-on:click="$flux.modal('confirm-logout').show()"></button>
+            </header>
+        @else
         <flux:sidebar sticky collapsible id="staff-sidebar"
             class="rlc-sidebar border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
             x-on:flux-sidebar-toggle.window="
@@ -101,7 +136,7 @@
                         <div class="rlc-sidebar-heading" aria-hidden="true">{{ $heading }}</div>
                         @foreach ($items as [$label, $icon, $routeName, $current])
                             <flux:sidebar.item :$icon :href="route($routeName)" :$current :aria-label="$label"
-                                :aria-current="$current ? 'page' : null" wire:navigate>
+                                :aria-current="$current ? 'page' : null" :wire:navigate="$routeName !== 'attendance.index'">
                                 {{ $label }}
                             </flux:sidebar.item>
                         @endforeach
@@ -160,36 +195,11 @@
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
-        @php($isDashboard = request()->routeIs('dashboard'))
-        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" :class="$isDashboard ? 'rlc-dashboard-header' : 'lg:hidden'">
+        <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800 lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-controls="staff-sidebar" />
-
-            @if ($isDashboard)
-                <nav class="rlc-dashboard-breadcrumb" aria-label="{{ __('Breadcrumb') }}">
-                    <span class="hidden lg:inline">{{ __('System') }}</span>
-                    <flux:icon.chevron-right class="hidden size-4 lg:block" aria-hidden="true" />
-                    <span aria-current="page">{{ __('Dashboard') }}</span>
-                </nav>
-            @endif
             <flux:spacer />
-
-            @if ($isDashboard)
-                @can('viewAny', \App\Models\Beneficiary::class)
-                    <div class="rlc-dashboard-header-search"><x-rlcp-beneficiary-search /></div>
-                @endcan
-                <button type="button" role="switch" class="rlc-dashboard-theme" x-data
-                    x-on:click="$flux.dark = ! $flux.dark"
-                    aria-label="{{ __('Dark mode') }}" x-bind:aria-checked="$flux.dark.toString()">
-                    <span class="rlc-theme-track" aria-hidden="true">
-                        <span class="rlc-theme-thumb">
-                            <flux:icon.sun class="rlc-theme-sun size-4" />
-                            <flux:icon.moon class="rlc-theme-moon size-4" />
-                        </span>
-                    </span>
-                </button>
-                <x-rlcp-notifications :dashboard="$isDashboard" />
-            @endif
         </flux:header>
+        @endif
 
         {{ $slot }}
 

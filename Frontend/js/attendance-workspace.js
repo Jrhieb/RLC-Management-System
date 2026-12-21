@@ -2,6 +2,7 @@
 // A single queue is shared by manual check-ins and reader-independent UID inputs.
 // A request with an uncertain outcome stays at the head until explicitly retried.
 export class AttendanceScanQueue {
+    /** @param {(queue: AttendanceScanQueue) => void} onChange */
     constructor(process, onChange = () => {}) {
         this.process = process;
         this.onChange = onChange;

@@ -6,7 +6,7 @@
 @endphp
 @php($linkPerson = $linkAvatar && Gate::allows('view', $beneficiary))
 @if ($linkPerson)
-    <a class="rlcr-person rlcr-person-link" data-registry-record-link
+    <a class="rlcr-person rlcr-person-link" data-registry-record-link data-registry-preview
        href="{{ route('beneficiaries.show', [$beneficiary, 'return' => $registryReturn]) }}">
 @else
     <div class="rlcr-person">

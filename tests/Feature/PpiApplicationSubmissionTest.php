@@ -34,7 +34,7 @@ class PpiApplicationSubmissionTest extends TestCase
         Mail::fake();
         $director = User::factory()->create(['role' => 'project_director']);
 
-        $form = $this->get(route('program-application'))->assertOk()->assertSee('Staging applications are open');
+        $form = $this->get(route('program-application', ['public' => 1]))->assertOk()->assertSee('Staging applications are open');
         $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
             'submission_key' => $form->viewData('submissionKey'),
             'contact_preference' => 'email',
@@ -62,7 +62,7 @@ class PpiApplicationSubmissionTest extends TestCase
         $scorecard = PpiTestScorecard::create();
         Mail::fake();
 
-        $form = $this->get(route('program-application'))->assertOk()
+        $form = $this->get(route('program-application', ['public' => 1]))->assertOk()
             ->assertSee('Staging applications are open')
             ->assertDontSee('approved test email address');
         $payload = PpiTestScorecard::payload(PpiTestScorecard::answers($scorecard, 'B'), [
@@ -73,7 +73,7 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->postJson(route('ppi-applications.store'), $payload)->assertCreated();
         $this->assertDatabaseCount('ppi_household_applications', 1);
 
-        $payload['submission_key'] = $this->get(route('program-application'))->viewData('submissionKey');
+        $payload['submission_key'] = $this->get(route('program-application', ['public' => 1]))->viewData('submissionKey');
         $payload['email'] = 'not-an-email';
         $this->postJson(route('ppi-applications.store'), $payload)
             ->assertUnprocessable()->assertJsonValidationErrors('email');
@@ -99,11 +99,11 @@ class PpiApplicationSubmissionTest extends TestCase
         ]);
         $scorecard = PpiTestScorecard::create();
 
-        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->get(route('program-application', ['public' => 1]))->assertOk()->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'))->assertForbidden();
 
         $this->actingAs(User::factory()->create(['role' => 'project_director']));
-        $form = $this->get(route('program-application'))->assertOk()
+        $form = $this->get(route('program-application', ['public' => 1]))->assertOk()
             ->assertSee('Staging applications are open')
             ->assertDontSee('value="sms"', false)
             ->assertDontSee('value="phone"', false)->assertSee('28 or below')->assertSee('above 28');
@@ -135,7 +135,7 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->assertDatabaseHas('ppi_household_applications', ['privacy_notice_version' => $version]);
 
         config(['ppi.intake.render_service' => 'rlc-management-system']);
-        $this->get(route('program-application'))->assertOk()->assertSee('Sample preview');
+        $this->get(route('program-application', ['public' => 1]))->assertOk()->assertSee('Sample preview');
         $this->postJson(route('ppi-applications.store'), $payload)->assertForbidden();
     }
 
@@ -143,7 +143,7 @@ class PpiApplicationSubmissionTest extends TestCase
     {
         config(['ppi.intake.enabled' => false]);
 
-        $this->get(route('program-application'))
+        $this->get(route('program-application', ['public' => 1]))
             ->assertOk()
             ->assertSeeInOrder(['Household Details', 'PPI Questions', 'Household Members', 'Review &amp; Submit'], false)
             ->assertSee('Skip this step')
@@ -158,18 +158,18 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->enableIntake();
         PpiTestScorecard::create();
         config(['services.brevo.sms_enabled' => false]);
-        $this->get(route('program-application'))->assertOk()->assertDontSee('Sample preview')
+        $this->get(route('program-application', ['public' => 1]))->assertOk()->assertDontSee('Sample preview')
             ->assertSee('Phone follow-up')->assertDontSee('value="sms"', false);
         $this->postJson(route('ppi-applications.store'), ['contact_preference' => 'sms'])->assertUnprocessable()->assertJsonValidationErrors('contact_preference');
 
         config(['services.brevo.sms_enabled' => true]);
-        $firstForm = $this->get(route('program-application'))->assertOk()
+        $firstForm = $this->get(route('program-application', ['public' => 1]))->assertOk()
             ->assertDontSee('Sample preview')
             ->assertSee('action="/ppi-applications"', false)
             ->assertSee('Fictional PPI question 1')
             ->assertDontSee('"points"', false)
             ->assertSessionHas('ppi_opened_forms')->viewData('submissionKey');
-        $otherForm = $this->get(route('program-application'))->assertOk()->viewData('submissionKey');
+        $otherForm = $this->get(route('program-application', ['public' => 1]))->assertOk()->viewData('submissionKey');
 
         $this->assertNotSame($firstForm, $otherForm);
         $this->assertContains($firstForm, session('ppi_opened_forms'));

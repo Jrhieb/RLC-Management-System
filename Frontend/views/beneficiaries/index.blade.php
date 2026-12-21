@@ -279,7 +279,10 @@
                 </div>
 
                 <div class="rlcr-live-feedback" aria-live="polite" aria-atomic="true">
-                    <span data-registry-loading hidden><span class="rlcr-search-spinner" aria-hidden="true"></span> Updating records&hellip;</span>
+                    <div data-registry-loading hidden>
+                        <x-rlcp-loading-skeleton />
+                        <p class="rlc-still-loading" role="status">{{ __('Still loading…') }}</p>
+                    </div>
                     <span data-registry-error hidden>Unable to update records. Showing previous results. <button type="button" data-registry-retry>Retry</button></span>
                 </div>
 
@@ -346,7 +349,7 @@
                             <tbody>
                                 @foreach ($beneficiaries as $beneficiary)
                                     @php($rowIsSelected = "selecting && selected.includes('{$beneficiary->id}')")
-                                    <tr :class="{ 'is-selected': {{ $rowIsSelected }} }"
+                                    <tr data-registry-record-row :class="{ 'is-selected': {{ $rowIsSelected }} }"
                                         x-on:click="selectRow($event, '{{ $beneficiary->id }}')"
                                         x-on:contextmenu="openRowActions($event)"
                                         x-on:keydown.shift.f10="openRowActions($event)">
@@ -392,7 +395,7 @@
                                                     <p class="px-2 py-1 text-xs" x-cloak x-show="({{ $rowIsSelected }}) && !canAssignSelection && !canArchiveSelection">No bulk actions available.</p>
                                                 @endif
                                                 @can('view', $beneficiary)
-                                                    <a x-show="! ({{ $rowIsSelected }})" data-registry-preview="{{ route('beneficiaries.show', [$beneficiary, 'preview' => 1], absolute: false) }}"
+                                                    <a x-show="! ({{ $rowIsSelected }})" data-registry-preview
                                                        data-registry-record-link href="{{ route('beneficiaries.show', [$beneficiary, 'return' => $registryReturn]) }}"><x-rlcp-icon name="document" /> View details</a>
                                                 @endcan
                                                 @can('update', $beneficiary)

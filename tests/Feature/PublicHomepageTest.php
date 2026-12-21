@@ -125,7 +125,7 @@ class PublicHomepageTest extends TestCase
             route('about'),
             route('programs'),
             route('public.activities.index'),
-            route('program-application'),
+            route('program-application', ['public' => 1]),
             route('public.contact'),
         ], $links);
     }
@@ -255,7 +255,7 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application'), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms'])]);
+                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application', ['public' => 1]), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms'])]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
@@ -279,7 +279,7 @@ class PublicHomepageTest extends TestCase
     public function test_public_application_is_an_explicit_draft_without_an_intake_endpoint(): void
     {
         Queue::fake();
-        $response = $this->get(route('program-application'))->assertOk()->assertViewIs('public.application')
+        $response = $this->get(route('program-application', ['public' => 1]))->assertOk()->assertViewIs('public.application')
             ->assertSee('Sample preview')->assertSee('Applications are not open')
             ->assertSee('Nothing is sent, saved, or emailed.')
             ->assertSee('form-action', false)->assertSee('method="dialog"', false)

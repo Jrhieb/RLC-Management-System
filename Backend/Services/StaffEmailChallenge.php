@@ -138,7 +138,7 @@ class StaffEmailChallenge
         } while (hash_equals($challenge['digest'] ?? '', $digest));
 
         try {
-            Mail::raw("Your RLC sign-in code is $code. It expires in five minutes.", function ($message) use ($challenge): void {
+            Mail::raw("Your RLC sign-in code is\n\n$code\n\nIt expires in five minutes.", function ($message) use ($challenge): void {
                 $message->to($challenge['email'])->subject('Your RLC sign-in code');
             });
         } catch (TransportExceptionInterface) {

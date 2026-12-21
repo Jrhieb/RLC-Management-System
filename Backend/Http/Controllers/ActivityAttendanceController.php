@@ -54,7 +54,9 @@ class ActivityAttendanceController extends Controller
             $attendance = ActivityAttendance::query()->where('program_activity_id', $activity->id)
                 ->where('beneficiary_id', $beneficiary->id)->firstOrFail();
 
-            return [$beneficiary, $attendance, $inserted];
+            $restored = $activity->restoreWlaCheckIn($beneficiary->id, $request->user()->id);
+
+            return [$beneficiary, $attendance, $restored ? 1 : $inserted];
         });
 
         if ($request->expectsJson()) {

@@ -213,7 +213,7 @@
                         <p data-result-message></p>
                         @if (config('ppi.office_contact'))<p>RLCP office: {{ config('ppi.office_contact') }}</p>@endif
                         <p class="ppi-reference" data-result-reference hidden></p>
-                        <a class="ppi-secondary" href="{{ route('program-application') }}">{{ $intakeOpen ? 'Back to application page' : 'Try the preview again' }}</a>
+                        <a class="ppi-secondary" href="{{ route('program-application', ['public' => 1]) }}">{{ $intakeOpen ? 'Back to application page' : 'Try the preview again' }}</a>
                     </section>
                     <noscript><p>Enable JavaScript to use the application form.</p></noscript>
                 </form>

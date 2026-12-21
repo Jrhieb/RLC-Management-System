@@ -214,6 +214,15 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
     Route::get('attendance', [ProgramActivityController::class, 'attendance'])
         ->name('attendance.index');
+    Route::get('wla', [ProgramActivityController::class, 'wla'])->name('wla');
+    Route::get('wla/export', [ProgramActivityController::class, 'wlaExport'])->name('wla.export');
+    Route::post('wla/session', [ProgramActivityController::class, 'wlaSession'])->name('wla.session');
+    Route::get('wla/check-ins', [AttendanceSheetController::class, 'wlaCheckIns'])->name('wla.check-ins');
+    Route::post('wla/card-lookup', [AttendanceSheetController::class, 'wlaCardLookup'])->name('wla.card-lookup');
+    Route::patch('wla/beneficiaries/{beneficiary}/identity', [BeneficiaryController::class, 'updateIdentity'])->name('wla.identity');
+    Route::post('wla/activities/{activity}/finalize', [AttendanceSheetController::class, 'finalizeWla'])->name('wla.finalize');
+    Route::patch('wla/activities/{activity}/beneficiaries/{beneficiaryId}', [AttendanceSheetController::class, 'wlaMark'])
+        ->whereNumber('beneficiaryId')->name('wla.mark');
     Route::get('attendance/beneficiaries/{beneficiaryId}/history', [AttendanceSheetController::class, 'history'])
         ->whereNumber('beneficiaryId')->name('attendance.beneficiary.history');
     Route::get('attendance/{activity}/details', [AttendanceSheetController::class, 'details'])->name('attendance.activity.details');

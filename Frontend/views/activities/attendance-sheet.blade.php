@@ -3,7 +3,7 @@
         <header class="rlca-page-header">
             <div>
                 <nav class="rlca-breadcrumb" aria-label="Breadcrumb">
-                    <a href="{{ route('attendance.index') }}" wire:navigate>Attendance</a>
+                    <a href="{{ route('attendance.index') }}">Attendance</a>
                     <span aria-hidden="true">/</span>
                     <span aria-current="page">Attendance sheet</span>
                 </nav>
@@ -13,7 +13,7 @@
             @unless ($closed)
                 <div class="rlca-page-buttons">
                     @can('recordAttendance', $activity)
-                        <a class="rlc-button rlc-button-primary" href="{{ route('attendance.index', ['activity_id' => $activity->id]) }}" wire:navigate>Open check-in workspace</a>
+                        <a class="rlc-button rlc-button-primary" href="{{ route('activities.show', $activity) }}" wire:navigate>Open check-in workspace</a>
                     @endcan
                     @can('closeAttendance', $activity)
                         <flux:modal.trigger name="close-attendance">

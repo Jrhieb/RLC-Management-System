@@ -120,6 +120,10 @@ class BeneficiaryRegistryTest extends TestCase
         if (is_string($fixtures) && $fixtures !== '') {
             TestIsolation::assertTemporaryPaths([$fixtures], sys_get_temp_dir());
             file_put_contents($fixtures.'/current-registry.html', $response->getContent());
+            foreach (['profile', 'attendance', 'assistance'] as $tab) {
+                $drawer = $this->get(route('beneficiaries.show', [$record, 'drawer' => 1, 'tab' => $tab]))->assertOk();
+                file_put_contents($fixtures.'/current-registry-drawer-'.$tab.'.html', $drawer->getContent());
+            }
         }
     }
 
@@ -141,6 +145,26 @@ class BeneficiaryRegistryTest extends TestCase
                 'caseworker' => $worker->name,
             ]);
         $this->getJson(route('beneficiaries.show', [$other, 'preview' => 1]))->assertForbidden();
+    }
+
+    public function test_drawer_renders_the_authorized_record_without_the_workspace_shell(): void
+    {
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $own = $this->record(['full_name' => 'Assigned beneficiary', 'caseworker_id' => $worker->id]);
+        $other = $this->record();
+        $this->actingAs($worker);
+
+        foreach (['profile', 'attendance', 'assistance'] as $tab) {
+            $this->get(route('beneficiaries.show', [$own, 'drawer' => 1, 'tab' => $tab]))
+                ->assertOk()
+                ->assertHeader('Cache-Control', 'no-store, private')
+                ->assertSee('data-beneficiary-record', false)
+                ->assertSee('Assigned beneficiary')
+                ->assertDontSee('<html', false);
+        }
+
+        $this->get(route('beneficiaries.show', [$other, 'drawer' => 1]))->assertForbidden();
+        $this->get(route('beneficiaries.show', $own))->assertOk()->assertSee('<html', false);
     }
 
     public function test_archive_undo_returns_to_the_same_filtered_registry(): void

@@ -6,6 +6,7 @@ use App\Models\ActivityAttendance;
 use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
+use App\Support\NfcCardUid;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,55 @@ use Illuminate\View\View;
 
 class AttendanceSheetController extends Controller
 {
+    public function wlaCheckIns(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', ProgramActivity::class);
+        Gate::authorize('viewAny', Beneficiary::class);
+
+        $session = ProgramActivity::query()
+            ->where('wla_session_date', now('Asia/Manila')->toDateString())->first();
+        $checkIns = $session ? $session->attendances()->visibleTo($request->user())
+            ->when($session->attendance_closed_at !== null, fn ($query) => $query->whereIn(
+                'beneficiary_id',
+                DB::table('activity_attendance_sheet_entries')->where('program_activity_id', $session->id)
+                    ->where('status', 'present')->select('beneficiary_id'),
+            ))
+            ->whereNotIn('beneficiary_id', DB::table('activity_attendance_sheet_entries')
+                ->where('program_activity_id', $session->id)->where('status', '!=', 'present')->select('beneficiary_id'))
+            ->with('beneficiary:id,full_name,beneficiary_id')
+            ->latest('checked_in_at')->orderByDesc('id')->get()
+            ->map(fn (ActivityAttendance $row) => [
+                'id' => $row->beneficiary_id,
+                'name' => $row->beneficiary->full_name,
+                'reference' => $row->beneficiary->beneficiary_id,
+                'time' => $row->checked_in_at->toISOString(),
+                'source' => $row->source,
+            ]) : [];
+
+        return response()->json($checkIns)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function wlaCardLookup(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', ProgramActivity::class);
+        Gate::authorize('viewAny', Beneficiary::class);
+
+        $value = $request->validate(['uid' => ['required', 'string', 'max:64']])['uid'];
+        $uid = validator(['nfc_uid' => NfcCardUid::normalize($value)], [
+            'nfc_uid' => NfcCardUid::formatRules(),
+        ], NfcCardUid::messages())->validate()['nfc_uid'];
+        $person = Beneficiary::query()->visibleTo($request->user())
+            ->where('status', 'active')->where('nfc_uid', $uid)
+            ->whereDate('registered_at', '<=', now('Asia/Manila')->toDateString())
+            ->first(['id', 'full_name', 'beneficiary_id']);
+
+        return response()->json(['person' => $person ? [
+            'id' => $person->id,
+            'name' => $person->full_name,
+            'reference' => $person->beneficiary_id,
+        ] : null])->header('Cache-Control', 'private, no-store');
+    }
+
     public function show(Request $request, ProgramActivity $activity): View
     {
         Gate::authorize('view', $activity);
@@ -165,23 +215,48 @@ class AttendanceSheetController extends Controller
     public function close(ProgramActivity $activity): RedirectResponse
     {
         Gate::authorize('closeAttendance', $activity);
+        $this->finalizeSheet($activity, false);
 
-        DB::transaction(function () use ($activity): void {
+        return redirect()->route('attendance.sheet', $activity)->with('success', 'Attendance closed.');
+    }
+
+    public function finalizeWla(ProgramActivity $activity): JsonResponse
+    {
+        Gate::authorize('closeAttendance', $activity);
+        $this->finalizeSheet($activity, true);
+
+        return response()->json(['closed' => true]);
+    }
+
+    private function finalizeSheet(ProgramActivity $activity, bool $markAbsences): void
+    {
+        DB::transaction(function () use ($activity, $markAbsences): void {
             $activity = ProgramActivity::query()->lockForUpdate()->findOrFail($activity->id);
             if ($activity->attendance_closed_at !== null) {
                 return;
             }
+            abort_if($markAbsences && $activity->archived_at !== null, 409, 'This activity is archived.');
 
             $roster = DB::table('beneficiaries')
                 ->leftJoin('activity_attendances as checkin', function (JoinClause $join) use ($activity): void {
                     $join->on('checkin.beneficiary_id', 'beneficiaries.id')
                         ->where('checkin.program_activity_id', $activity->id);
                 })
-                ->where(function ($query): void {
-                    $query->where(fn ($active) => $active->whereNull('beneficiaries.deleted_at')
-                        ->where('beneficiaries.status', 'active'))->orWhereNotNull('checkin.id');
+                ->where(function ($query) use ($activity, $markAbsences): void {
+                    $query->where(function ($active) use ($activity, $markAbsences): void {
+                        $active->whereNull('beneficiaries.deleted_at')->where('beneficiaries.status', 'active');
+                        if ($markAbsences) {
+                            $active->where('beneficiaries.registered_at', '<=', $activity->activity_date->toDateString());
+                        }
+                    })->orWhereNotNull('checkin.id');
                 })
-                ->selectRaw("? as program_activity_id, beneficiaries.id, case when checkin.id is null then 'pending' else 'present' end", [$activity->id]);
+                ->whereNotExists(function ($query) use ($activity): void {
+                    $query->from('activity_attendance_sheet_entries as saved')
+                        ->where('saved.program_activity_id', $activity->id)
+                        ->whereColumn('saved.beneficiary_id', 'beneficiaries.id');
+                })
+                ->selectRaw("? as program_activity_id, beneficiaries.id, case when checkin.id is null then ? else 'present' end",
+                    [$activity->id, $markAbsences ? 'absent' : 'pending']);
 
             DB::table('activity_attendance_sheet_entries')->insertUsing(
                 ['program_activity_id', 'beneficiary_id', 'status'],
@@ -191,7 +266,42 @@ class AttendanceSheetController extends Controller
             $activity->save();
         });
 
-        return redirect()->route('attendance.sheet', $activity)->with('success', 'Attendance closed.');
+    }
+
+    public function wlaMark(Request $request, ProgramActivity $activity, string $beneficiaryId): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('recordAttendance', $activity);
+        $validated = $request->validate([
+            'status' => ['required', 'in:present,absent,pending'],
+            'expected' => ['required', 'in:present,absent,pending'],
+            'status_version' => ['nullable', 'date'],
+        ]);
+
+        return DB::transaction(function () use ($request, $activity, $beneficiaryId, $validated): RedirectResponse|JsonResponse {
+            $activity = ProgramActivity::query()->lockForUpdate()->findOrFail($activity->id);
+            abort_unless($activity->wla_session_date !== null, 404);
+            abort_if($activity->archived_at || $activity->wla_session_date > now('Asia/Manila')->toDateString(), 409, 'This date cannot be edited.');
+            if ($activity->attendance_closed_at !== null) {
+                return $this->update($request, $activity, $beneficiaryId);
+            }
+
+            $person = Beneficiary::query()->visibleTo($request->user())->lockForUpdate()->findOrFail($beneficiaryId);
+            Gate::authorize('view', $person);
+            abort_if($activity->attendance_check_in_paused || $person->status !== 'active' || ! $person->registered_at
+                || $person->registered_at->toDateString() > $activity->wla_session_date, 409, 'This attendance cell is unavailable.');
+
+            $keys = ['program_activity_id' => $activity->id, 'beneficiary_id' => $person->id];
+            $entry = DB::table('activity_attendance_sheet_entries')->where($keys)->first();
+            $current = $entry?->status ?? ($activity->attendances()->where('beneficiary_id', $person->id)->exists() ? 'present' : 'pending');
+            abort_if($current !== $validated['expected'] || (string) $entry?->corrected_at !== (string) ($validated['status_version'] ?? ''), 409, 'Attendance changed. Refresh and try again.');
+            DB::table('activity_attendance_sheet_entries')->updateOrInsert($keys, [
+                'status' => $validated['status'],
+                'corrected_by' => $request->user()->id,
+                'corrected_at' => now('UTC'),
+            ]);
+
+            return response()->json(['status' => $validated['status']]);
+        });
     }
 
     public function update(Request $request, ProgramActivity $activity, string $beneficiaryId): RedirectResponse|JsonResponse

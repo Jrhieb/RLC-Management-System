@@ -94,9 +94,11 @@ class DashboardBrandingTest extends TestCase
         Route::getRoutes()->getByName('dashboard')->uses(fn () => view($view, $data));
         $response = $this->get(route('dashboard'))->assertOk()
             ->assertSee($user->name)->assertSee('dashboard-beneficiary-search')
-            ->assertSee('rlc-notification-panel')->assertSee('sidebar-menu-button')
-            ->assertSee('data-system-menu-trigger', false)
-            ->assertSeeInOrder(['Records Retention', 'Settings and Privacy', 'Display and Accessibility', 'Logout'])
+            ->assertSee('rlc-notification-panel')->assertSee('data-reui-dashboard-navigation', false)
+            ->assertDontSee('id="staff-sidebar"', false)
+            ->assertSee('data-application-url="/application"', false)
+            ->assertSee('data-attendance-url="/attendance"', false)
+            ->assertSee('Records Retention')->assertSee('Display and Accessibility')
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
             ->assertSee('<h1>Dashboard</h1>', false)
             ->assertSeeInOrder(['Dashboard', 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
@@ -104,10 +106,10 @@ class DashboardBrandingTest extends TestCase
         $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
         $response->assertSee(route($role === 'project_director' ? 'ppi-applications.index' : 'applications.assigned'));
-        $this->assertSame($role === 'project_director', str_contains($html, 'aria-label="Caseworkers"'));
-        $this->assertSame($role === 'caseworker', str_contains($html, '>My Caseload<'));
+        $this->assertSame($role === 'caseworker', str_contains($html, 'My Caseload'));
         if ($role === 'project_director') {
-            $response->assertSee('No attendance check-ins in the last 7 days.');
+            $response->assertSee(route('account-requests.index', absolute: false))
+                ->assertSee('No attendance check-ins in the last 7 days.');
         } else {
             $response->assertSee('Refresh caseload')->assertSee('data-caseload-preview-version')
                 ->assertSee('Synthetic Person 1')->assertSee('Synthetic Person 2');

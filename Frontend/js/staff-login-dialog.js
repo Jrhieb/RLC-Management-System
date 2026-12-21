@@ -35,6 +35,7 @@ function initializeEmailCode(form, view) {
     }
 
     function update() {
+        if (pending) return;
         const digits = input.value.replace(/[^0-9]/g, '');
         if (digits !== input.value) input.value = digits;
         input.removeAttribute('aria-invalid');
@@ -43,10 +44,11 @@ function initializeEmailCode(form, view) {
             input.setAttribute('aria-describedby', 'staff-email-code-help');
         }
         render();
-        if (!pending && input.value.length === length) form.requestSubmit();
+        if (input.value.length === length) form.requestSubmit();
     }
 
     input.addEventListener('input', update);
+    input.addEventListener('change', update);
     input.addEventListener('selectionchange', highlightActiveSlot);
     input.addEventListener('paste', (event) => {
         const digits = event.clipboardData?.getData('text').replace(/[^0-9]/g, '') || '';

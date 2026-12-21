@@ -1,10 +1,13 @@
 {{-- Pinagdurugtong dito ang profile at history para masundan ng staff ang case sa iisang record. --}}
 <x-layouts::app :title="$beneficiary->full_name">
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8 print:p-0">
+    @fragment('beneficiary-record')
+    <div data-beneficiary-record @class(['mx-auto w-full print:p-0', 'grid content-start gap-6' => $inDrawer, 'max-w-6xl space-y-6 p-4 md:p-8' => ! $inDrawer])>
+        @unless ($inDrawer)
         <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm print:hidden">
             <a class="font-medium text-red-700 underline underline-offset-4 dark:text-red-300" href="{{ $registryReturn ?? route('beneficiaries.index') }}">Beneficiaries</a>
             <span aria-hidden="true">/</span><span aria-current="page">{{ $beneficiary->full_name }}</span>
         </nav>
+        @endunless
 
         @if (session('success'))
             <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
@@ -36,7 +39,7 @@
             </section>
         @endif
 
-        <section class="rounded-3xl border border-zinc-200 bg-gradient-to-b from-rose-100 via-white to-white p-5 shadow-sm sm:p-7 dark:border-zinc-700 dark:from-rose-950 dark:via-zinc-900 dark:to-zinc-900" aria-labelledby="beneficiary-name">
+        <section @class(['rlcr-drawer-profile' => $inDrawer, 'rounded-3xl border border-zinc-200 bg-gradient-to-b from-rose-100 via-white to-white p-5 shadow-sm sm:p-7 dark:border-zinc-700 dark:from-rose-950 dark:via-zinc-900 dark:to-zinc-900' => ! $inDrawer]) aria-labelledby="beneficiary-name">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                 @if ($beneficiary->photo_path)
                     <img src="{{ route('beneficiaries.photo', $beneficiary) }}" alt="Profile photo of {{ $beneficiary->full_name }}"
@@ -359,7 +362,6 @@
             </section>
         @endcan
 
-    </div>
         {{-- rlc-assistance-modal --}}
         @can('update', $beneficiary)
             @if ($beneficiary->status === 'active')
@@ -477,4 +479,6 @@
                 </dialog>
             @endif
         @endcan
+    </div>
+    @endfragment
 </x-layouts::app>

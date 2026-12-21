@@ -95,20 +95,20 @@
 
             <section class="rlc-panel" aria-labelledby="distribution-heading">
                 <div class="rlc-panel-heading"><div><h2 id="distribution-heading">Assistance Distribution</h2><p>{{ $today->format('F Y') }}</p></div></div>
-                @if ($releaseTotal > 0)
-                    <div class="rlc-distribution">
-                        <div class="rlc-distribution-ring" style="--distribution: conic-gradient({{ implode(', ', $stops) }})" aria-hidden="true">
-                            <span><strong>{{ number_format($releaseTotal) }}</strong>Releases</span>
-                        </div>
+                <div class="rlc-distribution">
+                    <div class="rlc-distribution-ring" @if ($releaseTotal > 0) style="--distribution: conic-gradient({{ implode(', ', $stops) }})" @endif aria-hidden="true">
+                        <span><strong>{{ number_format($releaseTotal) }}</strong>Releases</span>
+                    </div>
+                    @if ($releaseTotal > 0)
                         <ul aria-label="Assistance releases by category">
                             @foreach ($assistanceDistribution as $category => $count)
                                 <li><span class="rlc-distribution-dot" style="--category-color: {{ $colors[$loop->index % count($colors)] }}" aria-hidden="true"></span><span>{{ $categories[$category] ?? \Illuminate\Support\Str::headline($category) }}</span><strong>{{ number_format($count) }}</strong><span>{{ number_format($count / $releaseTotal * 100, 1) }}%</span></li>
                             @endforeach
                         </ul>
-                    </div>
-                @else
-                    <p class="rlc-wire-empty" role="status">No assistance releases recorded this month.</p>
-                @endif
+                    @else
+                        <p class="rlc-wire-empty" role="status">No assistance releases recorded this month.</p>
+                    @endif
+                </div>
             </section>
         </div>
 

@@ -36,7 +36,7 @@ class NfcAttendanceController extends Controller
             'nfc_uid' => NfcCardUid::formatRules(),
         ], NfcCardUid::messages());
 
-        [$beneficiary, $attendance] = DB::transaction(function () use ($validated, $request, $activity) {
+        [$beneficiary, $attendance, $restored] = DB::transaction(function () use ($validated, $request, $activity) {
             $activity->ensureAttendanceOpenForRecording('nfc_uid');
 
             $beneficiary = Beneficiary::withTrashed()->where('nfc_uid', $validated['nfc_uid'])
@@ -58,11 +58,11 @@ class NfcAttendanceController extends Controller
                 ['checked_in_at' => now('UTC'), 'source' => $request->input('scan_method') === 'phone' ? 'nfc' : 'nfc_test', 'recorded_by' => $request->user()->id]
             );
 
-            return [$beneficiary, $attendance];
+            return [$beneficiary, $attendance, $activity->restoreWlaCheckIn($beneficiary->id, $request->user()->id)];
         });
 
         if ($request->expectsJson()) {
-            return AttendanceCheckInResponse::make($attendance, $beneficiary, $activity, $attendance->wasRecentlyCreated, $request->has('scan_method'));
+            return AttendanceCheckInResponse::make($attendance, $beneficiary, $activity, $attendance->wasRecentlyCreated || $restored, $request->has('scan_method'));
         }
 
         return redirect()

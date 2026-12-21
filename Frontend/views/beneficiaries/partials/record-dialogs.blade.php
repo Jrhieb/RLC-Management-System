@@ -1,20 +1,13 @@
 {{-- Magkasama rito ang mabilis na record preview at ang confirmation bago mag-archive. --}}
 <dialog class="rlcr-record-drawer" data-registry-drawer aria-labelledby="rlcr-drawer-title">
-    <div class="rlcr-drawer-heading">
+    <div class="rlcr-drawer-heading print:hidden">
         <h2 id="rlcr-drawer-title">Beneficiary details</h2>
-        <form method="dialog"><button class="rlcr-button rlcr-button-secondary" autofocus>Close</button></form>
+        <form method="dialog"><flux:button type="submit" size="sm" variant="ghost" icon="x-mark" aria-label="Close beneficiary details" autofocus /></form>
     </div>
     <p data-drawer-state role="status" aria-live="polite"></p>
-    <div data-drawer-loading hidden aria-hidden="true" class="rlcr-drawer-skeleton"><span></span><span></span><span></span></div>
-    <dl data-drawer-record hidden>
-        <div><dt>Name</dt><dd data-drawer-value="name"></dd></div>
-        <div><dt>Beneficiary ID</dt><dd data-drawer-value="identifier"></dd></div>
-        <div><dt>Status</dt><dd data-drawer-value="status"></dd></div>
-        <div><dt>Registered on</dt><dd data-drawer-value="registeredOn"></dd></div>
-        <div><dt>Caseworker</dt><dd data-drawer-value="caseworker"></dd></div>
-    </dl>
+    <x-rlcp-loading-skeleton data-drawer-loading hidden />
+    <div data-drawer-record hidden></div>
     <button type="button" class="rlcr-button rlcr-button-secondary" data-drawer-retry hidden>Try again</button>
-    <a class="rlcr-button rlcr-button-primary" data-drawer-full data-registry-record-link>Open full record</a>
 </dialog>
 
 @can('viewArchived', \App\Models\Beneficiary::class)

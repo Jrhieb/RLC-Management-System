@@ -294,6 +294,33 @@ class BeneficiaryController extends Controller
             ->with('success', 'Beneficiary updated successfully.');
     }
 
+    public function updateIdentity(Request $request, Beneficiary $beneficiary): JsonResponse
+    {
+        Gate::authorize('update', $beneficiary);
+
+        $data = $request->validate([
+            'full_name' => ['required', 'string', 'max:255'],
+            'beneficiary_id' => ['required', 'string', 'max:50', Rule::unique('beneficiaries', 'beneficiary_id')->ignore($beneficiary)],
+            'expected_name' => ['required', 'string', 'max:255'],
+            'expected_reference' => ['required', 'string', 'max:50'],
+        ]);
+
+        try {
+            return DB::transaction(function () use ($beneficiary, $data): JsonResponse {
+                $current = Beneficiary::query()->lockForUpdate()->findOrFail($beneficiary->id);
+                Gate::authorize('update', $current);
+                abort_if($current->full_name !== $data['expected_name'] || $current->beneficiary_id !== $data['expected_reference'],
+                    409, 'The beneficiary changed. Refresh the sheet and try again.');
+
+                $current->update(['full_name' => $data['full_name'], 'beneficiary_id' => $data['beneficiary_id']]);
+
+                return response()->json(['name' => $current->full_name, 'reference' => $current->beneficiary_id]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['beneficiary_id' => 'This beneficiary ID is already in use.']);
+        }
+    }
+
     public function archived(Request $request): View
     {
         Gate::authorize('viewArchived', Beneficiary::class);
@@ -342,7 +369,7 @@ class BeneficiaryController extends Controller
             ->with('success', 'Beneficiary restored successfully.');
     }
 
-    public function show(Request $request, Beneficiary $beneficiary): View|JsonResponse
+    public function show(Request $request, Beneficiary $beneficiary): View|JsonResponse|Response
     {
         Gate::authorize('view', $beneficiary);
 
@@ -380,14 +407,20 @@ class BeneficiaryController extends Controller
                 ->where('attendance_check_in_paused', false)->orderBy('title')->limit(20)->get(['id', 'title', 'location'])
             : collect();
 
-        return view('beneficiaries.show', compact(
+        $inDrawer = $request->query('drawer') === '1';
+        $view = view('beneficiaries.show', compact(
             'beneficiary',
             'attendances',
             'cardAttendanceActivities',
             'assistanceTransactions',
             'registryReturn',
             'detailsTab',
+            'inDrawer',
         ));
+
+        return $inDrawer
+            ? response($view->fragment('beneficiary-record'))->header('Cache-Control', 'private, no-store')
+            : $view;
     }
 
     private function registryReturn(Request $request): ?string

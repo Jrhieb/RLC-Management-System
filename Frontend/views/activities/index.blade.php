@@ -6,7 +6,7 @@
             <div data-reui-calendar class="rlcp-scheduling"
                 data-url="{{ route('activities.calendar.index') }}"
                 data-activity-url="{{ route('activities.calendar.update', 0) }}"
-                data-attendance-url="{{ route('attendance.index') }}"
+                data-attendance-url="{{ route('activities.show', 0) }}"
                 data-can-create="@can('create', \App\Models\ProgramActivity::class) true @endcan"
                 data-csrf="{{ csrf_token() }}"></div>
             <div class="rlcp-workspace-fallback flex flex-col gap-4">

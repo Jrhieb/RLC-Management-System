@@ -109,7 +109,7 @@
                 <div class="programs-application__copy" data-public-reveal>
                     <h2 id="program-application-title">Start an <span>Application</span></h2>
                     <p>The application page is a draft preview. Online applications are not open yet. Eligibility and intake details are awaiting RLCP approval.</p>
-                    <a class="public-button public-button--gold programs-button" href="{{ route('program-application') }}">Start an Application <x-public.icon name="arrow" /></a>
+                    <a class="public-button public-button--gold programs-button" href="{{ route('program-application', ['public' => 1]) }}">Start an Application <x-public.icon name="arrow" /></a>
                 </div>
             </div>
         </section>

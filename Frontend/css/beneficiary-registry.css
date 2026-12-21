@@ -923,17 +923,35 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
 .rlcr-detail-tabs a[aria-current="page"] { border-color: currentColor; color: var(--rlcp-highlight-text, var(--rlcp-primary)); font-weight: 700; }
 .rlcr-record-drawer {
     position: fixed; inset: 0 0 0 auto; margin: 0;
-    width: min(100%, 28rem); max-width: none; height: 100dvh; max-height: none;
-    padding: 24px; color: var(--rlcp-text); background: var(--rlcp-canvas); border-inline-start: 1px solid var(--rlcp-border);
+    width: min(100%, 42rem); max-width: none; height: 100dvh; max-height: none;
+    padding: clamp(16px, 3vw, 24px); color: var(--rlcp-text); background: var(--rlcp-canvas); border-inline-start: 1px solid var(--rlcp-border);
+    overflow-y: auto; overscroll-behavior: contain;
 }
 .rlcr-record-drawer::backdrop, .rlcr-profile-archive::backdrop { background: rgb(0 0 0 / 45%); }
+.rlcr-record-drawer::backdrop { backdrop-filter: blur(4px); }
 .rlcr-drawer-heading { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 .rlcr-drawer-heading h2 { font-size: 1.2rem; font-weight: 700; }
-.rlcr-record-drawer :is(dl, [data-drawer-state], [data-drawer-loading], [data-drawer-full]) { margin-block: 14px; }
-.rlcr-record-drawer dl > div { padding-block: 10px; border-bottom: 1px solid var(--rlcp-border); }
-.rlcr-record-drawer dt { color: var(--rlcp-muted); font-size: .8rem; }
-.rlcr-record-drawer dd { font-weight: 650; overflow-wrap: anywhere; }
-.rlcr-drawer-skeleton span { display: block; width: min(16rem, 78%); height: 14px; margin-block: 12px; border-radius: 8px; background: var(--rlcp-border); }
+.rlcr-record-drawer :is([data-drawer-state], [data-drawer-loading], [data-drawer-record]) { margin-block-start: 16px; }
+.rlcr-record-drawer [data-drawer-state]:empty { display: none; }
+.rlcr-drawer-profile { padding: 16px; border: 1px solid var(--rlcp-border); background: var(--rlcp-surface, var(--rlcp-canvas)); }
+.rlcr-drawer-profile > div:first-child { flex-direction: row; align-items: flex-start; gap: 12px; }
+.rlcr-drawer-profile > div:first-child > :is(img, [aria-hidden="true"]) { width: clamp(48px, 14vw, 80px); font-size: 1.5rem; }
+.rlcr-drawer-profile h1 { font-size: clamp(1.25rem, 4vw, 1.75rem); }
+.rlcr-table-wrap:not(.is-selecting) [data-registry-record-row]:has(.rlcr-person-link) { cursor: pointer; }
+
+@media print {
+    body:has(.rlcr-record-drawer[open]) :not(.rlcr-record-drawer, .rlcr-record-drawer *, :has(.rlcr-record-drawer)) {
+        display: none !important;
+    }
+    .rlcr-record-drawer[open] {
+        position: static;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        border: 0;
+    }
+    .rlcr-record-drawer::backdrop { display: none; }
+}
 .rlcr-profile-archive { margin: auto; max-width: min(30rem, calc(100% - 32px)); padding: 24px; border-radius: 14px; background: var(--rlcp-canvas); color: var(--rlcp-text); }
 .rlc-registry.rlc-registry-index .rlcr-menu > a:hover,
 .rlc-registry.rlc-registry-index .rlcr-menu > button:hover {

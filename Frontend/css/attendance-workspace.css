@@ -93,8 +93,6 @@
 .rlc-attendance-workspace .rlca-icon { width: 18px; height: 18px; flex: 0 0 18px; }
 .rlc-attendance-workspace .rlca-page-header,
 .rlc-attendance-workspace .rlca-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.rlc-attendance-workspace .rlca-breadcrumb { display: flex; gap: 10px; align-items: center; color: var(--rlc-muted); font-size: 12px; }
-.rlc-attendance-workspace .rlca-breadcrumb a { color: var(--rlc-muted); }
 .rlc-attendance-workspace .rlca-muted { color: var(--rlc-muted); font-size: 12px; line-height: 1.6; }
 .rlc-attendance-workspace .rlca-page-header > div { min-width: 0; }
 .rlc-attendance-workspace .rlca-header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }

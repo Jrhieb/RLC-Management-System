@@ -55,8 +55,19 @@ body:has(.rlcp-scheduling) {
     .rlca-scanner-panel { width: 100%; }
 }
 
+[data-flux-main]:has(> .rlc-attendance-workspace > .rlcp-workspace-enhanced) {
+    padding-block-end: 0;
+}
+
+@media (min-width: 64rem) {
+    [data-flux-main]:has(> .rlc-attendance-workspace) {
+        padding-block-start: 5px;
+    }
+}
+
 .rlc-dashboard.rlc-attendance-workspace {
     max-width: none;
+    padding-block: clamp(12px, 2vw, 20px) 15px;
     padding-inline: clamp(12px, 2vw, 24px);
 }
 
@@ -68,9 +79,20 @@ body:has(.rlcp-scheduling) {
     padding: clamp(12px, 1.5vw, 16px);
 }
 
-.rlcp-attendance-matrix {
+:is(.rlcp-attendance-matrix, .rlcp-attendance-list) {
     min-width: 0;
-    overflow-x: auto;
+    max-block-size: var(--attendance-rows-max-height, 60dvh);
+    overflow: auto;
+    overscroll-behavior-block: contain;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scroll-padding-block-start: calc(var(--attendance-heading-height, 36px) + 36px);
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    :is(.rlcp-attendance-matrix, .rlcp-attendance-list):not(:hover):not(:focus-within) {
+        scrollbar-color: transparent transparent;
+    }
 }
 
 .rlcp-attendance-matrix [data-slot="data-grid-table-viewport"],
@@ -121,13 +143,28 @@ body:has(.rlcp-scheduling) {
     z-index: 1;
 }
 
+.rlcp-weekly-roster {
+    --rlcp-table-header: color-mix(in srgb, var(--workspace-primary) 14%, var(--workspace-bg));
+}
+
 .rlcp-weekly-roster col:nth-child(3) {
     /* Let the name column take extra width instead of stretching the checkbox and ID columns. */
     width: auto !important;
 }
 
+.rlcp-weekly-roster thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 5;
+}
+
+.rlcp-weekly-roster tr[data-row-id^="group-"] {
+    position: sticky;
+    inset-block-start: var(--attendance-heading-height, 36px);
+    z-index: 4;
+}
+
 .rlcp-weekly-roster thead th {
-    background: color-mix(in srgb, var(--workspace-primary) 14%, var(--workspace-bg));
     font-size: 14px;
     font-weight: 600;
 }

@@ -32,7 +32,7 @@
                     <th class="rlca-matrix-name" scope="col">Beneficiary</th>
                     @foreach ($columns as $column)
                         <th scope="col" @class(['rlca-matrix-selected' => $activity?->is($column)])>
-                            <a data-attendance-navigation href="{{ route('attendance.index', ['activity_id' => $column->id, 'month' => $month->format('Y-m'), 'search' => $search, 'roster_page' => $roster->currentPage()]) }}" @if ($activity?->is($column)) aria-current="true" @endif>
+                            <a data-attendance-navigation href="{{ route('activities.show', ['activity' => $column->id, 'month' => $month->format('Y-m'), 'search' => $search, 'roster_page' => $roster->currentPage()]) }}" @if ($activity?->is($column)) aria-current="true" @endif>
                                 <time datetime="{{ $column->activity_date->toDateString() }}">{{ $column->activity_date->format('M j') }}</time>
                                 <span>{{ $column->title }}</span>
                             </a>

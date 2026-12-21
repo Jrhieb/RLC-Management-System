@@ -6,6 +6,7 @@ use App\Enums\PpiApplicationStatus;
 use App\Http\Requests\StorePpiApplicationRequest;
 use App\Http\Requests\UpdatePpiApplicationStatusRequest;
 use App\Http\Resources\PpiHouseholdApplicationResource;
+use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
 use App\Models\PpiDirectorNotification;
 use App\Models\PpiHouseholdApplication;
@@ -35,6 +36,12 @@ class PpiApplicationController extends Controller
 {
     public function application(Request $request, PpiScorecardResolver $scorecards): Response
     {
+        $user = $request->user();
+        if (! $request->boolean('public') && $user?->canAccessStaff()
+            && (Gate::allows('viewAny', BeneficiaryApplication::class) || $user->isEligibleCaseworker())) {
+            return $this->applicationSheet($request);
+        }
+
         $definition = json_decode(file_get_contents(database_path('seeders/philippines-ppi-2018.json')), true, flags: JSON_THROW_ON_ERROR);
         $stagingIntake = PpiScorecardResolver::staging();
         $scorecard = $scorecards->intakeConfigured() && $scorecards->allowsApplicant($request->user()) ? $scorecards->active() : null;
@@ -67,6 +74,60 @@ class PpiApplicationController extends Controller
         return response()->view('public.application', compact('intakeOpen', 'stagingIntake', 'submissionKey', 'questions', 'contactPreferences'))
             ->header('Cache-Control', 'private, no-store')
             ->header('Referrer-Policy', 'same-origin');
+    }
+
+    private function applicationSheet(Request $request): Response
+    {
+        if (! $request->expectsJson()) {
+            return response()->view('activities.wla', ['applicationSheet' => true])->header('Cache-Control', 'private, no-store');
+        }
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $user = $request->user();
+        $director = Gate::allows('viewAny', BeneficiaryApplication::class);
+        $people = Beneficiary::query()->visibleTo($user);
+        $search = trim($filters['q'] ?? '');
+        $pattern = '%'.$search.'%';
+        $applications = BeneficiaryApplication::query()
+            ->with(['ppiApplication', 'assignedCaseworker:id,name'])
+            ->when(! $director, fn ($query) => $query->where('assigned_caseworker_id', $user->id))
+            ->when($search !== '', function ($query) use ($people, $pattern): void {
+                $query->where(function ($matches) use ($people, $pattern): void {
+                    $matches->whereIn('beneficiary_id', (clone $people)->where(
+                        fn ($linked) => $linked->whereLike('beneficiary_id', $pattern)->orWhereLike('full_name', $pattern),
+                    )->select('id'))->orWhereHas('ppiApplication', fn ($household) => $household
+                        ->whereLike('child_first_name', $pattern)->orWhereLike('child_last_name', $pattern)
+                        ->orWhereLike(DB::raw("concat(child_first_name, ' ', child_last_name)"), $pattern));
+                });
+            })
+            ->latest()->orderByDesc('id')->paginate(20);
+        $linkedPeople = $people->whereIn('id', $applications->getCollection()->pluck('beneficiary_id')->filter())
+            ->get(['id', 'beneficiary_id', 'full_name', 'sex', 'registered_at'])->keyBy('id');
+        $rows = $applications->getCollection()->map(function (BeneficiaryApplication $item) use ($linkedPeople): array {
+            $person = $linkedPeople->get($item->beneficiary_id);
+            $household = $item->ppiApplication;
+
+            return [
+                'id' => $item->id,
+                'reference' => $person?->beneficiary_id,
+                'name' => $person?->full_name ?? trim($household?->child_first_name.' '.$household?->child_last_name),
+                'sex' => ucfirst($person?->sex ?? $household?->child_sex ?? ''),
+                'area' => $item->barangay ?: $household?->barangay,
+                'registeredOn' => $person?->registered_at?->format('d/m/Y'),
+                'caseworker' => $item->assignedCaseworker?->name,
+                'status' => Str::headline($item->status),
+            ];
+        });
+
+        return response()->json([
+            'rows' => $rows,
+            'page' => $applications->currentPage(),
+            'pages' => $applications->lastPage(),
+            'total' => $applications->total(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function store(

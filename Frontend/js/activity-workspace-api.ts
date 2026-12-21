@@ -10,7 +10,7 @@ export async function workspaceRequest<T>(url: string, options: RequestInit = {}
     const response = await fetch(url, { ...options, headers, credentials: "same-origin" });
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || "The request failed. Please try again.");
+        throw Object.assign(new Error(body.message || "The request failed. Please try again."), { status: response.status });
     }
     return response.json();
 }

@@ -316,7 +316,7 @@ button.rlc-schedule-day { cursor: pointer; background: var(--rlc-soft); }
 .rlc-chart-values dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .4rem; margin-top: .5rem; }
 .rlc-chart-values dd { color: var(--rlc-ink); font-weight: 650; }
 .rlc-distribution { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.rlc-distribution-ring { display: grid; place-items: center; flex: none; width: 8rem; aspect-ratio: 1; border-radius: 50%; background: var(--distribution); }
+.rlc-distribution-ring { display: grid; place-items: center; flex: none; width: 8rem; aspect-ratio: 1; border-radius: 50%; background: var(--distribution, var(--rlcp-table-divider, var(--rlc-border))); }
 .rlc-distribution-ring > span { display: grid; place-content: center; width: 74%; aspect-ratio: 1; text-align: center; border-radius: 50%; background: var(--rlc-surface); font-size: .75rem; }
 .rlc-distribution-ring strong { font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .rlc-distribution ul { display: grid; gap: .5rem; flex: 1; min-width: 11rem; padding: 0; list-style: none; }

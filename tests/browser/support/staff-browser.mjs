@@ -78,14 +78,10 @@ export async function staffBrowser(binary, fixtureDirectory) {
             "/beneficiaries": "module-probe",
             "/beneficiaries/9100": "module-probe",
         };
-        if (role === "registry" && /^\/beneficiaries\/\d+$/.test(pathname) && url.searchParams.get("preview") === "1") {
-            body = {
-                name: "Angel Reyes",
-                identifier: "0027947780",
-                status: "Active",
-                registeredOn: "Oct 7, 2026",
-                caseworker: null,
-            };
+        if (role === "registry" && /^\/beneficiaries\/\d+$/.test(pathname) && url.searchParams.get("drawer") === "1") {
+            const requestedTab = url.searchParams.get("tab");
+            const tab = ["attendance", "assistance"].includes(requestedTab) ? requestedTab : "profile";
+            body = await readFile(path.join(fixtures, stage + "-registry-drawer-" + tab + ".html"));
         } else if (role === "registry" && /^\/beneficiaries\/\d+\/photo$/.test(pathname)) {
             type = "image/png";
             body = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3wcAAAAASUVORK5CYII=", "base64");
@@ -279,7 +275,7 @@ export async function staffBrowser(binary, fixtureDirectory) {
             await command("Page.navigate", { url: origin + route });
             await until("document.readyState === 'complete' && !!window.Alpine");
             await evaluate("document.fonts.ready.then(() => true)");
-            if (route === "/dashboard") {
+            if (route === "/dashboard" && role !== "registry") {
                 await until("document.querySelector('.rlc-notification-count').textContent === '2'");
             }
             await delay(800);

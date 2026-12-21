@@ -1,4 +1,6 @@
 // Pinapanatiling tugma ang registry results, filters, at selection habang ginagamit ang live search at record actions.
+import { mountNfcRegistration } from "./nfc-registration.js";
+
 // One version covers the debounce, request, response body, and DOM update.
 export class RegistryLiveSearch {
     constructor({
@@ -145,6 +147,7 @@ function mountRecordDialogs(root, signal) {
     let opener;
     let previewUrl;
     let previewRequest;
+    let cleanupNfc;
 
     function rememberPosition() {
         try {
@@ -162,7 +165,7 @@ function mountRecordDialogs(root, signal) {
         }
     } catch {}
 
-    async function loadPreview() {
+    async function loadPreview(focusSection = false) {
         previewRequest?.abort();
         const request = new AbortController();
         previewRequest = request;
@@ -170,29 +173,35 @@ function mountRecordDialogs(root, signal) {
         const skeleton = drawer.querySelector("[data-drawer-loading]");
         const record = drawer.querySelector("[data-drawer-record]");
         const retry = drawer.querySelector("[data-drawer-retry]");
+        cleanupNfc?.();
+        cleanupNfc = undefined;
         state.textContent = "Loading beneficiary details…";
         skeleton.hidden = false;
         retry.hidden = record.hidden = true;
         try {
-            const response = await fetch(previewUrl, {
-                signal: request.signal, headers: { Accept: "application/json" }, cache: "no-store",
+            const url = new URL(previewUrl);
+            url.searchParams.set("drawer", "1");
+            const response = await fetch(url, {
+                signal: request.signal, headers: { Accept: "text/html" }, cache: "no-store",
             });
             if (response.status === 404) {
                 state.textContent = "This beneficiary record is no longer available.";
                 return;
             }
             if (!response.ok || response.redirected) throw new Error("Preview request failed");
-            const values = await response.json();
+            const html = await response.text();
             if (request.signal.aborted) return;
-            if (!values?.name) {
-                state.textContent = "No details are available for this record.";
-                return;
-            }
-            record.querySelectorAll("[data-drawer-value]").forEach((field) => {
-                field.textContent = values[field.dataset.drawerValue] || "Not recorded";
-            });
+            const page = new DOMParser().parseFromString(html, "text/html");
+            const content = page.querySelector("[data-beneficiary-record]");
+            if (!content) throw new Error("Invalid beneficiary record response");
+            record.replaceChildren(content);
+            const nfc = content.querySelector("[data-nfc-registration]:not([hidden])");
+            if (nfc) cleanupNfc = mountNfcRegistration(nfc);
             record.hidden = false;
             state.textContent = "";
+            if (focusSection) {
+                record.querySelector('.rlcr-detail-tabs [aria-current="page"]')?.focus();
+            }
         } catch {
             if (request.signal.aborted) return;
             state.textContent = "Unable to load beneficiary details.";
@@ -204,16 +213,30 @@ function mountRecordDialogs(root, signal) {
 
     root.addEventListener("click", (event) => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const control = event.target.closest("[data-registry-preview], [data-registry-archive], [data-registry-record-link]");
+        const sectionLink = event.target.closest("[data-drawer-record] a[href]");
+        if (sectionLink && drawer?.open) {
+            const url = new URL(sectionLink.href);
+            const current = new URL(previewUrl);
+            if (url.origin === current.origin && url.pathname === current.pathname && url.searchParams.has("tab")) {
+                event.preventDefault();
+                previewUrl = url.href;
+                loadPreview(true);
+            }
+            return;
+        }
+        let control = event.target.closest("[data-registry-preview], [data-registry-archive], [data-registry-record-link]");
+        if (!control && !event.target.closest("a, button, input, label, details, .is-selecting, [inert]") && !window.getSelection()?.toString()) {
+            control = event.target.closest("[data-registry-record-row]")?.querySelector(".rlcr-person-link[data-registry-preview]");
+        }
         if (!control) return;
         rememberPosition();
         const menu = control.closest("details");
         opener = menu?.querySelector("summary") ?? control;
-        if (control.dataset.registryPreview && drawer) {
+        if (control.hasAttribute("data-registry-preview") && drawer) {
             event.preventDefault();
             if (menu) menu.open = false;
-            previewUrl = control.dataset.registryPreview;
-            drawer.querySelector("[data-drawer-full]").href = control.href;
+            previewUrl = control.href;
+            drawer.scrollTop = 0;
             drawer.showModal();
             loadPreview();
         } else if (control.dataset.registryArchive && archiveForm) {
@@ -224,12 +247,16 @@ function mountRecordDialogs(root, signal) {
         }
     }, { signal });
 
-    const restoreFocus = () => opener?.isConnected && opener.focus();
+    const restoreFocus = () => opener?.isConnected && opener.focus({ preventScroll: true });
     drawer?.addEventListener("close", () => {
         previewRequest?.abort();
+        cleanupNfc?.();
+        cleanupNfc = undefined;
+        drawer.querySelector("[data-drawer-record]").replaceChildren();
+        drawer.querySelector("[data-drawer-loading]").hidden = true;
         restoreFocus();
     }, { signal });
-    drawer?.querySelector("[data-drawer-retry]")?.addEventListener("click", loadPreview, { signal });
+    drawer?.querySelector("[data-drawer-retry]")?.addEventListener("click", () => loadPreview(true), { signal });
     archive?.addEventListener("close", restoreFocus, { signal });
     archive?.querySelector("[data-record-archive-cancel]")?.addEventListener("click", () => archive.close(), { signal });
     archiveForm?.addEventListener("submit", (event) => {
@@ -237,7 +264,10 @@ function mountRecordDialogs(root, signal) {
         if (submit.disabled) event.preventDefault();
         else submit.disabled = true;
     }, { signal });
-    signal.addEventListener("abort", () => previewRequest?.abort(), { once: true });
+    signal.addEventListener("abort", () => {
+        previewRequest?.abort();
+        cleanupNfc?.();
+    }, { once: true });
 }
 
 // Sinusubaybayan ang unsaved edits para makapag-confirm muna bago umalis sa form.
