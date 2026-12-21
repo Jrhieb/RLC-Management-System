@@ -32,7 +32,7 @@
 .rlcp-registration .registration-brand::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(125deg, rgb(96 9 13 / 94%) 10%, rgb(185 28 28 / 90%) 62%, rgb(107 66 38 / 65%) 86%, rgb(255 193 7 / 70%)); }
 .rlcp-registration .registration-brand__identity { display: flex; align-items: center; gap: 18px; margin-bottom: 60px; }
 .rlcp-registration .registration-brand__identity img { width: 94px; height: 94px; flex: 0 0 94px; object-fit: contain; border-radius: 50%; background: #fff; padding: 4px; }
-.rlcp-registration .registration-brand__identity strong { display: block; font: bold 2.5rem/1.1 Georgia, serif; }
+.rlcp-registration .registration-brand__identity strong { display: block; font-weight: bold; font-size: 2.5rem; line-height: 1.1; }
 .rlcp-registration .registration-brand__identity small { display: block; font-size: .7rem; max-width: 22ch; margin-top: 6px; }
 .rlcp-registration .registration-eyebrow { color: var(--registration-red); font-size: .7rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; line-height: 1.6; margin-bottom: 14px; }
 .rlcp-registration .registration-brand .registration-eyebrow { color: #ffe399; }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Page not found | RLCP</title>
     <link rel="icon" href="{{ asset('images/branding/rlc-logo.png') }}" type="image/png">
-    @vite('Frontend/css/public-home.css')
+    @vite(['Frontend/css/public-home.css', 'Frontend/js/public-home.js'])
 </head>
 <body class="rlcp-public">
     <main class="public-container public-section">

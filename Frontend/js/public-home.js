@@ -1,3 +1,4 @@
+import "./scroll-reveal.js";
 // Ikinokonekta ang public navigation, program tabs, at links sa current page state.
 import "./registration-ui.js";
 import { initializeActivities } from "./public-activities.js";
@@ -151,24 +152,6 @@ export function initializePublicHome(root) {
     updateCurrentLink();
     view.addEventListener("hashchange", updateCurrentLink);
 
-    // Visibility never depends on IntersectionObserver or successful JavaScript.
-    if (view.IntersectionObserver && !view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const observer = new view.IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("is-revealed");
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0, rootMargin: "0px 0px -24px 0px" });
-        root.querySelectorAll("[data-public-reveal]").forEach((element) => {
-            if (element.matches(".public-program-card")) {
-                const index = [...element.parentElement.children].indexOf(element);
-                element.style.animationDelay = Math.min(index, 2) * 45 + "ms";
-            }
-            observer.observe(element);
-        });
-    }
 }
 
 if (typeof document !== "undefined") initializePublicHome(document.querySelector("[data-public-home]"));

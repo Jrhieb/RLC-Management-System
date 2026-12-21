@@ -69,6 +69,7 @@ class PublicHomepageTest extends TestCase
                 'Frequently Asked Questions',
             ])
             ->assertDontSeeText('Stories & Activities')
+            ->assertSee('<figure class="landing-hero__art">', false)
             ->assertSee('management-system-devices.png')
             ->assertSee('staff-dashboard-phone.png')
             ->assertSee('id="staff-login-dialog"', false);
@@ -86,7 +87,7 @@ class PublicHomepageTest extends TestCase
 
         $response->assertOk()->assertViewIs('public.about')->assertSeeInOrder([
             'Start an Application',
-            'Growing in Faith.', 'Building Brighter Futures.',
+            'About Risen Lord Church',
             'A Community That Cares,', 'A Future Filled With Hope',
             'Our Story', 'Our Mission', 'Our Vision',
             'Our Programs', 'Growing Together', 'Life in',
@@ -138,6 +139,9 @@ class PublicHomepageTest extends TestCase
             ->assertSee('rlcp-social-preview.jpg')
             ->assertSee('class="photo-masthead"', false)
             ->assertSee('fetchpriority="high"', false)
+            ->assertSee('rlcp-exterior.webp')
+            ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=', false)
+            ->assertSee('Lakandula Drive, Purok 1, Binitayan')
             ->assertSee('learning-480.webp')
             ->assertSee('learning-960.webp')
             ->assertDontSee('Herobanner.png')
@@ -301,7 +305,8 @@ class PublicHomepageTest extends TestCase
     {
         Queue::fake();
         $response = $this->get('/about')->assertOk()->assertViewIs('public.about')
-            ->assertSeeTextInOrder(['Growing in Faith.', 'Building Brighter Futures.', 'Back to top'])
+            ->assertSeeTextInOrder(['About Risen Lord Church', 'Back to top'])
+            ->assertDontSee('about-shortcuts')
             ->assertDontSee('Serving Our Community.')
             ->assertDontSee('Community photo')
             ->assertDontSee('pending RLCP approval')

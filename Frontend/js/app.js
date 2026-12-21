@@ -1,3 +1,4 @@
+import "./scroll-reveal.js";
 // Nire-register ng imports na ito ang staff browser features mula sa shared Vite entry.
 import "./attendance-workspace.js";
 import "./nfc-registration.js";
