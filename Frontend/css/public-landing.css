@@ -340,6 +340,18 @@
 .public-landing-page .staff-feature--community { left: 6%; top: 6%; --tile: #ffe5dc; --symbol: #a83520; }
 .public-landing-page .staff-feature--calendar { right: 4%; top: 29%; --tile: #e1eefa; --symbol: #246091; }
 .public-landing-page .staff-feature--clipboard { left: 3%; bottom: 12%; --tile: #fff0c7; --symbol: #8a550a; }
+@media (prefers-reduced-motion: no-preference) {
+    .public-landing-page .staff-feature {
+        animation: staff-card-bounce var(--period) ease-in-out var(--phase) infinite;
+    }
+    .public-landing-page .staff-feature--community { --period: 4.2s; --phase: -.3s; --lift: -10px; }
+    .public-landing-page .staff-feature--calendar { --period: 5.1s; --phase: -2.2s; --lift: -14px; }
+    .public-landing-page .staff-feature--clipboard { --period: 3.7s; --phase: -2.9s; --lift: -8px; }
+    .public-landing-page .staff-feature:is(:hover, :focus-within) { animation-play-state: paused; }
+    @keyframes staff-card-bounce {
+        50% { translate: 0 max(var(--lift), -1vw); }
+    }
+}
 .public-landing-page .staff-feature > span {
     display: grid;
     place-items: center;
