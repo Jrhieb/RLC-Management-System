@@ -70,7 +70,7 @@ class PublicHomepageTest extends TestCase
             ])
             ->assertDontSeeText('Stories & Activities')
             ->assertSee('<figure class="landing-hero__art">', false)
-            ->assertSee('management-system-devices.png')
+            ->assertSee('management-system-banner.webp')
             ->assertSee('staff-dashboard-phone.png')
             ->assertSee('id="staff-login-dialog"', false);
 

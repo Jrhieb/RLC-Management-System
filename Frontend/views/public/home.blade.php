@@ -39,7 +39,9 @@
                     </div>
                 </div>
                 <figure class="landing-hero__art">
-                    <img src="{{ asset('images/homepage/management-system-devices.png') }}" width="1080" height="1350" alt="RLCP staff dashboard preview on a laptop and phone" fetchpriority="high">
+                    <img src="{{ asset('images/homepage/management-system-banner.webp') }}" width="1300" height="1000" alt="RLCP staff dashboard preview on a laptop and phone" fetchpriority="high">
+                    <video data-src="{{ asset('images/homepage/management-system-banner.webm') }}" width="1300" height="1000" muted loop playsinline preload="none" aria-hidden="true"></video>
+                    <button class="landing-hero__sound" type="button" aria-pressed="false" aria-label="Play video with sound" title="Play video with sound" hidden><x-public.icon name="sound-off" /><x-public.icon name="sound-on" /></button>
                 </figure>
             </div>
         </section>

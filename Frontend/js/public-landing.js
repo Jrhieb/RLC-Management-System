@@ -46,7 +46,49 @@ function animateFigures(section) {
     observer.observe(section);
 }
 
+function initializeHeroVideo(figure) {
+    const video = figure.querySelector("video");
+    const button = figure.querySelector("button");
+    // Safari and every iPhone browser play this WebM without its transparency, so they keep the still image.
+    if (navigator.vendor.startsWith("Apple")) return;
+    // With reduced motion nothing plays by itself, but the speaker button still works.
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function setSound(on) {
+        video.muted = !on;
+        video.loop = !on;
+        button.setAttribute("aria-pressed", String(on));
+        button.title = button.ariaLabel = on ? "Mute video" : "Play video with sound";
+    }
+    video.addEventListener("playing", () => {
+        figure.classList.add("is-playing");
+        button.hidden = false;
+    });
+    // The voice plays once, then the banner goes back to its silent loop (or to the still image).
+    video.addEventListener("ended", () => {
+        setSound(false);
+        if (reduced) figure.classList.remove("is-playing");
+        else video.play().catch(() => {});
+    });
+    button.addEventListener("click", () => {
+        const on = video.muted;
+        setSound(on);
+        if (!on && reduced) {
+            video.pause();
+            figure.classList.remove("is-playing");
+            return;
+        }
+        if (on) video.currentTime = 0;
+        video.play().catch(() => setSound(false));
+    });
+    video.muted = true;
+    video.src = video.dataset.src;
+    if (reduced) button.hidden = false;
+    else video.play().catch(() => {});
+}
+
 export function initializeLanding(root) {
+    initializeHeroVideo(root.querySelector(".landing-hero__art"));
     initializeGuide(root);
     animateFigures(root.querySelector(".landing-impact"));
 }

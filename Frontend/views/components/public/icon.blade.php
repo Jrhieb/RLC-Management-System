@@ -59,6 +59,12 @@
         @case('document-shield')
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M14 3l5 5v2M14 3v5h5M8 9h4M8 13h3" /><path d="M17.5 14.5l3 1v2.5c0 1.8-1.3 3-3 3.5-1.7-.5-3-1.7-3-3.5V15.5l3-1Z" /><path d="m16 18.2 1 1 2-2" />
             @break
+        @case('sound-on')
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+            @break
+        @case('sound-off')
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM16 9.5l5 5m0-5-5 5" />
+            @break
         @default
             <path d="M5 12h14m-6-6 6 6-6 6" />
     @endswitch
