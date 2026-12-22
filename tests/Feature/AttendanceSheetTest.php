@@ -36,12 +36,12 @@ class AttendanceSheetTest extends TestCase
         $close = route('attendance.close', $activity);
         $manual = route('activities.attendance.store', $activity);
 
-        $this->get(route('attendance.index'))->assertOk()
+        $this->get(route('activities.show', $activity))->assertOk()
             ->assertDontSee('Activity folders')->assertDontSee('Program / Activity')
             ->assertSee('aria-label="Open NFC scanner"', false)
             ->assertSee('data-scanner-date', false)
             ->assertSee('data-activity-date="'.$activity->activity_date->toDateString().'"', false);
-        $this->get(route('attendance.index', ['activity_id' => $activity->id, 'scanner' => 1]))->assertOk()
+        $this->followingRedirects()->get(route('attendance.index', ['activity_id' => $activity->id, 'scanner' => 1]))->assertOk()
             ->assertSee('data-reopen-scanner="1"', false)->assertSee($sheet);
         $this->postJson($manual, ['beneficiary_id' => $checkedIn->beneficiary_id])->assertCreated();
         $this->get($sheet)->assertOk()->assertSee('1 present')->assertSee('1 not checked in')
@@ -193,7 +193,7 @@ class AttendanceSheetTest extends TestCase
         $person = $this->person('Scan session beneficiary', 'ATT-01', $worker);
         $person->forceFill(['nfc_uid' => '0012345678'])->save();
         $toggle = route('attendance.scanning.update', $activity);
-        $workspace = route('attendance.index', ['activity_id' => $activity->id]);
+        $workspace = route('activities.show', $activity);
         $manual = route('activities.attendance.store', $activity);
         $nfc = route('activities.attendance.nfc', $activity);
 

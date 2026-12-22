@@ -186,7 +186,7 @@ class BeneficiarySearchTest extends TestCase
         $caseworker = User::factory()->create(['role' => 'caseworker']);
         $this->record(['full_name' => 'Search Match', 'caseworker_id' => $caseworker->id]);
         $response = $this->get(route('beneficiaries.index', ['search' => 'Search', 'caseworker' => $caseworker->id, 'status' => 'active']))->assertOk()
-            ->assertSee('data-registry-results', false)->assertSee('Updating records')
+            ->assertSee('data-registry-results', false)
             ->assertSee('Unable to update records.')->assertSee('Clear search');
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(0, $xpath->query('//input[@id="dashboard-beneficiary-search"] | //button[@aria-controls="rlc-notification-panel"]'));

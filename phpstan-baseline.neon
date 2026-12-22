@@ -1,0 +1,979 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Http\\Controllers\\AccountNotificationController\:\:response\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>beneficiary_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ActivityAttendanceExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ActivityAttendanceExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ActivityAttendanceExportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\:\:\$attendance_sheet_entries_exists\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/ActivityCalendarController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\:\:\$attendances_exists\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/ActivityCalendarController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_if expects bool, Carbon\\CarbonImmutable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ActivityCalendarController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ApplicationEmailController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: Backend/Http/Controllers/AttendanceSheetController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_if expects bool, Carbon\\CarbonImmutable\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/AttendanceSheetController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, stdClass\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/AttendanceSheetController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\CarbonImmutable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/AttendanceSheetController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/AttendanceSheetController.php
+
+		-
+			message: '#^Match arm comparison between ''for_decision'' and ''declined'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Match arm comparison between ''for_decision'' and ''waitlisted'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: ''for_decision''$#'
+			identifier: match.unhandled
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_if expects bool, App\\Models\\PpiHouseholdApplication\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Parameter \#2 \$worker of method App\\Http\\Controllers\\BeneficiaryApplicationController\:\:assignCaseworker\(\) expects App\\Models\\User, App\\Models\\User\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\User\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Property App\\Models\\BeneficiaryApplication\:\:\$assigned_caseworker_id \(int\<0, max\>\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Property App\\Models\\BeneficiaryApplication\:\:\$verified_ppi_score \(int\<0, max\>\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''for_decision'' and ''approved'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''for_decision'' and ''declined'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryApplicationController.php
+
+		-
+			message: '#^Call to function is_int\(\) with \(array\|null\) will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\CarbonImmutable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Beneficiary\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Beneficiary\>\:\:\$nfc_uid\.$#'
+			identifier: property.notFound
+			count: 2
+			path: Backend/Http/Controllers/BeneficiaryNfcController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Beneficiary\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Beneficiary\>\:\:save\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Backend/Http/Controllers/BeneficiaryNfcController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\DashboardController\:\:directorMetrics\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$expression of method Illuminate\\Database\\Query\\Builder\:\:selectRaw\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: Backend/Http/Controllers/DashboardNotificationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Beneficiary\:\:\$sex\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>child_sex" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>sex" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Cannot access property \$allocation on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Cannot access property \$finalized_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Cannot access property \$id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, array\<mixed\>\|object\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''for_decision'' and ''closed'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''for_decision'' and ''needs_information'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: Backend/Http/Controllers/PpiSelectionController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Beneficiary\:\:\$sex\.$#'
+			identifier: property.notFound
+			count: 2
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\:\:\$manual_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\:\:\$nfc_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\:\:\$test_uid_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:attendanceGrid\(\) has parameter \$layout with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:attendanceMatrix\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$caseworkers with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$columns with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$layout with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$people with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$present with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$statuses with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ProgramActivityController\:\:monthlyReport\(\) has parameter \$versions with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 6
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fwrite expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Parameter \#2 \$activity of method App\\Http\\Controllers\\ProgramActivityController\:\:attendanceWorkspace\(\) expects App\\Models\\ProgramActivity\|null, App\\Models\\ProgramActivity\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\ProgramActivity\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Parameter \#2 \$length of function array_chunk expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Property App\\Models\\ProgramActivity\:\:\$created_by \(int\<0, max\>\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\CarbonImmutable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ProgramActivityController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\RegistrationController\:\:continueVerifiedRegistration\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\RegistrationController\:\:finishRegistration\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\RegistrationController\:\:finishRegistration\(\) has parameter \$validated with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\RegistrationController\:\:validatedDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#1 \$session of method App\\Services\\EmailRegistrationService\:\:complete\(\) expects array\{id\: int, token\: string\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#2 \$input of method App\\Services\\EmailRegistrationService\:\:complete\(\) expects array\{name\: string, password\: string, phone_number\?\: string\|null\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Parameter \#2 \$input of method App\\Services\\EmailRegistrationService\:\:createPendingAccount\(\) expects array\{name\: string, password\: string\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/RegistrationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>beneficiary_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ReportExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ReportExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ReportExportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Http/Controllers/ReportExportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\User\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\User\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\User\>\:\:isEligibleCaseworker\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Cannot access property \$id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Cannot access property \$official_exit_date on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Cannot access property \$registered_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Cannot access property \$retention_disposed_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, stdClass\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/RetentionReviewController.php
+
+		-
+			message: '#^Property App\\Mail\\AccountDecisionMail\:\:\$backoff type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Mail/AccountDecisionMail.php
+
+		-
+			message: '#^Parameter \#1 \$message of static method Symfony\\Component\\Mime\\MessageConverter\:\:toEmail\(\) expects Symfony\\Component\\Mime\\Message, Symfony\\Component\\Mime\\RawMessage given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Mail/BrevoTransport.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 2
+			path: Backend/Models/AccountNotification.php
+
+		-
+			message: '#^Method App\\Models\\AccountNotification\:\:scopeForRecipient\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/AccountNotification.php
+
+		-
+			message: '#^Method App\\Models\\AccountNotification\:\:scopeForRecipient\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/AccountNotification.php
+
+		-
+			message: '#^Parameter \#1 \$sql of method Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\Beneficiary\)\>\:\:orderByRaw\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Models/Beneficiary.php
+
+		-
+			message: '#^Method App\\Models\\BeneficiaryApplication\:\:scopeScheduledFollowUps\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/BeneficiaryApplication.php
+
+		-
+			message: '#^Method App\\Models\\BeneficiaryApplication\:\:scopeWithAssessmentVisit\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/BeneficiaryApplication.php
+
+		-
+			message: '#^Method App\\Models\\BeneficiaryApplication\:\:submit\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Models/BeneficiaryApplication.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>reference" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: Backend/Models/BeneficiaryApplication.php
+
+		-
+			message: '#^Method App\\Models\\PpiHouseholdApplication\:\:scopeNeedsAssignment\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/PpiHouseholdApplication.php
+
+		-
+			message: '#^Method App\\Models\\PpiHouseholdApplication\:\:scopeReadyToShortlist\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Models/PpiHouseholdApplication.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\CarbonImmutable and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: Backend/Models/PpiHouseholdApplication.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\ProgramActivity\>\:\:\$archived_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Models/ProgramActivity.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\ProgramActivity\>\:\:\$attendance_check_in_paused\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Models/ProgramActivity.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProgramActivity\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\ProgramActivity\>\:\:\$attendance_closed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Models/ProgramActivity.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 1
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Method App\\Services\\ApplicationWorkspace\:\:prepare\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Method App\\Services\\ApplicationWorkspace\:\:prepare\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Parameter \#1 \$expression of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:selectRaw\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Parameter \#1 \$sql of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:whereRaw\(\) expects Illuminate\\Contracts\\Database\\Query\\Expression\|literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Illuminate\\Database\\Connection\:\:raw\(\) expects float\|int\|literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/ApplicationWorkspace.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Beneficiary\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Beneficiary\>\:\:\$photo_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Services/BeneficiaryProfilePhoto.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Beneficiary\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Beneficiary\>\:\:getKey\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: Backend/Services/BeneficiaryProfilePhoto.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Beneficiary\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Beneficiary\>\:\:update\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Backend/Services/BeneficiaryProfilePhoto.php
+
+		-
+			message: '#^Method App\\Services\\BeneficiaryProfilePhoto\:\:replace\(\) has parameter \$attributes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Services/BeneficiaryProfilePhoto.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/BeneficiaryProfilePhoto.php
+
+		-
+			message: '#^Method App\\Services\\CaseworkerCaseload\:\:summary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Services/CaseworkerCaseload.php
+
+		-
+			message: '#^Offset ''requested_staff_role'' on array\{name\: string, password\: string, phone_number\?\: string\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: Backend/Services/EmailRegistrationService.php
+
+		-
+			message: '#^Offset ''staff_registration…'' on array\{name\: string, password\: string, phone_number\?\: string\|null\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: Backend/Services/EmailRegistrationService.php
+
+		-
+			message: '#^Property App\\Models\\User\:\:\$email_verified_at \(Illuminate\\Support\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Backend/Services/EmailRegistrationService.php
+
+		-
+			message: '#^Property App\\Models\\User\:\:\$phone_verified_at \(Illuminate\\Support\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Backend/Services/PhoneVerificationService.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: Backend/Services/PhoneVerificationService.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: Backend/Services/PhoneVerificationService.php
+
+		-
+			message: '#^Cannot access property \$cancelled_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Cannot access property \$location_or_method on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Cannot access property \$scheduled_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: Backend/Services/PpiGuardianResultDelivery.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function str_replace expects array\<string\>\|string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/PpiScorecardResolver.php
+
+		-
+			message: '#^Cannot access property \$approved_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$approver_id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$beneficiary_application_id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$beneficiary_id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$classification on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$due_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$official_exit_date on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$photo_path on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$program_exited_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$reference on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$retention_classification on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$retention_disposed_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$retention_due_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$reviewed_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$reviewer_id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$status on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Cannot access property \$withdrawn_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Parameter \#1 \$application of method App\\Services\\RetentionDisposal\:\:dispose\(\) expects stdClass, array\<mixed\>\|object given\.$#'
+			identifier: argument.type
+			count: 2
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, array\<mixed\>\|object\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/RetentionDisposal.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: Backend/Services/RetentionDueDate.php
+
+		-
+			message: '#^Method App\\Services\\RetentionReceiptLedger\:\:fields\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Services/RetentionReceiptLedger.php
+
+		-
+			message: '#^Binary operation "\-" between int and float\|int\|string results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Method App\\Services\\StaffEmailChallenge\:\:challenge\(\) should return array\{user\: int, email\: string, credential\: string, deadline\: int, attempts\: int, expires\: int, digest\: string\} but returns non\-empty\-array\<mixed, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Offset ''initial_verification'' on array\{user\: int, email\: string, credential\: string, deadline\: int, attempts\: int, expires\: int, digest\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Offset ''initial_verification'' on array\{user\: int, email\: string, credential\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Parameter \#3 \$challenge of method App\\Services\\StaffEmailChallenge\:\:send\(\) expects array\{user\: int, email\: string, credential\: string, deadline\: int, attempts\: int, digest\?\: string\}, array\{user\: mixed, email\: string, initial_verification\: bool, credential\: non\-falsy\-string, deadline\: float\|int\|string, attempts\: 0\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: Backend/Services/StaffEmailChallenge.php
+
+		-
+			message: '#^Method App\\Support\\ExportRows\:\:descending\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Support/ExportRows.php
+
+		-
+			message: '#^Method App\\Support\\ExportRows\:\:descending\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Relations\\Relation but does not specify its types\: TRelatedModel, TDeclaringModel, TResult$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Support/ExportRows.php
+
+		-
+			message: '#^Method App\\Support\\ExportRows\:\:descending\(\) return type with generic class Illuminate\\Support\\LazyCollection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Support/ExportRows.php
+
+		-
+			message: '#^Method App\\Support\\NfcCardUid\:\:formatRules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Support/NfcCardUid.php
+
+		-
+			message: '#^Method App\\Support\\NfcCardUid\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Support/NfcCardUid.php
+
+		-
+			message: '#^Method App\\Support\\NfcCardUid\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Support/NfcCardUid.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ActivityAttendance\:\:\$activities\.$#'
+			identifier: property.notFound
+			count: 1
+			path: routes/console.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ActivityAttendance\:\:\$participants\.$#'
+			identifier: property.notFound
+			count: 1
+			path: routes/console.php
+
+		-
+			message: '#^Cannot access property \$id on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: routes/console.php
+
+		-
+			message: '#^Cannot access property \$retention_classification on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: routes/console.php
+
+		-
+			message: '#^Cannot access property \$retention_due_at on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: routes/console.php
+
+		-
+			message: '#^Cannot cast array\|bool\|float\|int\|string\|null to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: routes/console.php

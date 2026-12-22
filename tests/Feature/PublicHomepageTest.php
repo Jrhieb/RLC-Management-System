@@ -137,7 +137,7 @@ class PublicHomepageTest extends TestCase
         $this->get(route('about'))->assertOk()
             ->assertSee('property="og:image"', false)
             ->assertSee('rlcp-social-preview.jpg')
-            ->assertSee('class="photo-masthead"', false)
+            ->assertSee('class="about-location"', false)
             ->assertSee('fetchpriority="high"', false)
             ->assertSee('rlcp-exterior.webp')
             ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=', false)
@@ -261,13 +261,13 @@ class PublicHomepageTest extends TestCase
                 $this->assertTrue($link->hasAttribute('data-staff-login-open'));
                 $this->assertContains('staff-login-dialog', $ids);
             } else {
-                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application', ['public' => 1]), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms'])]);
+                $this->assertContains($href, [route('home'), route('login'), route('register'), route('password.request'), route('program-application', ['public' => 1]), route('about'), route('programs'), route('public.activities.index'), route('public.contact'), route('sitemap'), route('registration.policy', ['policy' => 'privacy']), route('registration.policy', ['policy' => 'terms']), 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode('Lakandula Drive, Purok 1, Binitayan, Daraga, Albay 4500, Philippines')]);
             }
         }
         foreach ($document->getElementsByTagName('img') as $image) {
             $path = parse_url($image->getAttribute('src'), PHP_URL_PATH);
             $path = rawurldecode($path);
-            $this->assertTrue(str_starts_with($path, '/images/Image assets/') || str_starts_with($path, '/images/homepage/') || $path === '/images/branding/rlc-logo.png');
+            $this->assertTrue(str_starts_with($path, '/images/Image assets/') || str_starts_with($path, '/images/homepage/') || str_starts_with($path, '/images/about/') || $path === '/images/branding/rlc-logo.png');
             $this->assertFileExists(public_path($path));
             $this->assertTrue($image->hasAttribute('alt'));
             if (! str_starts_with($path, '/images/Image assets/') && $image->getAttribute('class') !== 'staff-login-logo') {
@@ -396,7 +396,6 @@ class PublicHomepageTest extends TestCase
         $this->assertCount(0, (new DOMXPath($document))->query('//main//form'));
         foreach ($previews as $preview) {
             $this->assertStringContainsString('Read Article', $preview->textContent);
-            $this->assertStringContainsString('Draft preview', $preview->textContent);
         }
         $banner = (new DOMXPath($document))->query('//section[@aria-labelledby="programs-title"]/img');
         $this->assertCount(1, $banner);

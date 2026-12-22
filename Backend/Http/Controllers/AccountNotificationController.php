@@ -19,7 +19,7 @@ class AccountNotificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = $this->owned($request);
-        $items = (clone $query)->latest('created_at')->latest('id')->limit(20)->get()->map(fn ($notification) => [
+        $items = (clone $query)->latest('created_at')->latest('id')->limit(20)->get()->map(fn (AccountNotification $notification) => [
             'id' => $notification->id, 'title' => $notification->title(), 'message' => $notification->message(),
             'url' => $notification->destination(), 'read_url' => route('account.notifications.read', $notification->id, absolute: false),
             'time' => $notification->created_at->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
@@ -51,6 +51,7 @@ class AccountNotificationController extends Controller
         return $this->response(['unread_count' => $this->owned($request)->whereNull('read_at')->count()]);
     }
 
+    /** @return Builder<AccountNotification> */
     private function owned(Request $request): Builder
     {
         Gate::authorize('viewAccountNotifications', User::class);

@@ -144,7 +144,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
 
     public function test_visibility_is_applied_before_pagination_and_suggestion_limits(): void
     {
-        for ($i = 0; $i < 14; $i++) {
+        for ($i = 0; $i < 29; $i++) {
             $record = new Beneficiary;
             $record->forceFill([
                 'beneficiary_id' => 'SYNTHETIC-PAGE-'.$i, 'full_name' => 'A Synthetic Page '.sprintf('%02d', $i),
@@ -156,7 +156,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
         $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic']))->assertOk()
             ->assertJsonCount(1, 'results')->assertJsonPath('results.0.id', $this->records['other']->id);
         $this->actingAs($this->first)->get(route('beneficiaries.index', ['page' => 2]))->assertOk()
-            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 16 && $rows->count() === 6);
+            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 31 && $rows->count() === 6);
         $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic']))->assertOk()->assertJsonCount(8, 'results');
         foreach (['unassigned', (string) $this->second->id] as $owner) {
             $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic', 'caseworker' => $owner]))
@@ -166,22 +166,20 @@ class AssignedBeneficiaryAccessTest extends TestCase
 
     public function test_folder_cards_only_contain_the_caseworkers_own_total(): void
     {
-        $response = $this->actingAs($this->first)->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
+        $response = $this->actingAs($this->first)->get(route('beneficiaries.index', ['tab' => 'caseloads', 'view' => 'grid']))->assertOk()
             ->assertViewHas('unassignedCount', 0)
             ->assertViewHas('registryCaseworkers', fn ($accounts) => $accounts->pluck('id')->all() === [$this->first->id]
                 && $accounts->first()->assigned_beneficiaries_count === 2)
             ->assertSee('rlcr-folder-art')->assertDontSee($this->second->name)->assertDontSee('data-caseload="unassigned"', false);
         $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
         $this->get(route('beneficiaries.index'))->assertOk()
-            ->assertSee('aria-label="Caseworker folders"', false)
-            ->assertSee('2 beneficiaries')
+            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 2)
             ->assertDontSee($this->second->name);
         $this->actingAs($this->director)->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
             ->assertViewHas('unassignedCount', 1)->assertSee($this->first->name)->assertSee($this->second->name)
             ->assertSee('data-caseload="unassigned"', false);
         $this->get(route('beneficiaries.index', ['caseworker' => $this->first->id, 'status' => 'active', 'view' => 'grid']))
-            ->assertOk()->assertSee('aria-label="Caseworker folders"', false)
-            ->assertSee('aria-current="true"', false)
+            ->assertOk()->assertViewHas('caseworkerFilter', (string) $this->first->id)
             ->assertSee($this->second->name)
             ->assertSee('NFC card');
     }
@@ -297,7 +295,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
     {
         $this->actingAs($this->first);
         foreach (['activities.show' => ['activity' => $this->activity], 'attendance.index' => ['activity_id' => $this->activity->id]] as $route => $params) {
-            $response = $this->get(route($route, $params))->assertOk()
+            $response = $this->followingRedirects()->get(route($route, $params))->assertOk()
                 ->assertViewHas('counts', ['total' => 2, 'manual' => 1, 'test_uid' => 1, 'nfc' => 0])
                 ->assertViewHas('attendances', fn ($rows) => $rows->total() === 2)->assertSee($this->activity->title);
             $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);

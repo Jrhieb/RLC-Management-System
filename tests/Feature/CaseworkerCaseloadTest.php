@@ -110,7 +110,7 @@ class CaseworkerCaseloadTest extends TestCase
         $second = User::factory()->create(['name' => 'Second Caseworker']);
         $this->record(['full_name' => 'First assigned record', 'caseworker_id' => $first->id]);
         $this->record(['full_name' => 'Second assigned record', 'caseworker_id' => $second->id]);
-        $folders = route('beneficiaries.index', ['tab' => 'caseloads']);
+        $folders = route('beneficiaries.index', ['tab' => 'caseloads', 'view' => 'grid']);
         $personalList = route('my-caseload.index', ['from' => 'registry']);
 
         foreach ([[$first, $second, 'First', 'Second'], [$second, $first, 'Second', 'First']] as [$worker, $other, $ownLabel, $otherLabel]) {
@@ -158,7 +158,7 @@ class CaseworkerCaseloadTest extends TestCase
     {
         $caseworker = User::factory()->create();
         $expected = collect();
-        for ($i = 12; $i >= 0; $i--) {
+        for ($i = 27; $i >= 0; $i--) {
             $expected->push($this->record(['full_name' => sprintf('Alex %02d', $i), 'caseworker_id' => $caseworker->id]));
         }
         $expected->push($this->record(['full_name' => 'Alex 00', 'caseworker_id' => $caseworker->id]));
@@ -169,7 +169,7 @@ class CaseworkerCaseloadTest extends TestCase
         $this->record(['full_name' => 'Alex archived', 'caseworker_id' => $caseworker->id])->delete();
         $filters = ['search' => 'Alex', 'status' => 'active'];
         $response = $this->actingAs($caseworker)->get(route('my-caseload.index', $filters + ['caseworker' => 'unassigned', 'tab' => 'caseloads']))
-            ->assertOk()->assertViewHas('beneficiaries', fn ($records) => $records->total() === 14 && $records->count() === 10)
+            ->assertOk()->assertViewHas('beneficiaries', fn ($records) => $records->total() === 29 && $records->count() === 25)
             ->assertViewHas('tab', 'beneficiaries')->assertViewHas('registryFilters', $filters);
         $xpath = $this->xpath($response->getContent());
         $this->assertCount(0, $xpath->query('//select[@name="caseworker"]'));
