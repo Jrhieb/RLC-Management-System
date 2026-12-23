@@ -14,7 +14,7 @@ final class ApplicationSummary
     /** @return array<string, array<string, string|null>> */
     public static function sections(?BeneficiaryApplication $case, ?PpiHouseholdApplication $household): array
     {
-        $submitted = $household?->submitted_at ?? $household?->created_at ?? $case?->created_at;
+        $submitted = $household->submitted_at ?? $household->created_at ?? $case?->created_at;
         $beneficiary = $case?->beneficiary_id ? Beneficiary::withTrashed()->find($case->beneficiary_id) : null;
 
         return [

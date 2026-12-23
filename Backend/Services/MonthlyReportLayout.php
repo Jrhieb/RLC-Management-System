@@ -44,7 +44,7 @@ final class MonthlyReportLayout
             abort_if($last < $first || $last > $pageCount, 422, "Choose a page range between 1 and {$pageCount}.");
             $pages = array_slice($pages, $first - 1, $last - $first + 1, preserve_keys: true);
         }
-        $perSheet = (int) ($layout['per_sheet'] ?? 1);
+        $perSheet = max(1, (int) ($layout['per_sheet'] ?? 1));
 
         return [
             'sheets' => array_chunk($pages, $perSheet, preserve_keys: true),

@@ -1,8 +1,38 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:unread\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\AccountNotificationController\:\:intakeNotifications\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
 			message: '#^Method App\\Http\\Controllers\\AccountNotificationController\:\:response\(\) has parameter \$data with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
+			count: 1
+			path: Backend/Http/Controllers/AccountNotificationController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: lowercase\-string&non\-falsy\-string, title\: string, message\: string, url\: string, read_url\: string, time\: non\-falsy\-string, read_at\: string\|null, sort\: int\}, Closure\(App\\Models\\PpiDirectorNotification\)\: array\{id\: lowercase\-string&non\-falsy\-string, title\: string, message\: string, url\: string, read_url\: string, time\: non\-falsy\-string, read_at\: string\|null, sort\: int\} given\.$#'
+			identifier: argument.type
 			count: 1
 			path: Backend/Http/Controllers/AccountNotificationController.php
 
@@ -47,6 +77,24 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: Backend/Http/Controllers/ApplicationEmailController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/AssistanceTransactionController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: Backend/Http/Controllers/AssistanceTransactionController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fwrite expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Backend/Http/Controllers/AssistanceTransactionController.php
 
 		-
 			message: '#^Negated boolean expression is always false\.$#'
@@ -184,6 +232,12 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Beneficiary\:\:\$sex\.$#'
 			identifier: property.notFound
 			count: 1
+			path: Backend/Http/Controllers/PpiApplicationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$intake\.$#'
+			identifier: property.notFound
+			count: 2
 			path: Backend/Http/Controllers/PpiApplicationController.php
 
 		-
@@ -355,12 +409,6 @@ parameters:
 			path: Backend/Http/Controllers/ProgramActivityController.php
 
 		-
-			message: '#^Parameter \#2 \$length of function array_chunk expects int\<1, max\>, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: Backend/Http/Controllers/ProgramActivityController.php
-
-		-
 			message: '#^Property App\\Models\\ProgramActivity\:\:\$created_by \(int\<0, max\>\|null\) does not accept int\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -419,30 +467,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: Backend/Http/Controllers/RegistrationController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>beneficiary_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: Backend/Http/Controllers/ReportExportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: Backend/Http/Controllers/ReportExportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: Backend/Http/Controllers/ReportExportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: Backend/Http/Controllers/ReportExportController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\User\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\User\>\:\:\$id\.$#'

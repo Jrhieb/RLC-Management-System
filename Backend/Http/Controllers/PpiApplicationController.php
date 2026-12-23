@@ -168,7 +168,7 @@ class PpiApplicationController extends Controller
                 'name' => $person?->full_name ?? (trim($household?->child_first_name.' '.$household?->child_last_name) ?: $item->guardian_name),
                 'sex' => ucfirst($person?->sex ?? $household?->child_sex ?? ''),
                 'area' => $item->barangay ?: $household?->barangay,
-                'submittedOn' => ($household?->submitted_at ?? $item->created_at)?->format('d/m/Y'),
+                'submittedOn' => ($household->submitted_at ?? $item->created_at)?->format('d/m/Y'),
                 'caseworker' => $item->assignedCaseworker?->name,
                 'status' => $stages->menu($item, $user),
             ];
