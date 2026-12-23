@@ -155,8 +155,7 @@
          x-on:pageshow.window="saving = false; $refs.archiveDialog?.close()">
         <header class="rlcr-header">
             <div>
-                <h1>{{ $isMyCaseload ? 'My Caseload' : 'Beneficiary Registry' }}</h1>
-                <p>{{ $isMyCaseload ? 'Your assigned beneficiaries, excluding profiles in Trash.' : 'Manage beneficiary profiles and records.' }}</p>
+                <h1>{{ ! auth()->user()->isProjectDirector() ? 'Beneficiary Records' : ($tab === 'caseloads' ? 'Caseworker Assignments' : 'Beneficiary Registry') }}</h1>
                 @if ($isMyCaseload)
                     <a href="{{ route('applications.assigned') }}" class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                         <flux:icon.folder class="size-5" aria-hidden="true" />
@@ -187,7 +186,7 @@
         @endif
 
         <section aria-labelledby="rlcr-directory-title">
-            <h2 id="rlcr-directory-title" class="rlcr-sr-only">{{ $isMyCaseload ? 'My Caseload' : ($tab === 'caseloads' ? 'Caseworker Caseloads' : 'All Beneficiaries') }}</h2>
+            <h2 id="rlcr-directory-title" class="rlcr-sr-only">{{ $isMyCaseload ? 'My Caseload' : ($tab === 'caseloads' ? 'Caseworker Assignments' : 'All Beneficiaries') }}</h2>
             @include('beneficiaries.partials.registry-tabs')
                 @if ($tab === 'caseloads')
                     <div class="rlcr-directory rlcr-directory-results">

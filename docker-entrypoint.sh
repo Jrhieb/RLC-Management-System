@@ -43,7 +43,9 @@ if [ "${RENDER_EXTERNAL_HOSTNAME:-}" = "rlc-staging-i6sc.onrender.com" ]; then
         --path=database/migrations/2026_12_14_075424_add_attendance_check_in_paused_to_program_activities_table.php \
         --path=database/migrations/2026_12_18_081749_add_schedule_fields_to_program_activities_table.php \
         --path=database/migrations/2026_12_19_140000_add_workflow_status_to_program_activities.php \
-        --path=database/migrations/2026_12_21_034822_add_wla_session_date_to_program_activities_table.php
+        --path=database/migrations/2026_12_21_034822_add_wla_session_date_to_program_activities_table.php \
+        --path=database/migrations/2026_12_23_090000_number_ppi_application_references.php \
+        --path=database/migrations/2026_12_23_140000_add_source_and_daily_key_to_assistance_transactions.php
 fi
 
 php artisan optimize --no-interaction

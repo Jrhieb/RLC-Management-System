@@ -78,16 +78,16 @@ class PpiDirectorNotification extends Model
 
     public function title(): string
     {
-        return 'New PPI application';
+        return 'New beneficiary application';
     }
 
     public function message(): string
     {
-        return 'A household submitted a PPI application for review.';
+        return 'A household submitted a beneficiary application for review.';
     }
 
     public function destination(): string
     {
-        return route('ppi-applications.show', $this->ppi_household_application_id, absolute: false);
+        return route('program-application', ['open' => $this->application->reference], absolute: false);
     }
 }

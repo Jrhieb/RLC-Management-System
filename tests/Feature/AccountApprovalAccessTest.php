@@ -86,7 +86,7 @@ class AccountApprovalAccessTest extends TestCase
         $pages = [
             route('dashboard'), route('beneficiaries.index'), route('beneficiaries.create'), route('beneficiaries.show', $record),
             route('beneficiaries.edit', $record), route('beneficiaries.archived'), route('beneficiaries.photo', $record),
-            route('beneficiaries.archived-photo', $record), route('reports.index'), route('profile.edit'), route('appearance.edit'),
+            route('beneficiaries.archived-photo', $record), route('assistance.index'), route('profile.edit'), route('appearance.edit'),
         ];
         foreach ($pages as $url) {
             $this->get($url)->assertRedirect(route('account.status'))->assertDontSee('private fixture photo');

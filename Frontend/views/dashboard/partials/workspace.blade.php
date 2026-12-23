@@ -1,15 +1,13 @@
 {{-- Pinagsasama ang dashboard summary at workflow links na available sa role ng staff. --}}
 <x-layouts::app :title="'Dashboard'">
     @php
-        $queue = $isCaseworker ? route('applications.assigned') : route('ppi-applications.index', ['queue' => 'all']);
+        $queue = route('program-application');
         $beneficiaries = route($isCaseworker ? 'my-caseload.index' : 'beneficiaries.index', ['status' => 'active']);
-        $reportDates = ['date_from' => $today->copy()->subDays(6)->toDateString(), 'date_to' => $today->toDateString()];
-        $monthDates = ['date_from' => $today->copy()->startOfMonth()->toDateString(), 'date_to' => $today->toDateString()];
         $releaseTotal = $assistanceDistribution->sum();
         $cards = [
             ['Active Beneficiaries', $activeBeneficiariesCount, 'users', $beneficiaries, null],
             ['Activities This Month', $activitiesThisMonth, 'calendar', route('activities.index'), $previousActivities],
-            ['Assistance Released This Month', $releaseTotal, 'gift', route('reports.index', $monthDates), $previousAssistance],
+            ['Assistance Released This Month', $releaseTotal, 'gift', route('assistance.index'), $previousAssistance],
             ['Pending Applications', $pendingApplicationsCount, 'document-text', $queue, null],
         ];
         $chartStep = max(1, (int) ceil(max(array_column($participation, 'count')) / 3));
@@ -187,7 +185,7 @@
                     <flux:dropdown position="bottom" align="end">
                         <flux:button icon="ellipsis-horizontal" variant="ghost" size="sm" aria-label="Work queue options" title="Work queue options" />
                         <flux:menu>
-                            <flux:menu.item icon="document-text" :href="$queue" wire:navigate>View all applications</flux:menu.item>
+                            <flux:menu.item icon="document-text" :href="$queue">View all applications</flux:menu.item>
                             @if ($isCaseworker)
                                 <flux:menu.item icon="calendar" :href="route('applications.assigned', ['queue' => 'today'])" wire:navigate>Today's visits</flux:menu.item>
                             @else
@@ -254,7 +252,7 @@
         <section class="rlc-panel rlc-wire-attendance" aria-labelledby="dashboard-attendance">
                 <div class="rlc-panel-heading">
                     <div class="rlc-heading-title"><div><h2 id="dashboard-attendance">Attendance Overview</h2><p>Last 7 days &middot; Philippine time</p></div></div>
-                    <a class="rlc-button rlc-button-small" href="{{ route('reports.index', $reportDates) }}" wire:navigate>View details <flux:icon.arrow-right class="size-5" /></a>
+                    <a class="rlc-button rlc-button-small" href="{{ route('attendance.index') }}" wire:navigate>View details <flux:icon.arrow-right class="size-5" /></a>
                 </div>
                 @if ($attendanceRows->isNotEmpty())
                     <table class="rlc-wire-table">

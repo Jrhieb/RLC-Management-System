@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PpiApplicationStatus;
 use App\Models\BeneficiaryApplication;
+use App\Models\PpiDirectorNotification;
 use App\Models\PpiHouseholdApplication;
 use App\Models\User;
 use App\Services\PpiScorecardResolver;
@@ -42,9 +43,44 @@ class PpiApplicationAccessTest extends TestCase
 
         $this->actingAs($worker)->getJson(route('program-application', ['q' => 'Sample Applicant']))->assertOk()
             ->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $assigned->id)
-            ->assertJsonPath('rows.0.name', 'Sample Applicant')->assertJsonPath('rows.0.registeredOn', null);
+            ->assertJsonPath('rows.0.name', 'Sample Applicant')->assertJsonPath('rows.0.submittedOn', $assigned->created_at->format('d/m/Y'));
         $this->getJson(route('program-application'))->assertOk()->assertJsonPath('total', 1)
             ->assertJsonMissing(['id' => $unassigned->id]);
+
+        $this->getJson(route('applications.show', $assigned))->assertOk()
+            ->assertJsonPath('sections.Parent or guardian.Name', 'Fixture Guardian')
+            ->assertJsonPath('sections.Application.Reason for applying', 'Fixture');
+        $this->getJson(route('applications.show', $unassigned))->assertForbidden();
+    }
+
+    public function test_unlinked_submission_appears_in_director_sheet_and_inbox(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create();
+        $application = PpiHouseholdApplication::factory()->create(['beneficiary_application_id' => null]);
+        $notification = PpiDirectorNotification::create([
+            'ppi_household_application_id' => $application->id,
+            'recipient_id' => $director->id,
+            'kind' => PpiDirectorNotification::NEW_APPLICATION,
+        ]);
+
+        $sheet = $this->actingAs($director)->getJson(route('program-application', ['q' => $application->reference]))
+            ->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('rows.0.applicationReference', $application->reference)
+            ->assertJsonPath('rows.0.submittedOn', ($application->submitted_at ?? $application->created_at)->format('d/m/Y'));
+        $details = $sheet->json('rows.0.detailsUrl');
+        $this->getJson($details)->assertOk()->assertJsonPath('sections.Application', fn (array $fields): bool => $fields['Reference No.'] === $application->reference);
+
+        $this->getJson(route('account.notifications.count'))->assertOk()->assertJsonPath('unread_count', 1);
+        $inbox = $this->getJson(route('account.notifications.index'))->assertOk()
+            ->assertJsonPath('items.0.id', 'ppi-'.$notification->id)
+            ->assertJsonPath('items.0.title', 'New beneficiary application')
+            ->assertJsonPath('items.0.url', route('program-application', ['open' => $application->reference], absolute: false));
+        $this->postJson($inbox->json('items.0.read_url'))->assertOk()->assertJsonPath('unread_count', 0);
+
+        $this->actingAs($worker)->getJson(route('program-application'))->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($details)->assertForbidden();
+        $this->postJson($inbox->json('items.0.read_url'))->assertNotFound();
     }
 
     public function test_task_filters_preserve_application_scope_and_round_links(): void

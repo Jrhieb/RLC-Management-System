@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApplicationStage;
 use App\Enums\PpiApplicationStatus;
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
@@ -10,15 +11,19 @@ use App\Models\User;
 use App\Services\AccountNotificationService;
 use App\Services\ApplicationEmailService;
 use App\Services\ApplicationEnrollment;
+use App\Services\ApplicationStageService;
+use App\Services\ApplicationSummary;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiScoringService;
 use App\Services\RetentionDueDate;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
  * Ang application review queue — list, show, at staff actions.
@@ -44,9 +49,16 @@ class BeneficiaryApplicationController extends Controller
         return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function show(BeneficiaryApplication $application): Response
+    public function show(Request $request, BeneficiaryApplication $application): Response|JsonResponse
     {
         Gate::authorize('view', $application);
+        if ($request->expectsJson()) {
+            $application->load(['assignedCaseworker', 'ppiApplication']);
+
+            return response()->json(['sections' => ApplicationSummary::sections($application, $application->ppiApplication)])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         $application->load(['assignedCaseworker', 'ppiApplication.answers']);
         $history = DB::table('beneficiary_application_audits as audits')->leftJoin('users', 'users.id', '=', 'audits.actor_id')
             ->where('audits.beneficiary_application_id', $application->id)
@@ -117,7 +129,7 @@ class BeneficiaryApplicationController extends Controller
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($application->id);
             abort_unless(in_array($record->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true), 409);
             $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
-            $this->assignCaseworker($record, $worker, $request->user(), $record->ppiApplication && ! $record->ppi_intake_round_id);
+            $this->assignCaseworker($record, $worker, $request->user());
         }, 3);
 
         return back()->with('status', 'Caseworker assigned.');
@@ -136,7 +148,7 @@ class BeneficiaryApplicationController extends Controller
             $record = BeneficiaryApplication::query()->lockForUpdate()->findOrFail($case->id);
             abort_unless(in_array($record->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true), 409);
             $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
-            $this->assignCaseworker($record, $worker, $request->user(), $record->ppi_intake_round_id === null);
+            $this->assignCaseworker($record, $worker, $request->user());
         }, 3);
 
         $redirect = $request->boolean('from_list') ? back() : redirect()->route('ppi-applications.show', $application);
@@ -144,7 +156,7 @@ class BeneficiaryApplicationController extends Controller
         return $redirect->with('status', 'Caseworker assigned.');
     }
 
-    private function assignCaseworker(BeneficiaryApplication $record, User $worker, User $actor, bool $awaitingShortlist): void
+    private function assignCaseworker(BeneficiaryApplication $record, User $worker, User $actor): void
     {
         if ($record->assigned_caseworker_id === $worker->id) {
             return;
@@ -152,7 +164,7 @@ class BeneficiaryApplicationController extends Controller
 
         $record->assigned_caseworker_id = $worker->id;
         $record->caseworker_review_status = null;
-        if (! $awaitingShortlist && in_array($record->status, ['pending_review', 'under_review'], true)) {
+        if (in_array($record->status, ['pending_review', 'under_review'], true)) {
             $record->status = 'for_assessment';
         }
         $record->save();
@@ -248,6 +260,24 @@ class BeneficiaryApplicationController extends Controller
         });
 
         return back()->with('status', 'Review status saved.')->with('application_section', 'assessment');
+    }
+
+    public function updateStatus(Request $request, BeneficiaryApplication $application, ApplicationStageService $stages): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('view', $application);
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(ApplicationStage::class)],
+            'note' => ['nullable', 'string', 'max:3000'],
+        ]);
+        $stage = ApplicationStage::from($data['status']);
+        $record = $stages->change($application, $stage, $request->user(), $data['note'] ?? null);
+        $message = $stage === ApplicationStage::Approved
+            ? 'Application approved. The applicant is now a beneficiary.'
+            : 'Status changed to '.$stage->label().'.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'stage' => ApplicationStage::fromCase($record)->value])
+            : back()->with('status', $message);
     }
 
     public function requestInformation(Request $request, BeneficiaryApplication $application): RedirectResponse

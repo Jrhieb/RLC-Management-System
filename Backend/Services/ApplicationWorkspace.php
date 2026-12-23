@@ -79,12 +79,12 @@ class ApplicationWorkspace
                 $matches->whereLike($table.'.reference', $pattern)
                     ->orWhereLike($table.'.guardian_name', $pattern);
                 if ($ppi) {
-                    $matches->orWhereLike($table.'.child_first_name', $pattern)
+                    $matches->orWhereLike($table.'.legacy_reference', $pattern)->orWhereLike($table.'.child_first_name', $pattern)
                         ->orWhereLike($table.'.child_last_name', $pattern)
                         ->orWhereLike(DB::raw("concat({$table}.child_first_name, ' ', {$table}.child_last_name)"), $pattern);
                 } else {
                     $matches->orWhereHas('ppiApplication', fn (Builder $household) => $household
-                        ->whereLike('reference', $pattern)->orWhereLike('child_first_name', $pattern)
+                        ->whereLike('reference', $pattern)->orWhereLike('legacy_reference', $pattern)->orWhereLike('child_first_name', $pattern)
                         ->orWhereLike('child_last_name', $pattern));
                 }
             });

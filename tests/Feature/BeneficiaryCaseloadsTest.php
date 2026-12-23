@@ -144,7 +144,7 @@ class BeneficiaryCaseloadsTest extends TestCase
 
         // Caseload totals cover all non-archived records, independent of beneficiary status filters.
         $response = $this->get(route('beneficiaries.index', ['tab' => 'caseloads', 'view' => 'grid', 'status' => 'active']))
-            ->assertOk()->assertSee('Caseworker Caseloads')->assertSee('No beneficiaries assigned')
+            ->assertOk()->assertSee('Caseworker Assignments')->assertSee('No beneficiaries assigned')
             ->assertDontSee('Hidden Admin')->assertViewHas('unassignedCount', 2)->assertViewHas('beneficiaries', null);
         $this->assertSame([$alex->id => 1, $empty->id => 0, $zoe->id => 2],
             $response->viewData('registryCaseworkers')->pluck('assigned_beneficiaries_count', 'id')->all());
@@ -291,10 +291,10 @@ class BeneficiaryCaseloadsTest extends TestCase
             ->assertSee('No non-archived beneficiaries are assigned to Empty Caseworker.')->assertSee('Back to Caseloads');
         $xpath = $this->xpath($response->getContent());
         $this->assertSame(route('beneficiaries.index', ['tab' => 'caseloads']), $xpath->query('//*[@data-selected-caseload]/a')->item(0)->getAttribute('href'));
-        $this->assertCount(1, $xpath->query('//nav[@aria-label="Registry tabs"]/a[@aria-current="page" and normalize-space(.)="Caseworker Caseloads"]'));
-        $tabUrl = $xpath->query('//nav[@aria-label="Registry tabs"]/a[normalize-space(.)="Caseworker Caseloads"]')->item(0)->getAttribute('href');
+        $this->assertCount(1, $xpath->query('//nav[@aria-label="Beneficiary views"]/a[@aria-current="page" and normalize-space(.)="Caseworker Assignments"]'));
+        $tabUrl = $xpath->query('//nav[@aria-label="Beneficiary views"]/a[normalize-space(.)="Caseworker Assignments"]')->item(0)->getAttribute('href');
         $cards = $this->get($tabUrl)->assertOk()->assertDontSee('No caseworker accounts yet')->assertSee('Empty Caseworker');
-        $this->assertCount(1, $this->xpath($cards->getContent())->query('//nav[@aria-label="Registry tabs"]/a[@aria-current="page" and normalize-space(.)="Caseworker Caseloads"]'));
+        $this->assertCount(1, $this->xpath($cards->getContent())->query('//nav[@aria-label="Beneficiary views"]/a[@aria-current="page" and normalize-space(.)="Caseworker Assignments"]'));
         $this->get(route('beneficiaries.index', ['caseworker' => 'unassigned']))->assertOk()->assertSee('There are no unassigned beneficiaries.');
         $this->get(route('beneficiaries.index', ['caseworker' => $account->id, 'search' => 'Missing']))->assertOk()
             ->assertSee('Try another name, beneficiary ID, caseworker, or status.')->assertSee('Clear filters');

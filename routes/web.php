@@ -34,9 +34,6 @@ use App\Http\Controllers\PpiSelectionController;
 use App\Http\Controllers\ProgramActivityController;
 use App\Http\Controllers\PublicApplicationController;
 use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\ReportExportController;
-use App\Http\Controllers\ReportPdfExportController;
 use App\Http\Controllers\RetentionReviewController;
 use App\Http\Middleware\EnsurePpiIntakeReady;
 use App\Http\Middleware\EnsureStaffAccess;
@@ -102,7 +99,7 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('account/notifications')->
     Route::get('/', [AccountNotificationController::class, 'index'])->name('index');
     Route::get('unread-count', [AccountNotificationController::class, 'count'])->name('count');
     Route::post('read-all', [AccountNotificationController::class, 'readAll'])->name('read-all');
-    Route::post('{notification}/read', [AccountNotificationController::class, 'read'])->whereUuid('notification')->name('read');
+    Route::post('{notification}/read', [AccountNotificationController::class, 'read'])->where('notification', '[0-9a-fA-F-]{36}|ppi-[0-9]+')->name('read');
 });
 
 // Bago makarating sa staff routes, kailangang authenticated, verified, at may staff access ang account.
@@ -135,6 +132,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('applications/{application}/assign', [BeneficiaryApplicationController::class, 'assign'])->name('applications.assign');
     Route::post('applications/{application}/assess', [BeneficiaryApplicationController::class, 'assess'])->name('applications.assess');
     Route::post('applications/{application}/review', [BeneficiaryApplicationController::class, 'review'])->name('applications.review');
+    Route::patch('applications/{application}/status', [BeneficiaryApplicationController::class, 'updateStatus'])->name('applications.status');
     Route::post('applications/{application}/information', [BeneficiaryApplicationController::class, 'requestInformation'])->name('applications.information');
     Route::post('applications/{application}/decision', [BeneficiaryApplicationController::class, 'decide'])->name('applications.decide');
     Route::get('applications/{application}/enrollment', [BeneficiaryController::class, 'create'])->name('applications.enrollment.create');
@@ -176,18 +174,12 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
     Route::post('beneficiaries/bulk-archive', BeneficiaryBulkArchiveController::class)
         ->name('beneficiaries.bulk-archive');
-    Route::get('reports/export/{type}', ReportExportController::class)
-        ->whereIn('type', ['attendance', 'assistance'])
-        ->middleware('throttle:exports')
-        ->name('reports.export');
-
-    Route::get('reports/pdf/{type}', ReportPdfExportController::class)
-        ->whereIn('type', ['attendance', 'assistance'])
-        ->middleware('throttle:exports')
-        ->name('reports.pdf');
-
-    Route::get('reports', [ReportController::class, 'index'])
-        ->name('reports.index');
+    Route::get('assistance', [AssistanceTransactionController::class, 'index'])->name('assistance.index');
+    Route::post('assistance/releases', [AssistanceTransactionController::class, 'release'])->name('assistance.release');
+    Route::get('assistance/export', [AssistanceTransactionController::class, 'export'])
+        ->middleware('throttle:exports')->name('assistance.export');
+    Route::get('assistance/beneficiaries/{beneficiaryId}/history', [AssistanceTransactionController::class, 'history'])
+        ->whereNumber('beneficiaryId')->name('assistance.history');
 
     Route::get('nfc', [NfcLookupController::class, 'index'])
         ->name('nfc.index');
@@ -219,7 +211,8 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('wla/session', [ProgramActivityController::class, 'wlaSession'])->name('wla.session');
     Route::get('wla/check-ins', [AttendanceSheetController::class, 'wlaCheckIns'])->name('wla.check-ins');
     Route::post('wla/card-lookup', [AttendanceSheetController::class, 'wlaCardLookup'])->name('wla.card-lookup');
-    Route::patch('wla/beneficiaries/{beneficiary}/identity', [BeneficiaryController::class, 'updateIdentity'])->name('wla.identity');
+    Route::patch('wla/beneficiaries/{beneficiary}/identity', [BeneficiaryController::class, 'updateIdentity'])
+        ->withTrashed()->name('wla.identity');
     Route::post('wla/activities/{activity}/finalize', [AttendanceSheetController::class, 'finalizeWla'])->name('wla.finalize');
     Route::patch('wla/activities/{activity}/beneficiaries/{beneficiaryId}', [AttendanceSheetController::class, 'wlaMark'])
         ->whereNumber('beneficiaryId')->name('wla.mark');

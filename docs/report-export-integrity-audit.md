@@ -1,5 +1,7 @@
 # Reports and export integrity audit
 
+> The Reports page and its exports described here were removed on 2026-12-23. The Assistance sheet and the monthly attendance export replace them.
+
 Audit completed against repository source, migrations, and synthetic SQLite `:memory:` fixtures. Date: 2026-10-18 (Asia/Manila). The live database, including its schema, was **not accessed**.
 
 ## Isolation and baseline

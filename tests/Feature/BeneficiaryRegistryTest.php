@@ -95,7 +95,7 @@ class BeneficiaryRegistryTest extends TestCase
             ->assertSee(route('beneficiaries.bulk-archive'))->assertSee(route('beneficiaries.archived'))
             ->assertSee(route('beneficiaries.create'))->assertSee('data-archive-bulk', false)
             ->assertSee('aria-label="List view"', false)->assertSee('aria-label="Grid view"', false)
-            ->assertDontSee('Add Caseworker')->assertSee('Caseworker Caseloads')->assertSee('Assign / Reassign Caseworker');
+            ->assertDontSee('Add Caseworker')->assertSee('Caseworker Assignments')->assertSee('Assign / Reassign Caseworker');
 
         $xpath = $this->xpath($response->getContent());
         $columns = [];
@@ -104,7 +104,11 @@ class BeneficiaryRegistryTest extends TestCase
         }
         $this->assertSame(['', 'Beneficiary', 'Beneficiary ID', 'Caseworker', 'Location', 'Status', 'Age', 'Actions'], $columns);
         $this->assertCount(2, $xpath->query('//table[@class="rlcr-table"]/tbody/tr/td[1]/input[@type="checkbox"]'));
-        $this->assertCount(1, $xpath->query('//a[@data-flux-sidebar-item and @aria-label="Beneficiary Registry" and @aria-current="page"]'));
+        $this->assertCount(0, $xpath->query('//*[@data-flux-sidebar]'));
+        $navigation = $xpath->query('//div[@data-reui-dashboard-navigation]')->item(0);
+        $this->assertSame('Application', $navigation->getAttribute('data-current-page'));
+        $current = array_filter(json_decode($navigation->getAttribute('data-workspace-links'), true), fn (array $link): bool => $link['current']);
+        $this->assertSame(['Beneficiary Registry'], array_column($current, 'label'));
         $this->assertCount(1, $xpath->query('//div[@class="rlcr-avatar"]/span[normalize-space(.)="CC"]'));
         $this->assertCount(1, $xpath->query('//select[@name="caseworker"]'));
 

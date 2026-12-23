@@ -2,6 +2,7 @@ User-agent: *
 Disallow: /account/
 Disallow: /account-requests
 Disallow: /activities
+Disallow: /assistance
 Disallow: /applications
 Disallow: /assigned-applications
 Disallow: /attendance
@@ -13,7 +14,6 @@ Disallow: /my-caseload
 Disallow: /nfc
 Disallow: /notifications
 Disallow: /ppi-applications
-Disallow: /reports
 Disallow: /retention-reviews
 Disallow: /settings
 

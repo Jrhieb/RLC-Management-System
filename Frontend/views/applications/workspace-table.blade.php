@@ -67,7 +67,7 @@
                         @if ($assignedSheet)
                             <th scope="col">Applicant / Guardian</th><th scope="col">Application ID</th><th scope="col">Status</th><th scope="col">Last updated</th>
                         @else
-                        <th scope="col">Reference</th><th scope="col">Applicant / Guardian</th><th scope="col">Barangay</th>
+                        <th scope="col">Reference No.</th><th scope="col">Applicant / Guardian</th><th scope="col">Barangay</th>
                         <th scope="col">Submitted</th><th scope="col">PPI score</th><th scope="col">Status</th>
                         <th scope="col">Caseworker</th><th scope="col">Actions</th>
                         @endif

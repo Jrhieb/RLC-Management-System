@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ApplicationStage;
 use App\Mail\AccountDecisionMail;
 use App\Models\AccountNotification;
 use App\Models\BeneficiaryApplication;
@@ -35,6 +36,17 @@ class AccountNotificationService
                 'recipient_id' => $recipient,
                 'event_key' => 'application-review:'.$application->id.':'.$auditId,
             ], ['account_id' => $worker->id, 'kind' => AccountNotification::APPLICATION_REVIEW]));
+    }
+
+    public function applicationDecided(BeneficiaryApplication $application, ApplicationStage $decision, int $auditId): void
+    {
+        if ($application->assigned_caseworker_id === null) {
+            return;
+        }
+        AccountNotification::firstOrCreate([
+            'recipient_id' => $application->assigned_caseworker_id,
+            'event_key' => 'application-decision:'.$application->id.':'.$auditId.':'.$decision->value,
+        ], ['account_id' => $application->assigned_caseworker_id, 'kind' => AccountNotification::APPLICATION_DECISION]);
     }
 
     /** @param array<int, array{added: int, removed: int}> $changes */

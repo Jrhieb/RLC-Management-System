@@ -199,7 +199,7 @@ export function initializePpiApplication(form) {
         result.querySelector("[data-result-message]").textContent = data.message;
         const reference = result.querySelector("[data-result-reference]");
         reference.hidden = !data.reference;
-        reference.textContent = data.reference ? "Application reference: " + data.reference : "";
+        reference.textContent = data.reference ? "Reference No.: " + data.reference : "";
         heading.focus();
     }
 

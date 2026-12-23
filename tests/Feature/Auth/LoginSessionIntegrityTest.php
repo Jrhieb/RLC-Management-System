@@ -92,7 +92,7 @@ class LoginSessionIntegrityTest extends TestCase
         $login = $this->post(route('login.store'), ['_token' => $token, 'email' => $user->email, 'password' => 'password']);
         $login->assertRedirect(route('dashboard', absolute: false));
         $this->nextRequest($login);
-        $url = route('reports.export', 'attendance');
+        $url = route('assistance.export', ['month' => '2026-10', 'format' => 'csv']);
         $export = $this->get($url)->assertOk();
 
         User::query()->whereKey($user->id)->update(['approval_status' => 'rejected']);
@@ -114,7 +114,7 @@ class LoginSessionIntegrityTest extends TestCase
             ->get(route('security.edit'))->assertOk()->assertSee('Set up two-factor authentication to access the staff workspace.');
 
         $user->forceFill(['two_factor_secret' => encrypt('test-secret')])->save();
-        $this->getJson(route('reports.export', 'attendance'))->assertForbidden();
+        $this->getJson(route('assistance.export', ['month' => '2026-10', 'format' => 'csv']))->assertForbidden();
 
         $user->forceFill(['two_factor_confirmed_at' => now()])->save();
         $this->get(route('dashboard'))->assertOk()->assertViewIs($view);

@@ -26,11 +26,11 @@ class DashboardNotificationController extends Controller
         $items = collect();
         if ($request->user()->isProjectDirector() && $request->user()->hasVerifiedEmail()) {
             foreach (PpiDirectorNotification::query()->forRecipient($request->user())->unread()
-                ->whereHas('application')->latest()->limit(8)->get() as $notification) {
+                ->whereHas('application')->with('application')->latest()->limit(8)->get() as $notification) {
                 $items->push([
                     'id' => 'ppi-application-'.$notification->id,
                     'title' => $notification->title(),
-                    'detail' => 'A household submitted a PPI application.',
+                    'detail' => $notification->message(),
                     'url' => $notification->destination(),
                     'time' => $notification->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
                     'sort' => $notification->created_at->getTimestamp(),
@@ -72,7 +72,7 @@ class DashboardNotificationController extends Controller
                 'detail' => ($beneficiary?->full_name ?? 'Beneficiary unavailable').' — '.$record->item_name,
                 'url' => $beneficiary && ! $beneficiary->trashed()
                     ? route('beneficiaries.show', $beneficiary)
-                    : route('reports.index', ['date_from' => $record->released_at->copy()->timezone('Asia/Manila')->toDateString(), 'date_to' => $record->released_at->copy()->timezone('Asia/Manila')->toDateString()]),
+                    : route('assistance.index', ['month' => $record->released_at->copy()->timezone('Asia/Manila')->format('Y-m')]),
                 'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
                 'sort' => $record->created_at->getTimestamp(),
             ]);

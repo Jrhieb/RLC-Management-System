@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AttendanceScanQueue } from "./attendance-workspace.js";
 import { workspaceRequest } from "./activity-workspace-api";
+import { isCardNumber, usePhoneNfc } from "./nfc-card";
 
 export type WlaSession = {
     id: number;
@@ -28,7 +29,6 @@ type RosterEntry = {
     marks: Record<number, string>;
 };
 
-type NfcReader = EventTarget & { scan(options: { signal: AbortSignal }): Promise<void> };
 type PersonSummary = Pick<RosterEntry, "id" | "name" | "reference">;
 type PresentEntry = PersonSummary & { time: string; source: string };
 type CheckIn = {
@@ -42,6 +42,19 @@ type ScanFeedback = PresentEntry & { photo: string | null };
 
 export const sessionUrl = (template: string, session: number) => template.replace(/\/0(?=\/|$)/, "/" + session);
 
+/** Drawers open from the bottom on phones and from the right on wider screens. */
+export function useBottomSheet() {
+    const [bottomSheet, setBottomSheet] = useState(() => window.matchMedia("(max-width: 639px)").matches);
+    useEffect(() => {
+        const viewport = window.matchMedia("(max-width: 639px)");
+        const update = () => setBottomSheet(viewport.matches);
+        viewport.addEventListener("change", update);
+        update();
+        return () => viewport.removeEventListener("change", update);
+    }, []);
+    return bottomSheet;
+}
+
 export function WlaScanner({ node, open, close, date, sessions, rows, loading, loadError, refresh }: {
     node: HTMLElement;
     open: boolean;
@@ -53,15 +66,8 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
     loadError: string;
     refresh: () => void;
 }) {
-    const [bottomSheet, setBottomSheet] = useState(() => window.matchMedia("(max-width: 639px)").matches);
+    const bottomSheet = useBottomSheet();
     const drawerTitle = useRef<HTMLHeadingElement>(null);
-    useEffect(() => {
-        const viewport = window.matchMedia("(max-width: 639px)");
-        const update = () => setBottomSheet(viewport.matches);
-        viewport.addEventListener("change", update);
-        update();
-        return () => viewport.removeEventListener("change", update);
-    }, []);
 
     const [query, setQuery] = useState("");
     const [cardMatch, setCardMatch] = useState<PersonSummary>();
@@ -75,16 +81,15 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
     const [message, setMessage] = useState("");
     const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState(false);
-    const [phoneActive, setPhoneActive] = useState(false);
     const [queueState, setQueueState] = useState({ count: 0, paused: false });
     const input = useRef<HTMLInputElement>(null);
     const readerKeys = useRef({ count: 0, last: 0 });
-    const phone = useRef<AbortController | null>(null);
     const lookup = useRef<AbortController | null>(null);
     const currentDate = useRef(date);
     currentDate.current = date;
     const finalizing = useRef(false);
-    const Reader = (window as Window & { NDEFReader?: new () => NfcReader }).NDEFReader;
+    const { supported: phoneSupported, active: phoneActive, start: startPhone, stop: stopPhone } = usePhoneNfc(
+        value => queueScan(value, "phone"), setMessage);
     const session = sessions.find(item => item.wla && item.date === date);
     const ready = !session || session.canScan;
     const search = query.trim().toLowerCase();
@@ -129,7 +134,6 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
         }
     }, (current: AttendanceScanQueue) => setQueueState({ count: current.items.length, paused: current.paused })));
 
-    useEffect(() => () => phone.current?.abort(), []);
     useEffect(() => {
         if (!feedback) return;
         const timer = window.setTimeout(() => setFeedback(undefined), 2000);
@@ -164,9 +168,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
     }, [node, open, date, revision]);
 
     useEffect(() => {
-        phone.current?.abort();
-        phone.current = null;
-        setPhoneActive(false);
+        stopPhone();
         setEntries(undefined);
         setFeedback(undefined);
         setSelected(undefined);
@@ -175,13 +177,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
         setLookingUp(false);
         setLookupError("");
         setQuery("");
-    }, [date]);
-
-    function stopPhone() {
-        phone.current?.abort();
-        phone.current = null;
-        setPhoneActive(false);
-    }
+    }, [date, stopPhone]);
 
     function dismiss() {
         if (finalizing.current) return;
@@ -208,8 +204,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
 
     async function submitSearch() {
         if (!search) return;
-        const normalized = search.replace(/[ :\-]/g, "");
-        if (!/^(?:[0-9]{10}|[a-f0-9]{8}(?:[a-f0-9]{6}|[a-f0-9]{12})?)$/.test(normalized)) {
+        if (!isCardNumber(search)) {
             if (matches.length === 1) setSelected(matches[0]);
             return;
         }
@@ -231,27 +226,6 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
             if (!request.signal.aborted) setLookupError((error as Error).message);
         } finally {
             if (!request.signal.aborted) setLookingUp(false);
-        }
-    }
-
-    async function startPhone() {
-        if (!Reader || !ready || phone.current) return;
-        const request = new AbortController();
-        phone.current = request;
-        setPhoneActive(true);
-        setMessage("");
-        try {
-            const reader = new Reader();
-            reader.addEventListener("reading", event => {
-                if (!request.signal.aborted) queueScan((event as Event & { serialNumber: string }).serialNumber, "phone");
-            });
-            reader.addEventListener("readingerror", () => setMessage("Could not read the card. Hold it near the phone and try again."));
-            await reader.scan({ signal: request.signal });
-        } catch {
-            if (!request.signal.aborted) {
-                stopPhone();
-                setMessage("Phone NFC could not start. Try again or use a reader.");
-            }
         }
     }
 
@@ -310,7 +284,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                         <Nfc aria-hidden="true" strokeWidth={1.15} className={"size-16 text-primary " + (ready ? "motion-safe:animate-pulse" : "")} />
                         <p className="text-sm font-medium">{ready ? "Waiting for card…" : session?.closed ? "Attendance is finalized." : "Scanning is unavailable for today."}</p>
                     </>}
-                    {Reader && ready && <Button variant="outline" size="sm" type="button" disabled={saving} onClick={phoneActive ? stopPhone : startPhone}>
+                    {phoneSupported && ready && <Button variant="outline" size="sm" type="button" disabled={saving} onClick={phoneActive ? stopPhone : () => { setMessage(""); void startPhone(); }}>
                         {phoneActive ? "Stop phone NFC" : "Start phone NFC"}
                     </Button>}
                 </section>
@@ -319,7 +293,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                         event.preventDefault();
                         const burst = readerKeys.current;
                         readerKeys.current = { count: 0, last: 0 };
-                        const isCard = /^(?:[0-9]{10}|[a-f0-9]{8}(?:[a-f0-9]{6}|[a-f0-9]{12})?)$/i.test(query.trim().replace(/[ :\-]/g, ""));
+                        const isCard = isCardNumber(query);
                         if (ready && isCard && burst.count === query.length && event.timeStamp - burst.last <= 80) {
                             queueScan(query, "reader");
                             changeQuery("");
@@ -409,7 +383,7 @@ function CheckInTime({ value }: { value: string }) {
     return <time dateTime={value}>{manilaTime.format(new Date(value))}</time>;
 }
 
-function ScanPortrait({ person, photo }: { person: PersonSummary; photo: string | null }) {
+export function ScanPortrait({ person, photo }: { person: PersonSummary; photo: string | null }) {
     return <div className="relative grid size-16 place-items-center overflow-hidden rounded-full bg-background text-xl font-semibold text-primary">
         <span aria-hidden="true">{person.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase()).join("")}</span>
         {photo && <img src={photo} alt="" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}

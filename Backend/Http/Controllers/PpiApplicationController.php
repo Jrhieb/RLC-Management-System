@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApplicationStage;
 use App\Enums\PpiApplicationStatus;
 use App\Http\Requests\StorePpiApplicationRequest;
 use App\Http\Requests\UpdatePpiApplicationStatusRequest;
@@ -12,6 +13,8 @@ use App\Models\PpiDirectorNotification;
 use App\Models\PpiHouseholdApplication;
 use App\Models\PpiQuestion;
 use App\Models\User;
+use App\Services\ApplicationStageService;
+use App\Services\ApplicationSummary;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiApplicationSubmissionService;
@@ -79,6 +82,13 @@ class PpiApplicationController extends Controller
     private function applicationSheet(Request $request): Response
     {
         if (! $request->expectsJson()) {
+            $reference = $request->query('open');
+            if (is_string($reference) && $reference !== '' && strlen($reference) <= 255) {
+                PpiDirectorNotification::query()->forRecipient($request->user())->unread()
+                    ->whereHas('application', fn ($query) => $query->where(fn ($match) => $match->where('reference', $reference)->orWhere('legacy_reference', $reference)))
+                    ->update(['read_at' => now()]);
+            }
+
             return response()->view('activities.wla', ['applicationSheet' => true])->header('Cache-Control', 'private, no-store');
         }
 
@@ -92,41 +102,83 @@ class PpiApplicationController extends Controller
         $search = trim($filters['q'] ?? '');
         $pattern = '%'.$search.'%';
         $applications = BeneficiaryApplication::query()
-            ->with(['ppiApplication', 'assignedCaseworker:id,name'])
             ->when(! $director, fn ($query) => $query->where('assigned_caseworker_id', $user->id))
             ->when($search !== '', function ($query) use ($people, $pattern): void {
                 $query->where(function ($matches) use ($people, $pattern): void {
-                    $matches->whereIn('beneficiary_id', (clone $people)->where(
+                    $matches->whereLike('reference', $pattern)->orWhereIn('beneficiary_id', (clone $people)->where(
                         fn ($linked) => $linked->whereLike('beneficiary_id', $pattern)->orWhereLike('full_name', $pattern),
                     )->select('id'))->orWhereHas('ppiApplication', fn ($household) => $household
-                        ->whereLike('child_first_name', $pattern)->orWhereLike('child_last_name', $pattern)
+                        ->whereLike('reference', $pattern)->orWhereLike('legacy_reference', $pattern)->orWhereLike('child_first_name', $pattern)->orWhereLike('child_last_name', $pattern)
                         ->orWhereLike(DB::raw("concat(child_first_name, ' ', child_last_name)"), $pattern));
                 });
-            })
-            ->latest()->orderByDesc('id')->paginate(20);
-        $linkedPeople = $people->whereIn('id', $applications->getCollection()->pluck('beneficiary_id')->filter())
-            ->get(['id', 'beneficiary_id', 'full_name', 'sex', 'registered_at'])->keyBy('id');
-        $rows = $applications->getCollection()->map(function (BeneficiaryApplication $item) use ($linkedPeople): array {
+            });
+        $keys = (clone $applications)->selectRaw('id, created_at, 0 as intake')->toBase();
+        $intake = PpiHouseholdApplication::query()->whereNull('beneficiary_application_id');
+        if (Gate::allows('viewAny', PpiHouseholdApplication::class)) {
+            $intake->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                ->whereLike('reference', $pattern)->orWhereLike('legacy_reference', $pattern)
+                ->orWhereLike(DB::raw("concat(child_first_name, ' ', child_last_name)"), $pattern)));
+            $keys->unionAll((clone $intake)->selectRaw('id, created_at, 1 as intake')->toBase());
+        }
+
+        $page = DB::query()->fromSub($keys, 'sheet_rows')
+            ->orderByDesc('created_at')->orderBy('intake')->orderByDesc('id')->paginate(20);
+        $pageKeys = $page->getCollection();
+        $caseRows = $applications->whereKey($pageKeys->reject(fn (object $key): bool => (bool) $key->intake)->pluck('id')->all())
+            ->with(['ppiApplication', 'assignedCaseworker:id,name'])->get()->keyBy('id');
+        $intakeRows = $intake->whereKey($pageKeys->filter(fn (object $key): bool => (bool) $key->intake)->pluck('id')->all())->get()->keyBy('id');
+        $linkedPeople = $people->whereIn('id', $caseRows->pluck('beneficiary_id')->filter())
+            ->get(['id', 'beneficiary_id', 'full_name', 'sex'])->keyBy('id');
+        $stages = app(ApplicationStageService::class);
+        $user = $request->user();
+        $rows = $pageKeys->map(function ($key) use ($caseRows, $intakeRows, $linkedPeople, $stages, $user): ?array {
+            if ($key->intake) {
+                $household = $intakeRows->get($key->id);
+                if (! $household) {
+                    return null;
+                }
+
+                return [
+                    'id' => -$household->id,
+                    'detailsUrl' => route('ppi-applications.show', ['application' => $household, 'sheet' => 1], absolute: false),
+                    'reference' => null,
+                    'applicationReference' => $household->reference,
+                    'name' => trim($household->child_first_name.' '.$household->child_last_name),
+                    'sex' => ucfirst($household->child_sex ?? ''),
+                    'area' => $household->barangay,
+                    'submittedOn' => ($household->submitted_at ?? $household->created_at)?->format('d/m/Y'),
+                    'caseworker' => null,
+                    'status' => ['stage' => ($stage = ApplicationStage::fromIntake($household->status))->value, 'label' => $stage->label(), 'options' => []],
+                ];
+            }
+
+            $item = $caseRows->get($key->id);
+            if (! $item) {
+                return null;
+            }
+
             $person = $linkedPeople->get($item->beneficiary_id);
             $household = $item->ppiApplication;
 
             return [
                 'id' => $item->id,
+                'detailsUrl' => route('applications.show', $item, absolute: false),
                 'reference' => $person?->beneficiary_id,
-                'name' => $person?->full_name ?? trim($household?->child_first_name.' '.$household?->child_last_name),
+                'applicationReference' => $item->contactReference(),
+                'name' => $person?->full_name ?? (trim($household?->child_first_name.' '.$household?->child_last_name) ?: $item->guardian_name),
                 'sex' => ucfirst($person?->sex ?? $household?->child_sex ?? ''),
                 'area' => $item->barangay ?: $household?->barangay,
-                'registeredOn' => $person?->registered_at?->format('d/m/Y'),
+                'submittedOn' => ($household?->submitted_at ?? $item->created_at)?->format('d/m/Y'),
                 'caseworker' => $item->assignedCaseworker?->name,
-                'status' => Str::headline($item->status),
+                'status' => $stages->menu($item, $user),
             ];
-        });
+        })->filter()->values();
 
         return response()->json([
             'rows' => $rows,
-            'page' => $applications->currentPage(),
-            'pages' => $applications->lastPage(),
-            'total' => $applications->total(),
+            'page' => $page->currentPage(),
+            'pages' => $page->lastPage(),
+            'total' => $page->total(),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -217,6 +269,11 @@ class PpiApplicationController extends Controller
     public function show(Request $request, PpiHouseholdApplication $application): Response
     {
         Gate::authorize('view', $application);
+
+        if ($request->expectsJson() && $request->boolean('sheet')) {
+            return response()->json(['sections' => ApplicationSummary::sections($application->beneficiaryApplication, $application)])
+                ->header('Cache-Control', 'private, no-store');
+        }
 
         $application->load(['scorecard', 'members', 'answers.question', 'answers.option', 'statusEvents.actor', 'beneficiaryApplication.assignedCaseworker']);
 

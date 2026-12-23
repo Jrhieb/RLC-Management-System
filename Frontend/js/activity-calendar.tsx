@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkspaceSelect } from "./workspace-select";
 import { manilaDate, manilaTime, workspaceRequest } from "./activity-workspace-api";
+import { WorkspaceTabs } from "./workspace-tabs";
 
 const zone = "Asia/Manila";
 const areas = [
@@ -349,12 +350,13 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
             {hasFilters && <Button type="button" size="sm" variant="ghost" onClick={resetFilters}>Clear filters</Button>}
         </div>;
 
-    return <section className="flex min-w-0 flex-col gap-4" aria-label="Activity scheduling">
+    return <section className="activity-panel flex min-w-0 flex-col gap-4" aria-label="Activity scheduling">
         <header>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Activities</h1>
+            <h1>Activities</h1>
+            <WorkspaceTabs node={node} url={node.dataset.pageUrl} label="Activity views" />
         </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity views">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Activity layout">
             <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
                 {sections.map(([value, label, Icon]) => <Button key={value} type="button" size="sm"
                     variant={tab === value ? "default" : "ghost"} aria-pressed={tab === value} onClick={() => switchTab(value)}><Icon aria-hidden="true" /> {label}</Button>)}
@@ -507,7 +509,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
         <AlertDialog open={Boolean(archiveCandidate)} onOpenChange={open => { if (!open && !saving) setArchiveCandidate(undefined); }}>
             <AlertDialogContent className="rlcp-scheduling">
                 <AlertDialogTitle>{archived ? "Restore activity?" : "Archive activity?"}</AlertDialogTitle>
-                <AlertDialogDescription>{archiveCandidate?.title}. Existing attendance stays available in reports.</AlertDialogDescription>
+                <AlertDialogDescription>{archiveCandidate?.title}. Existing attendance stays in the Attendance sheet.</AlertDialogDescription>
                 <div className="flex justify-end gap-2">
                     <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
                     <AlertDialogAction disabled={saving} onClick={event => { event.preventDefault(); if (archiveCandidate) void archive(archiveCandidate); }}>{archived ? "Restore" : "Archive"}</AlertDialogAction>

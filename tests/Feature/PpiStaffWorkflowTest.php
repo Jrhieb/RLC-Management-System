@@ -42,15 +42,12 @@ class PpiStaffWorkflowTest extends TestCase
         $this->get($filteredList)->assertOk()->assertSee($worker->name);
         $this->post($assign, ['caseworker_id' => $worker->id])->assertRedirect($detail);
         $case = $ppi->fresh()->beneficiaryApplication;
-        $this->assertSame('under_review', $case->status);
+        $this->assertSame('for_assessment', $case->status);
         $this->assertSame($worker->id, $case->assigned_caseworker_id);
         $this->assertDatabaseCount('account_notifications', 1);
         $this->actingAs($worker)->getJson(route('account.notifications.index'))
             ->assertJsonFragment(['title' => 'Application assigned']);
         $this->get(route('applications.assigned'))->assertOk()->assertSee($ppi->reference);
-        $this->post(route('applications.assess', $case), [
-            'findings' => 'Visited family', 'recommendation' => 'Consider for orientation', 'answers' => PpiTestScorecard::answers($scorecard, 'B'),
-        ])->assertConflict();
         $this->actingAs($director);
         $this->post(route('intake-rounds.shortlist'), ['selected' => [$ppi->id], 'round_id' => $round])->assertSessionHasNoErrors();
         $this->assertSame('for_assessment', $case->fresh()->status);

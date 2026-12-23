@@ -29,6 +29,8 @@ class AccountNotification extends Model
 
     public const APPLICATION_REVIEW = 'application_review';
 
+    public const APPLICATION_DECISION = 'application_decision';
+
     protected function casts(): array
     {
         return ['recipient_id' => 'integer', 'account_id' => 'integer', 'read_at' => 'immutable_datetime',
@@ -43,6 +45,7 @@ class AccountNotification extends Model
         if ($user->isEligibleCaseworker()) {
             $kinds[] = self::ASSIGNMENT;
             $kinds[] = self::APPLICATION_ASSIGNED;
+            $kinds[] = self::APPLICATION_DECISION;
         }
 
         return $user->isProjectDirector() && $user->hasVerifiedEmail()
@@ -59,6 +62,11 @@ class AccountNotification extends Model
             self::ASSIGNMENT => 'Caseload updated',
             self::APPLICATION_ASSIGNED => 'Application assigned',
             self::APPLICATION_REVIEW => 'Application ready for review',
+            self::APPLICATION_DECISION => match ($this->decision()) {
+                'approved' => 'Application approved',
+                'declined' => 'Application declined',
+                default => 'Application returned',
+            },
         };
     }
 
@@ -70,13 +78,18 @@ class AccountNotification extends Model
             self::REJECTED => 'Your account request was rejected. Check your account status for the reason.',
             self::ASSIGNMENT => 'Your caseload changed: '.$this->added_count.' added, '.$this->removed_count.' removed.',
             self::APPLICATION_ASSIGNED => 'A director assigned you an application. Open Assigned Applications to review it.',
-            self::APPLICATION_REVIEW => 'A caseworker submitted an assessment for a director decision.',
+            self::APPLICATION_REVIEW => 'A caseworker sent an application for your approval.',
+            self::APPLICATION_DECISION => match ($this->decision()) {
+                'approved' => 'The Director approved an application you handled. The applicant is now a beneficiary in your caseload.',
+                'declined' => 'The Director declined an application you handled.',
+                default => 'The Director returned an application to you for more information.',
+            },
         };
     }
 
     public function destination(): string
     {
-        if ($this->kind === self::APPLICATION_REVIEW) {
+        if (in_array($this->kind, [self::APPLICATION_REVIEW, self::APPLICATION_DECISION], true)) {
             return route('applications.show', explode(':', $this->event_key)[1], absolute: false);
         }
 
@@ -86,5 +99,10 @@ class AccountNotification extends Model
             self::APPLICATION_ASSIGNED => 'applications.assigned',
             default => 'account.status',
         }, absolute: false);
+    }
+
+    private function decision(): string
+    {
+        return explode(':', $this->event_key)[3] ?? '';
     }
 }

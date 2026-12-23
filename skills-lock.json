@@ -1,5 +1,26 @@
 {
   "skills": {
+    "api-design-patterns": {
+      "commit": "39da4f51ab190f937db2309e10b7eff244101eee",
+      "computedHash": "f864e93acfc25c091eb77951b0346d709f5e70e1db0c402c6b36c311be68fe60",
+      "skillPath": "skills/api-design-patterns/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-database-optimization": {
+      "commit": "39da4f51ab190f937db2309e10b7eff244101eee",
+      "computedHash": "b8ccdb95dc3b22c566cc13b765d38b40a802bfed605c5fa07c8566ef7c3c9d27",
+      "skillPath": "skills/laravel-database-optimization/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
+    "laravel-owasp-security": {
+      "commit": "39da4f51ab190f937db2309e10b7eff244101eee",
+      "computedHash": "842a73b7cc5bbfdebb57a4dbd1b03340d5ccfc8b697bf21abbc88ce9c49f40fb",
+      "skillPath": "skills/laravel-owasp-security/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
     "transitions-dev": {
       "commit": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
       "computedHash": "3da9b87265d94b37fca852a836973be40e474dcf9b3063684dbc0282aed6080e",
@@ -19,6 +40,20 @@
       "computedHash": "b289c2f1738174065bfd09118c5dfd4b82c0e6f6d948787c2e1576bf4a0a92fd",
       "skillPath": "skills/transitions-ui-generation/SKILL.md",
       "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
   },

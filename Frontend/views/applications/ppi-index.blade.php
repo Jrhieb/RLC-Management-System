@@ -6,7 +6,7 @@
         <nav aria-label="Application lists" class="flex flex-wrap gap-4">
             <a class="underline" href="{{ route('ppi-applications.index') }}" @unless ($screenedOut) aria-current="page" @endunless>Review queue</a>
             <a class="underline" href="{{ route('ppi-applications.index', ['screening' => 'not-passed']) }}" @if ($screenedOut) aria-current="page" @endif>Did not pass screening</a>
-            <a class="underline" href="{{ route('applications.index') }}">Existing applications</a>
+            <a class="underline" href="{{ route('program-application') }}">Existing applications</a>
         </nav>
         @unless ($screenedOut)<p class="text-sm text-zinc-600 dark:text-zinc-300">Within each stage, applications start with the lowest PPI score.</p>@endunless
         @if (request('queue') === 'shortlist')

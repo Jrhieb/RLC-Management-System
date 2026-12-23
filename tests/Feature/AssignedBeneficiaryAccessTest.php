@@ -7,7 +7,6 @@ use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
@@ -144,7 +143,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
 
     public function test_visibility_is_applied_before_pagination_and_suggestion_limits(): void
     {
-        for ($i = 0; $i < 14; $i++) {
+        for ($i = 0; $i < 29; $i++) {
             $record = new Beneficiary;
             $record->forceFill([
                 'beneficiary_id' => 'SYNTHETIC-PAGE-'.$i, 'full_name' => 'A Synthetic Page '.sprintf('%02d', $i),
@@ -156,7 +155,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
         $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic']))->assertOk()
             ->assertJsonCount(1, 'results')->assertJsonPath('results.0.id', $this->records['other']->id);
         $this->actingAs($this->first)->get(route('beneficiaries.index', ['page' => 2]))->assertOk()
-            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 16 && $rows->count() === 6);
+            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 31 && $rows->count() === 6);
         $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic']))->assertOk()->assertJsonCount(8, 'results');
         foreach (['unassigned', (string) $this->second->id] as $owner) {
             $this->getJson(route('beneficiaries.suggestions', ['search' => 'Synthetic', 'caseworker' => $owner]))
@@ -166,22 +165,20 @@ class AssignedBeneficiaryAccessTest extends TestCase
 
     public function test_folder_cards_only_contain_the_caseworkers_own_total(): void
     {
-        $response = $this->actingAs($this->first)->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
+        $response = $this->actingAs($this->first)->get(route('beneficiaries.index', ['tab' => 'caseloads', 'view' => 'grid']))->assertOk()
             ->assertViewHas('unassignedCount', 0)
             ->assertViewHas('registryCaseworkers', fn ($accounts) => $accounts->pluck('id')->all() === [$this->first->id]
                 && $accounts->first()->assigned_beneficiaries_count === 2)
             ->assertSee('rlcr-folder-art')->assertDontSee($this->second->name)->assertDontSee('data-caseload="unassigned"', false);
         $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
         $this->get(route('beneficiaries.index'))->assertOk()
-            ->assertSee('aria-label="Caseworker folders"', false)
-            ->assertSee('2 beneficiaries')
+            ->assertViewHas('beneficiaries', fn ($rows) => $rows->total() === 2)
             ->assertDontSee($this->second->name);
         $this->actingAs($this->director)->get(route('beneficiaries.index', ['tab' => 'caseloads']))->assertOk()
             ->assertViewHas('unassignedCount', 1)->assertSee($this->first->name)->assertSee($this->second->name)
             ->assertSee('data-caseload="unassigned"', false);
         $this->get(route('beneficiaries.index', ['caseworker' => $this->first->id, 'status' => 'active', 'view' => 'grid']))
-            ->assertOk()->assertSee('aria-label="Caseworker folders"', false)
-            ->assertSee('aria-current="true"', false)
+            ->assertOk()->assertViewHas('caseworkerFilter', (string) $this->first->id)
             ->assertSee($this->second->name)
             ->assertSee('NFC card');
     }
@@ -297,7 +294,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
     {
         $this->actingAs($this->first);
         foreach (['activities.show' => ['activity' => $this->activity], 'attendance.index' => ['activity_id' => $this->activity->id]] as $route => $params) {
-            $response = $this->get(route($route, $params))->assertOk()
+            $response = $this->followingRedirects()->get(route($route, $params))->assertOk()
                 ->assertViewHas('counts', ['total' => 2, 'manual' => 1, 'test_uid' => 1, 'nfc' => 0])
                 ->assertViewHas('attendances', fn ($rows) => $rows->total() === 2)->assertSee($this->activity->title);
             $this->assertHiddenRecordsAbsent($response->getContent(), $this->first);
@@ -314,41 +311,15 @@ class AssignedBeneficiaryAccessTest extends TestCase
     }
 
     #[DataProvider('reportActors')]
-    public function test_reports_csv_and_real_pdf_downloads_only_include_visible_records(string $actor, int $total): void
+    public function test_assistance_sheet_csv_and_real_pdf_only_include_visible_records(string $actor, int $total): void
     {
         $user = $this->{$actor};
         $this->actingAs($user);
-        $response = $this->get(route('reports.index', $this->reportDates()))->assertOk()
-            ->assertViewHas('attendanceCount', $total)->assertViewHas('participatingBeneficiariesCount', $total)
-            ->assertViewHas('assistanceReleasesCount', $total)->assertViewHas('assistedBeneficiariesCount', $total)
-            ->assertViewHas('attendances', fn ($rows) => $rows->total() === $total)
-            ->assertViewHas('assistanceTransactions', fn ($rows) => $rows->total() === $total);
-        if (! $user->isProjectDirector()) {
-            $this->assertHiddenRecordsAbsent($response->getContent(), $user);
-        }
         $export = $this->get(route('activities.attendance.export', $this->activity))->assertOk();
         $this->assertExportMembership($export->streamedContent(), $user, $total);
-        // Inspect the exact HTML/data passed to the real installed PDF renderer.
-        Pdf::shouldReceive('loadView')->twice()->andReturnUsing(function ($view, $data) use ($user, $total) {
-            $this->assertSame($total, $data['records']->count());
-            $html = view($view, $data)->render();
-            if (! $user->isProjectDirector()) {
-                $this->assertHiddenRecordsAbsent($html, $user);
-                $this->assertTrue($data['records']->every(fn ($row) => $row->beneficiary->caseworker_id === $user->id
-                    && ! $row->beneficiary->trashed()));
-            }
-
-            $renderer = new \Barryvdh\DomPDF\PDF(app('dompdf'), app('config'), app('files'), app('view'));
-
-            return $renderer->loadHTML($html);
-        });
-        foreach (['attendance', 'assistance'] as $type) {
-            $params = $this->reportDates() + ['type' => $type, 'caseworker_id' => $this->director->id];
-            $export = $this->get(route('reports.export', $params))->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-            $this->assertExportMembership($export->streamedContent(), $user, $total);
-            $pdf = $this->get(route('reports.pdf', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
-            $this->assertStringStartsWith('%PDF-', $pdf->getContent());
-        }
+        $this->assertAssistanceOutputs($user, $total);
+        $otherCaseworker = ['caseworker' => $this->second->id, 'month' => '2026-10', 'format' => 'csv'];
+        $this->get(route('assistance.export', $otherCaseworker))->assertStatus(in_array($actor, ['director', 'second'], true) ? 200 : 403);
     }
 
     public static function reportActors(): array
@@ -359,19 +330,6 @@ class AssignedBeneficiaryAccessTest extends TestCase
     public function test_reassignment_and_unassignment_revoke_all_prior_access_on_subsequent_requests(): void
     {
         $record = $this->records['own'];
-        // Check the data actually passed to the installed PDF renderer after
-        // each owner change, as compressed PDF bytes alone can hide leaked text.
-        Pdf::shouldReceive('loadView')->times(4)->andReturnUsing(function ($view, $data) {
-            $user = auth()->user();
-            $this->assertCount(1, $data['records']);
-            $this->assertTrue($data['records']->every(fn ($row) => $row->beneficiary->caseworker_id === $user->id
-                && ! $row->beneficiary->trashed()));
-            $html = view($view, $data)->render();
-            $this->assertHiddenRecordsAbsent($html, $user);
-            $renderer = new \Barryvdh\DomPDF\PDF(app('dompdf'), app('config'), app('files'), app('view'));
-
-            return $renderer->loadHTML($html);
-        });
         $this->actingAs($this->director)->post(route('beneficiaries.assign-caseworker'), [
             'beneficiary_ids' => [$record->id], 'caseworker_id' => $this->second->id,
         ])->assertSessionHasNoErrors()->assertRedirect();
@@ -411,17 +369,16 @@ class AssignedBeneficiaryAccessTest extends TestCase
             $this->actingAs($user);
         }
         foreach (['dashboard', 'dashboard.caseload', 'dashboard.notifications', 'beneficiaries.index', 'my-caseload.index',
-            'beneficiaries.suggestions', 'reports.index', 'nfc.index', 'attendance.index', 'activities.index',
+            'beneficiaries.suggestions', 'assistance.index', 'nfc.index', 'attendance.index', 'activities.index',
         ] as $route) {
             $this->getJson(route($route))->assertStatus($status);
         }
         foreach (['beneficiaries.show', 'beneficiaries.edit', 'beneficiaries.photo', 'beneficiaries.assistance.create'] as $route) {
             $this->getJson(route($route, $this->records['own']))->assertStatus($status);
         }
-        foreach (['attendance', 'assistance'] as $type) {
-            $this->getJson(route('reports.export', ['type' => $type]))->assertStatus($status);
-            $this->getJson(route('reports.pdf', ['type' => $type]))->assertStatus($status);
-        }
+        $this->getJson(route('assistance.export', ['month' => '2026-10', 'format' => 'csv']))->assertStatus($status);
+        $this->getJson(route('assistance.history', $this->records['own']->id))->assertStatus($status);
+        $this->postJson(route('assistance.release'), ['category' => 'gifts', 'quantity' => 1, 'beneficiary_id' => $this->records['own']->id])->assertStatus($status);
         $this->getJson(route('activities.attendance.export', $this->activity))->assertStatus($status);
         $this->postJson(route('activities.attendance.store', $this->activity), ['beneficiary_id' => $this->records['own']->beneficiary_id])->assertStatus($status);
         $this->postJson(route('activities.attendance.nfc', $this->activity), ['nfc_uid' => $this->records['own']->nfc_uid])->assertStatus($status);
@@ -474,7 +431,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
             'empty-registry' => [$this->empty, 'beneficiaries.index', []],
             'caseworker-dashboard' => [$this->first, 'dashboard', []],
             'caseworker-attendance' => [$this->first, 'activities.show', ['activity' => $this->activity]],
-            'caseworker-reports' => [$this->first, 'reports.index', $this->reportDates()],
+            'caseworker-assistance' => [$this->first, 'assistance.index', []],
         ] as $name => [$user, $route, $params]) {
             $response = $this->actingAs($user)->get(route($route, $params))->assertOk();
             if (! $user->isProjectDirector()) {
@@ -528,12 +485,6 @@ class AssignedBeneficiaryAccessTest extends TestCase
         foreach (['beneficiaries.index', 'my-caseload.index'] as $route) {
             $this->get(route($route, $this->reportDates()))->assertOk()->assertDontSee($record->full_name)->assertDontSee($record->beneficiary_id);
         }
-        $this->get(route('reports.index', $this->reportDates()))->assertOk()
-            ->assertViewHas('attendanceCount', 1)->assertViewHas('participatingBeneficiariesCount', 1)
-            ->assertViewHas('assistanceReleasesCount', 1)->assertViewHas('assistedBeneficiariesCount', 1)
-            ->assertViewHas('attendances', fn ($rows) => $rows->total() === 1)
-            ->assertViewHas('assistanceTransactions', fn ($rows) => $rows->total() === 1)
-            ->assertDontSee($record->full_name)->assertDontSee($record->beneficiary_id);
         $this->getJson(route('dashboard.caseload'))->assertOk()->assertJsonPath('counts.total', 1)->assertDontSee($record->full_name);
         $this->getJson(route('dashboard.notifications'))->assertOk()->assertDontSee($record->full_name);
         $this->getJson(route('beneficiaries.suggestions', ['search' => $record->beneficiary_id]))->assertOk()->assertExactJson(['results' => []]);
@@ -542,13 +493,29 @@ class AssignedBeneficiaryAccessTest extends TestCase
             ->assertDontSee($record->full_name);
         $activityCsv = $this->get(route('activities.attendance.export', $this->activity))->assertOk()->streamedContent();
         $this->assertExportMembership($activityCsv, $user, 1);
-        foreach (['attendance', 'assistance'] as $type) {
-            $csv = $this->get(route('reports.export', $this->reportDates() + ['type' => $type]))->assertOk()->streamedContent();
-            $this->assertExportMembership($csv, $user, 1);
-            $pdf = $this->get(route('reports.pdf', $this->reportDates() + ['type' => $type]))->assertOk()
-                ->assertHeader('Content-Type', 'application/pdf');
-            $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $this->assertAssistanceOutputs($user, 1);
+        $this->getJson(route('assistance.history', $record->id))->assertNotFound();
+        $this->postJson(route('assistance.release'), ['category' => 'gifts', 'quantity' => 1, 'beneficiary_id' => $record->id])->assertNotFound();
+        $this->postJson(route('assistance.release'), ['category' => 'gifts', 'quantity' => 1, 'nfc_uid' => $record->nfc_uid])
+            ->assertUnprocessable()->assertJsonPath('message', 'No beneficiary is linked to this card.');
+    }
+
+    /** The sheet, print view, CSV and PDF must all hold only this account's releases. */
+    private function assertAssistanceOutputs(User $user, int $total): void
+    {
+        $month = ['month' => '2026-10'];
+        $sheet = $this->getJson(route('assistance.index', $month))->assertOk();
+        $this->assertSame($total, array_sum(array_column($sheet->json('rows'), 'total')));
+        $print = $this->get(route('assistance.export', $month + ['format' => 'print']))->assertOk();
+        if (! $user->isProjectDirector()) {
+            $this->assertHiddenRecordsAbsent($sheet->getContent(), $user);
+            $this->assertHiddenRecordsAbsent($print->getContent(), $user);
         }
+        $csv = $this->get(route('assistance.export', $month + ['format' => 'csv']))->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->streamedContent();
+        $this->assertExportMembership($csv, $user, $total);
+        $pdf = $this->get(route('assistance.export', $month + ['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
     }
 
     private function reportDates(): array
@@ -563,7 +530,7 @@ class AssignedBeneficiaryAccessTest extends TestCase
 
     private function assistanceData(): array
     {
-        return ['submission_token' => (string) Str::uuid(), 'category' => 'education',
+        return ['submission_token' => (string) Str::uuid(), 'category' => 'gifts',
             'item_name' => 'Synthetic new assistance', 'quantity' => 1, 'released_at' => '2026-10-13T12:00'];
     }
 }

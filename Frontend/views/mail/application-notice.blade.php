@@ -6,7 +6,7 @@
     <h1 style="font-size: 22px;">{{ $subjectLine }}</h1>
     <p style="white-space: pre-line;">{{ $applicantMessage }}</p>
     @if ($reference)
-        <p>Application reference: {{ $reference }}</p>
+        <p>Reference No.: {{ $reference }}</p>
         <p>Keep this reference for any follow-up about your application.</p>
     @endif
     <p>Risen Lord Church Philippines</p>

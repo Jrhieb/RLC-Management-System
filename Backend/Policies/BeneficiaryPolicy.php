@@ -39,6 +39,11 @@ class BeneficiaryPolicy
         return $this->view($user, $beneficiary);
     }
 
+    public function updateAttendanceIdentity(User $user, Beneficiary $beneficiary): bool
+    {
+        return $beneficiary->trashed() ? $this->restore($user, $beneficiary) : $this->update($user, $beneficiary);
+    }
+
     public function viewArchived(User $user): bool
     {
         return $this->create($user);

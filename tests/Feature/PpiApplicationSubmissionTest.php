@@ -240,7 +240,7 @@ class PpiApplicationSubmissionTest extends TestCase
         $this->assertDatabaseCount('ppi_screening_cooldowns', 1);
         $this->assertDatabaseHas('ppi_household_members', ['name' => 'Sample member', 'monthly_income' => null]);
         $this->actingAs($director)->getJson(route('dashboard.notifications'))->assertOk()
-            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.title', 'New PPI application');
+            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.title', 'New beneficiary application');
     }
 
     public function test_intake_stays_closed_until_privacy_configuration_is_complete(): void
@@ -348,7 +348,7 @@ class PpiApplicationSubmissionTest extends TestCase
 
         $reference = $response->json('reference');
         $this->assertIsString($reference);
-        $this->assertMatchesRegularExpression('/^PPI-\d{4}-[A-Z2-9]{8}$/', $reference);
+        $this->assertMatchesRegularExpression('/^PH0437-\d{4}$/', $reference);
 
         $application = PpiHouseholdApplication::query()->sole();
         $this->assertSame($reference, $application->reference);

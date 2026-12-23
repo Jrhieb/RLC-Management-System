@@ -3,12 +3,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BeneficiaryDetails } from "./attendance-grid";
 import { manilaDate, workspaceRequest } from "./activity-workspace-api";
+import { ApplicationStatusMenu, type ApplicationStatus } from "./application-status";
+import { WorkspaceTabs } from "./workspace-tabs";
 import { WlaScanner, sessionUrl, type WlaSession } from "./wla-scanner";
 import "../css/wla.css";
 
@@ -81,8 +84,8 @@ function MarkIcon({ value }: { value: string }) {
     return <><Icon className="wla-mark-icon" strokeWidth={1.75} aria-hidden="true" /><span className="sr-only">{label}</span></>;
 }
 
-function WlaExport({ endpoint, month, data, activeCaseworker }: {
-    endpoint: string; month: string; data?: WlaData; activeCaseworker?: number;
+export function WlaExport({ endpoint, month, caseworkers, activeCaseworker, report = "attendance" }: {
+    endpoint: string; month: string; caseworkers?: WlaData["caseworkers"]; activeCaseworker?: number; report?: "attendance" | "assistance";
 }) {
     const [open, setOpen] = useState(false);
     const [reportMonth, setReportMonth] = useState(month);
@@ -180,7 +183,7 @@ function WlaExport({ endpoint, month, data, activeCaseworker }: {
             const blob = URL.createObjectURL(await response.blob());
             const link = document.createElement("a");
             link.href = blob;
-            link.download = "wla-attendance-" + reportMonth + "." + destination;
+            link.download = (report === "attendance" ? "wla-attendance-" : "assistance-") + reportMonth + "." + destination;
             link.click();
             window.setTimeout(() => URL.revokeObjectURL(blob), 1000);
         } catch (failure) {
@@ -204,12 +207,12 @@ function WlaExport({ endpoint, month, data, activeCaseworker }: {
             </Button>
         </DialogTrigger></TooltipTrigger><TooltipContent>Print &amp; export</TooltipContent></Tooltip>
         <DialogContent className="wla-export-dialog" showCloseButton={false}>
-            <DialogHeader><DialogTitle>Print &amp; export</DialogTitle><DialogDescription>Monthly attendance report · {period}</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>Print &amp; export</DialogTitle><DialogDescription>Monthly {report} report · {period}</DialogDescription></DialogHeader>
             <div className="wla-export-layout">
                 <div className="wla-export-preview">
                     {error ? <div className="grid justify-items-center gap-3">
                         <p role="alert">{error}</p><Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Retry preview</Button>
-                    </div> : ready ? <iframe title="Monthly attendance preview" srcDoc={preview.html} sandbox="" /> :
+                    </div> : ready ? <iframe title={"Monthly " + report + " preview"} srcDoc={preview.html} sandbox="" /> :
                         <div role="status" className="grid w-full gap-3 p-4"><span>Loading report preview…</span><Skeleton className="h-40 w-full" /></div>}
                 </div>
                 <div className="wla-export-options" role="region" aria-label="Report settings" tabIndex={0}>
@@ -229,7 +232,7 @@ function WlaExport({ endpoint, month, data, activeCaseworker }: {
                             setError(""); setDownloadError("");
                         }}>
                             <option value="">All caseworkers</option>
-                            {data?.caseworkers?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+                            {caseworkers?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
                         </select>
                     </label>
                     {ready && <p role="status" className="text-sm text-muted-foreground">{preview.count} {preview.count === 1 ? "beneficiary" : "beneficiaries"}</p>}
@@ -311,7 +314,7 @@ function WlaExport({ endpoint, month, data, activeCaseworker }: {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Download blank template?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            No beneficiary records for {data?.caseworkers?.find(item => item.id === worker)?.name ?? "All caseworkers"} in {period}. The {destination.toUpperCase()} template will have blank attendance rows.
+                            No beneficiary records for {caseworkers?.find(item => item.id === worker)?.name ?? "All caseworkers"} in {period}. The {destination.toUpperCase()} template will have blank attendance rows.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -324,14 +327,14 @@ function WlaExport({ endpoint, month, data, activeCaseworker }: {
     </Dialog>;
 }
 
-function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: {
+export function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: {
     node: HTMLElement; search?: string; onSearch?: (value: string) => void; application?: boolean; searchSlot?: ReactNode;
 }) {
     const accountName = node.dataset.accountName?.trim() || "Account";
     const initials = accountName.split(/\s+/).slice(0, 2).map(word => [...word][0]).join("").toUpperCase();
     const overview = node.hasAttribute("data-reui-dashboard-navigation");
-    const currentPage = overview ? "Overview" : application ? "Application" : "Attendance";
-    const workspaceLinks: { label: string; url: string }[] = JSON.parse(node.dataset.workspaceLinks ?? "[]");
+    const currentPage = overview ? node.dataset.currentPage : application ? "Application" : "Attendance";
+    const workspaceLinks: { label: string; url: string; current?: boolean }[] = JSON.parse(node.dataset.workspaceLinks ?? "[]");
     const themeSwitch = useWorkspaceTemplate("wla-theme-switch-template");
     return (
     <div className="wla-topbar">
@@ -343,8 +346,8 @@ function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: 
             <p className="wla-brand">RISEN LORD CHURCH</p>
         </div>
         <div className="wla-search">
-            <Search className="wla-search-icon" aria-hidden="true" strokeWidth={1.75} />
-            {overview ? searchSlot : <Input className="wla-search-control" type="search" aria-label="Find beneficiary" placeholder="Search by name or beneficiary ID"
+            {(!overview || searchSlot) && <Search className="wla-search-icon" aria-hidden="true" strokeWidth={1.75} />}
+            {overview ? searchSlot : <Input className="wla-search-control" type="search" aria-label="Find beneficiary" placeholder={application ? "Search by name or reference no." : "Search by name or beneficiary ID"}
                 value={search} onChange={event => onSearch?.(event.target.value)} />}
         </div>
         <div className="wla-topbar-actions">
@@ -352,10 +355,12 @@ function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: 
             <nav className="wla-navigation" aria-label="Workspace navigation">
             <TooltipProvider>
                         {navigation.map(([Icon, label]) => {
-                            if (label === "Notifications") return <WlaInbox key={label} />;
+                            if (label === "Notifications" && document.getElementById("wla-inbox-template")) return <WlaInbox key={label} />;
                             const current = label === currentPage;
                             const href = label === "Application" ? node.dataset.applicationUrl
-                                : label === "Attendance" ? node.dataset.attendanceUrl : node.dataset.overviewUrl;
+                                : label === "Attendance" ? node.dataset.attendanceUrl
+                                : label === "Notifications" ? node.dataset.notificationsUrl : node.dataset.overviewUrl;
+                            if (overview && !href) return null;
                             const icon = <Icon aria-hidden="true" strokeWidth={1.5} />;
                             return <Tooltip key={label}><TooltipTrigger asChild>
                                 {href ? <Button asChild variant="ghost" size="icon">
@@ -366,7 +371,7 @@ function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: 
             </TooltipProvider>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" type="button" aria-label="Profile" title="Profile" className="rounded-full"><span className="wla-account-avatar" aria-hidden="true">{initials}</span></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="max-w-[calc(100vw-1.5rem)]">
+                <DropdownMenuContent align="end" className="min-w-60 max-w-[calc(100vw-1.5rem)]">
                     <DropdownMenuLabel className="flex items-center gap-2">
                         <span className="wla-account-avatar" aria-hidden="true">{initials}</span>
                         <span className="min-w-0">
@@ -375,7 +380,7 @@ function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: 
                         </span>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {workspaceLinks.map(link => <DropdownMenuItem key={link.url} asChild><a href={link.url}>{link.label}</a></DropdownMenuItem>)}
+                    {workspaceLinks.map(link => <DropdownMenuItem key={link.url} asChild><a href={link.url} aria-current={link.current ? "page" : undefined} className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground aria-[current=page]:font-medium">{link.label}</a></DropdownMenuItem>)}
                     {workspaceLinks.length > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem asChild><a href={node.dataset.settingsUrl}><Settings aria-hidden="true" />Settings</a></DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => {
@@ -394,7 +399,7 @@ function WlaTopBar({ node, search, onSearch, application = false, searchSlot }: 
 export function WlaDashboardNavigation({ node }: { node: HTMLElement }) {
     const search = useWorkspaceTemplate("wla-dashboard-search-template");
 
-    return <WlaTopBar node={node} searchSlot={<div ref={search} />} />;
+    return <WlaTopBar node={node} searchSlot={document.getElementById("wla-dashboard-search-template") ? <div ref={search} /> : undefined} />;
 }
 
 export function Wla({ node }: { node: HTMLElement }) {
@@ -402,23 +407,26 @@ export function Wla({ node }: { node: HTMLElement }) {
 }
 
 type ApplicationPage = {
-    rows: { id: number; reference: string | null; name: string; sex: string; area: string | null;
-        registeredOn: string | null; caseworker: string | null; status: string }[];
+    rows: { id: number; detailsUrl: string; reference: string | null; applicationReference: string | null; name: string; sex: string; area: string | null;
+        submittedOn: string | null; caseworker: string | null; status: ApplicationStatus }[];
     page: number;
     pages: number;
     total: number;
 };
 
-const applicationColumns = ["No.", "Beneficiary ID", "Beneficiary name", "Sex", "Location", "Registered on", "Assigned caseworker", "Status", "Remarks"];
+const applicationColumns = ["No.", "Reference No.", "Beneficiary name", "Sex", "Location", "Submitted on", "Assigned caseworker", "Status", "Remarks"];
 
 function ApplicationSheet({ node }: { node: HTMLElement }) {
-    const [search, setSearch] = useState("");
+    const [openReference, setOpenReference] = useState(() => new URLSearchParams(window.location.search).get("open"));
+    const [search, setSearch] = useState(openReference ?? "");
     const [page, setPage] = useState(1);
     const [data, setData] = useState<ApplicationPage>();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
     const viewport = useRef<HTMLDivElement>(null);
+    const applicationTrigger = useRef<HTMLButtonElement>(null);
+    const [selected, setSelected] = useState<ApplicationPage["rows"][number]>();
     const query = search.trim();
 
     useEffect(() => {
@@ -435,21 +443,31 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
                         return;
                     }
                     setData(result);
+                    if (openReference) {
+                        setSelected(result.rows.find(row => row.applicationReference === openReference));
+                    }
                     if (viewport.current) viewport.current.scrollTop = 0;
                 })
                 .catch(failure => { if (!request.signal.aborted) setError(failure.message); })
                 .finally(() => { if (!request.signal.aborted) setLoading(false); });
         }, 200);
         return () => { window.clearTimeout(timer); request.abort(); };
-    }, [node, query, page, retry]);
+    }, [node, query, page, retry, openReference]);
 
+    const tabs = JSON.parse(node.dataset.workspaceTabs ?? "[]") as { label: string; url: string }[];
+    const applicationsTab = tabs.find(tab => tab.url === node.dataset.url);
+    const refresh = () => setRetry(value => value + 1);
     const rows = data?.rows ?? [];
     const offset = ((data?.page ?? 1) - 1) * 20;
 
     return <div className="wla rlcp-scheduling">
         <header className="wla-toolbar">
-            <WlaTopBar node={node} search={search} application onSearch={value => { setSearch(value); setPage(1); }} />
-            <div className="wla-sheet-bar"><h1>APPLICATION</h1></div>
+            <WlaTopBar node={node} search={search} application onSearch={value => { setOpenReference(null); setSearch(value); setPage(1); }} />
+        </header>
+        <section className="rlc-panel wla-attendance-panel" aria-labelledby="wla-applications-title">
+        <header className="wla-toolbar">
+            <div className="wla-sheet-bar"><h1 id="wla-applications-title">{applicationsTab?.label ?? "Applications"}</h1></div>
+            <WorkspaceTabs node={node} url={node.dataset.url} label="Beneficiary views" />
         </header>
         {error && <div className="wla-feedback" role="alert">
             {error} <Button variant="outline" size="sm" type="button" onClick={() => setRetry(value => value + 1)}>Retry</Button>
@@ -463,8 +481,11 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
                 </thead>
                 <tbody>
                     {rows.map((row, index) => <tr key={row.id}>
-                        <td>{offset + index + 1}</td><td>{row.reference}</td><td>{row.name}</td><td>{row.sex}</td>
-                        <td>{row.area}</td><td>{row.registeredOn}</td><td>{row.caseworker}</td><td>{row.status}</td><td></td>
+                        <td>{offset + index + 1}</td><td>{row.applicationReference}</td>
+                        <td><button type="button" className="wla-name" aria-haspopup="dialog"
+                            onClick={event => { applicationTrigger.current = event.currentTarget; setSelected(row); }}>{row.name}</button></td>
+                        <td>{row.sex}</td>
+                        <td>{row.area}</td><td>{row.submittedOn}</td><td>{row.caseworker}</td><td><ApplicationStatusMenu status={row.status} onChanged={refresh} /></td><td></td>
                     </tr>)}
                     {Array.from({ length: 20 - rows.length }, (_, index) => <tr key={"blank-" + index} aria-hidden="true">
                         <td>{offset + rows.length + index + 1}</td>{applicationColumns.slice(1).map(label => <td key={label}></td>)}
@@ -473,14 +494,64 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
             </table>
         </div>
         <footer className="wla-application-footer">
-            <p role="status">{loading ? "Loading applications…" : data ? "Total beneficiaries listed · " + data.total : ""}</p>
+            <p role="status">{loading ? "Loading applications…" : data ? "Total applications · " + data.total : ""}</p>
             {!!data && data.pages > 1 && <nav aria-label="Application pages" className="flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
                 <span>Page {data.page} of {data.pages}</span>
                 <Button type="button" variant="outline" size="sm" disabled={loading || page >= data.pages} onClick={() => setPage(page + 1)}>Next</Button>
             </nav>}
         </footer>
+        </section>
+        {selected && <ApplicationDetails key={selected.id} row={rows.find(row => row.id === selected.id) ?? selected} onChanged={refresh} close={() => {
+            setOpenReference(null);
+            setSelected(undefined);
+            requestAnimationFrame(() => (applicationTrigger.current ?? viewport.current)?.focus());
+        }} />}
     </div>;
+}
+
+function ApplicationDetails({ row, close, onChanged }: { row: ApplicationPage["rows"][number]; close: () => void; onChanged: () => void }) {
+    const [sections, setSections] = useState<Record<string, Record<string, string | null>>>();
+    const [error, setError] = useState(false);
+    const [retry, setRetry] = useState(0);
+
+    useEffect(() => {
+        const request = new AbortController();
+        setError(false);
+        workspaceRequest<{ sections: Record<string, Record<string, string | null>> }>(row.detailsUrl, { signal: request.signal })
+            .then(result => { if (!request.signal.aborted) setSections(result.sections); })
+            .catch(() => { if (!request.signal.aborted) setError(true); });
+        return () => request.abort();
+    }, [row.detailsUrl, row.status.stage, retry]);
+
+    return <Sheet open onOpenChange={open => { if (!open) close(); }}>
+        <SheetContent side="right" className="rlcp-scheduling w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
+            <SheetHeader className="border-b">
+                <SheetTitle className="pr-8 text-xl">{row.name}</SheetTitle>
+                <SheetDescription>Reference No. {row.applicationReference}</SheetDescription>
+            </SheetHeader>
+            <div className="rlcp-application-sections min-h-0 flex-1 overflow-y-auto p-4">
+                <section>
+                    <h3>Status</h3>
+                    <ApplicationStatusMenu status={row.status} onChanged={onChanged} />
+                </section>
+                {error ? <div className="grid justify-items-start gap-2" role="alert">
+                    <p>Unable to load application details.</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button>
+                </div> : sections ? Object.entries(sections).map(([title, fields]) => <section key={title}>
+                    <h3>{title}</h3>
+                    <dl>{Object.entries(fields).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+                </section>) : <div className="grid gap-2" role="status">
+                    <span className="sr-only">Loading application details</span>
+                    <Skeleton className="h-24 w-full" />
+                </div>}
+            </div>
+            <div className="flex flex-wrap gap-2 border-t p-4">
+                <Button asChild><a href={row.detailsUrl.replace("?sheet=1", "")}>Open full application</a></Button>
+                <Button type="button" variant="outline" onClick={close}>Close</Button>
+            </div>
+        </SheetContent>
+    </Sheet>;
 }
 
 function WlaAttendance({ node }: { node: HTMLElement }) {
@@ -584,16 +655,23 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
     function identityCell(row: WlaRow, field: IdentityEdit["field"]) {
         if (identity?.row.id === row.id && identity.field === field) {
             return <form className="wla-edit" onSubmit={saveEdit} onKeyDown={event => { if (event.key === "Escape") cancelEdit(); }}>
-                <Input aria-label={field === "name" ? "Beneficiary name" : "Beneficiary ID"} autoFocus required
+                <Input aria-label={field === "name" ? "Beneficiary name" : "Beneficiary ID"} autoFocus required enterKeyHint="done"
                     maxLength={field === "name" ? 255 : 50} disabled={saving} value={identity.value}
                     onChange={event => setIdentity({ ...identity, value: event.target.value })} />
                 <Button className="wla-cancel-edit" size="icon-xs" variant="ghost" type="button" onClick={cancelEdit} disabled={saving} aria-label="Cancel edit"><X aria-hidden="true" /></Button>
             </form>;
         }
+        const fieldLabel = field === "name" ? "name" : "ID";
+        const editLabel = row.canUpdate ? "Edit " + fieldLabel + " for " + row.name : fieldLabel + " for " + row.name + " is read only";
         return <div className="wla-identity">
             {field === "name" ? <button type="button" className="wla-name" onClick={event => { profileButton.current = event.currentTarget; setPerson(row); }}>{row.name}</button> : <span>{row.reference}</span>}
-            {row.canUpdate && <Button className="wla-edit-trigger" size="icon-xs" variant="ghost" type="button" disabled={saving} aria-label={field === "name" ? "Edit name for " + row.name : "Edit ID for " + row.name}
-                onClick={() => { cancelEdit(); setIdentity({ row, field, value: row[field] }); }}><Pencil aria-hidden="true" /></Button>}
+            <Button className="wla-edit-trigger" size="icon-xs" variant="ghost" type="button" disabled={saving}
+                aria-disabled={!row.canUpdate || undefined} aria-label={editLabel} title={row.canUpdate ? undefined : "Read only"}
+                onClick={() => {
+                    if (!row.canUpdate) return;
+                    cancelEdit();
+                    setIdentity({ row, field, value: row[field] });
+                }}><Pencil aria-hidden="true" /></Button>
         </div>;
     }
 
@@ -634,10 +712,22 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
     return <div className="wla rlcp-scheduling">
         <header className="wla-toolbar">
             <WlaTopBar node={node} search={search} onSearch={setSearch} />
-            <div className="wla-sheet-bar">
-                <h1>ATTENDANCE</h1>
+        </header>
+        <section className="rlc-panel wla-attendance-panel" aria-labelledby="wla-attendance-title">
+        <header className="wla-toolbar wla-sheet-bar">
+            <h1 id="wla-attendance-title">ATTENDANCE</h1>
             <nav aria-label="WLA date and attendance controls">
-                <Tooltip><TooltipTrigger asChild><label>Sheet date<Input type="date" value={date} disabled={saving} onChange={event => changeDate(event.target.value)} /></label></TooltipTrigger><TooltipContent>Sheet date</TooltipContent></Tooltip>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Input className="w-auto max-w-full" type="month" aria-label="Attendance month and year" value={month} disabled={saving} onChange={event => {
+                            const value = event.currentTarget.value;
+                            if (/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
+                                changeDate(value === today.slice(0, 7) ? today : value + "-01");
+                            }
+                        }} />
+                    </TooltipTrigger>
+                    <TooltipContent>Month and year</TooltipContent>
+                </Tooltip>
                 <Tooltip><TooltipTrigger asChild><Button ref={scannerButton} className="wla-sheet-control" variant="outline" size="icon" type="button" aria-label="Open NFC attendance scanner" onClick={() => {
                     changeDate(today);
                     setScanner(true);
@@ -653,11 +743,11 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                         </DropdownMenuItem>)}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                {node.dataset.exportUrl && <WlaExport endpoint={node.dataset.exportUrl} month={month} data={data} activeCaseworker={caseworker} />}
+                {node.dataset.exportUrl && <WlaExport endpoint={node.dataset.exportUrl} month={month} caseworkers={data?.caseworkers} activeCaseworker={caseworker} />}
 
             </nav>
-            </div>
         </header>
+        <WorkspaceTabs node={node} url={node.dataset.attendanceUrl} label="Activity views" />
         {caseworker !== undefined && <p className="wla-feedback">Caseworker: {data?.caseworkers?.find(worker => worker.id === caseworker)?.name}</p>}
         {loadError && <div className="wla-feedback" role="alert">{loadError} <Button variant="outline" size="sm" onClick={refresh}>Retry</Button></div>}
         {editError && <div className="wla-feedback" role="alert">{editError} <Button variant="outline" size="sm" onClick={() => { cancelEdit(); refresh(); }}>Reload sheet</Button></div>}
@@ -683,7 +773,9 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                 </thead>
                 <tbody>
                     {visibleRows.map(row => <tr key={row.id}>
-                        <td>{row.number}</td><td>{identityCell(row, "reference")}</td><td>{identityCell(row, "name")}</td>
+                        <td>{row.number}</td>
+                        <td className="wla-identity-cell">{identityCell(row, "reference")}</td>
+                        <td className="wla-identity-cell">{identityCell(row, "name")}</td>
                         {data.days.map(day => {
                             const key = dayKey(month, day);
                             const session = daySessions.get(key);
@@ -716,6 +808,7 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
             </table>
         </div>}
         <p className="wla-legend"><Check size={16} aria-hidden="true" /> Present <X size={16} aria-hidden="true" /> Absent <span>Blank = Unmarked or no session</span></p>
+        </section>
         {person && <BeneficiaryDetails key={person.id} person={person} node={node} showAssistanceLink={false} close={() => {
             setPerson(undefined);
             window.requestAnimationFrame(() => profileButton.current?.focus());

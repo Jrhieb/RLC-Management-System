@@ -25,6 +25,8 @@ class StaffEmailChallengeTest extends TestCase
 
     public function test_verified_staff_remain_guests_until_their_single_use_code_is_confirmed(): void
     {
+        // The resend countdown is in whole seconds, so a slow run would show 59.
+        $this->freezeTime();
         $user = User::factory()->create(['role' => 'project_director', 'email' => 'jordan@example.test']);
         $this->captureCodes(1);
         $challenge = route('staff-email.challenge');

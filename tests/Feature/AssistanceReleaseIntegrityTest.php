@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\AssistanceTransaction;
 use App\Models\Beneficiary;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -99,18 +98,20 @@ class AssistanceReleaseIntegrityTest extends TestCase
         $this->assertSame($original, $this->snapshot());
     }
 
-    public function test_new_token_allows_an_identical_legitimate_separate_release(): void
+    public function test_new_token_is_refused_on_the_same_day_and_allowed_on_another_day_or_category(): void
     {
         $data = $this->data();
         $this->post($this->url(), $data)->assertRedirect();
-        $this->post($this->url(), ['submission_token' => (string) Str::uuid()] + $data)->assertRedirect()
-            ->assertSessionHas('success', 'Assistance release recorded successfully.');
-        $rows = $this->snapshot();
-        $this->assertCount(2, $rows);
-        $this->assertNotSame($rows[0]['id'], $rows[1]['id']);
-        $this->assertNotSame($rows[0]['submission_token'], $rows[1]['submission_token']);
-        unset($rows[0]['id'], $rows[0]['submission_token'], $rows[1]['id'], $rows[1]['submission_token']);
-        $this->assertSame($rows[0], $rows[1]);
+        $again = fn (array $changes = []) => ['submission_token' => (string) Str::uuid()] + $changes + $data;
+        $this->post($this->url(), $again(['released_at' => '2026-10-17T23:59', 'quantity' => 9]))
+            ->assertSessionHasErrors(['category' => 'Education was already recorded for this beneficiary on that date.']);
+        $this->assertDatabaseCount('assistance_transactions', 1);
+        foreach ([['released_at' => '2026-10-18T00:00'], ['category' => 'gifts']] as $changes) {
+            $this->post($this->url(), $again($changes))->assertSessionHasNoErrors()
+                ->assertSessionHas('success', 'Assistance release recorded successfully.');
+        }
+        $this->assertDatabaseCount('assistance_transactions', 3);
+        $this->assertSame(['manual'], AssistanceTransaction::query()->distinct()->pluck('source')->all());
     }
 
     #[DataProvider('ineligibleReplayStates')]
@@ -175,7 +176,7 @@ class AssistanceReleaseIntegrityTest extends TestCase
                 $this->assertStringContainsString('FOREIGN KEY constraint failed', $exception->getMessage());
             }
         }
-        $this->post($this->url(), $this->data())->assertRedirect();
+        $this->post($this->url(), $this->data(['category' => 'gifts']))->assertRedirect();
         $this->assertDatabaseCount('assistance_transactions', 4);
     }
 
@@ -231,8 +232,10 @@ class AssistanceReleaseIntegrityTest extends TestCase
         $conflictColumns = [];
         // Seed a simulated winner after the empty lookup returns, before insert.
         // This uses one memory connection and proves no multi-process concurrency.
-        DB::listen(function (QueryExecuted $query) use (&$winnerId, $winner): void {
-            if ($winnerId === null && str_starts_with($query->sql, 'select * from "assistance_transactions"')) {
+        // The first lookup is by token, the second by beneficiary, category and day.
+        $lookups = 0;
+        DB::listen(function (QueryExecuted $query) use (&$winnerId, &$lookups, $winner): void {
+            if ($winnerId === null && str_starts_with($query->sql, 'select * from "assistance_transactions"') && ++$lookups === 2) {
                 $winnerId = DB::table('assistance_transactions')->insertGetId($winner);
             }
         });
@@ -260,7 +263,7 @@ class AssistanceReleaseIntegrityTest extends TestCase
         $this->assertSame(1, $attempts);
         $this->assertDatabaseCount('assistance_transactions', 1);
         $actual = $this->snapshot()[0];
-        $expected = ['id' => $winnerId] + $winner;
+        $expected = ['id' => $winnerId, 'source' => null, 'daily_key' => null] + $winner;
         ksort($actual);
         ksort($expected);
         $this->assertSame($expected, $actual);
@@ -393,25 +396,13 @@ class AssistanceReleaseIntegrityTest extends TestCase
         $display = Carbon::createFromFormat('!Y-m-d\TH:i', $pht, 'Asia/Manila');
         $this->get(route('beneficiaries.show', $this->beneficiary))->assertOk()
             ->assertSee($display->format('M d, Y · g:i A').' PHT');
-        $dates = ['date_from' => $display->toDateString(), 'date_to' => $display->toDateString()];
-        $this->get(route('reports.index', $dates))->assertOk()->assertViewHas('assistanceReleasesCount', 1);
-        $previousDay = $display->copy()->subDay()->toDateString();
-        $this->get(route('reports.index', ['date_from' => $previousDay, 'date_to' => $previousDay]))
-            ->assertOk()->assertViewHas('assistanceReleasesCount', 0);
-        $params = $dates + ['type' => 'assistance'];
-        $csv = $this->get(route('reports.export', $params))->assertOk()->streamedContent();
-        $this->assertStringContainsString($display->format('m/d/Y H:i:s'), $csv);
-        Pdf::shouldReceive('loadView')->once()->andReturnUsing(function ($view, $data) use ($display, $utc) {
-            $this->assertCount(1, $data['records']);
-            $this->assertSame($utc, $data['records']->sole()->getRawOriginal('released_at'));
-            $html = view($view, $data)->render();
-            $this->assertStringContainsString($display->format('m/d/Y g:i A'), $html);
-            $renderer = new \Barryvdh\DomPDF\PDF(app('dompdf'), app('config'), app('files'), app('view'));
-
-            return $renderer->loadHTML($html);
-        });
-        $pdf = $this->get(route('reports.pdf', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $month = $display->format('Y-m');
+        $row = fn (string $month) => collect($this->getJson(route('assistance.index', ['month' => $month]))->assertOk()->json('rows'))
+            ->firstWhere('id', $this->beneficiary->id);
+        $this->assertSame(1, $row($month)['counts']['education']);
+        $this->assertSame(0, $row($display->copy()->subMonthNoOverflow()->format('Y-m'))['total']);
+        $csv = $this->get(route('assistance.export', ['month' => $month, 'format' => 'csv']))->assertOk()->streamedContent();
+        $this->assertStringContainsString($display->format('Y-m-d H:i'), $csv);
     }
 
     public static function releaseDates(): array

@@ -411,7 +411,8 @@ class AccountNotificationTest extends TestCase
         $this->actingAs($this->director());
         $html = $this->get(route('dashboard'))->assertOk()->assertSee('Your notifications')->assertSee('Activity feed')->getContent();
         $this->assertSame(1, substr_count($html, 'id="rlc-notification-panel"'));
-        $this->get(route('account-requests.index'))->assertOk()->assertDontSee('rlc-notification-panel');
+        $html = $this->get(route('account-requests.index'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'id="rlc-notification-panel"'));
         $this->actingAs(User::factory()->pendingApproval()->create());
         $page = $this->get(route('account.status'))->assertOk()->assertSee('Your notifications')->assertDontSee('Activity feed')
             ->assertDontSee(route('dashboard.notifications', absolute: false));

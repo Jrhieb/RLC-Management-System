@@ -8,6 +8,10 @@
     $contactOutcomes = ['reached' => 'Reached', 'no_answer' => 'No answer', 'unreachable' => 'Unreachable / invalid contact', 'follow_up_needed' => 'Follow-up needed'];
 @endphp
 
+<div class="rlcp-application-sections rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+    @include('applications.workspace-sections', ['case' => $application, 'household' => $ppi, 'groups' => ['Applicant', 'Parent or guardian', 'Application']])
+</div>
+
 <nav aria-label="Application sections" class="flex flex-wrap gap-x-6 gap-y-2 border-b border-zinc-200 pb-3 text-sm font-medium dark:border-zinc-700">
     <flux:link href="#case-assessment">Assessment</flux:link>
     <flux:link href="#case-contacts">Contacts &amp; appointments</flux:link>
@@ -37,16 +41,7 @@
         </div>
         <div class="min-w-0 space-y-5">
             <section class="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5" aria-labelledby="case-household-title">
-                <h3 id="case-household-title" class="font-semibold">Household details</h3>
-                <dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-sm [&_dt]:font-medium">
-                    <dt>Parent or guardian</dt><dd>{{ $application->guardian_name }}</dd>
-                    <dt>Contact number</dt><dd>{{ $application->contact_number }}</dd>
-                    <dt>Email</dt><dd>{{ $application->email ?? 'Not provided' }}</dd>
-                    <dt>Barangay</dt><dd>{{ $application->barangay }}</dd>
-                    <dt>City or municipality</dt><dd>{{ $application->municipality }}</dd>
-                    @if ($ppi)<dt>Address</dt><dd>{{ $ppi->complete_address }}</dd>@endif
-                    <dt>Reason for applying</dt><dd class="whitespace-pre-line">{{ $application->reason }}</dd>
-                </dl>
+                <h3 id="case-household-title" class="font-semibold">Household</h3>
                 @if ($ppi && $ppi->members->isNotEmpty())
                     <details>
                         <summary class="cursor-pointer text-sm font-medium">Household members</summary>

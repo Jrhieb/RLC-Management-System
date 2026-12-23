@@ -1,22 +1,33 @@
+@php
+    $statusMenu = $case
+        ? app(\App\Services\ApplicationStageService::class)->menu($case, auth()->user())
+        : ['stage' => ($intakeStage = \App\Enums\ApplicationStage::fromIntake($household->status))->value, 'label' => $intakeStage->label(), 'options' => []];
+    $steps = ['submitted' => 'Submitted', 'in_review' => 'In review', 'for_approval' => 'For approval', 'approved' => 'Approved'];
+    $currentStep = array_search($statusMenu['stage'] === 'needs_information' ? 'in_review' : $statusMenu['stage'], array_keys($steps), true);
+@endphp
 <header class="space-y-4">
     <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
         <flux:link :href="$backUrl">Applications</flux:link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Application details</span>
     </nav>
-    <h1 class="text-2xl font-semibold tracking-tight">Application details</h1>
-    <div class="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-        @include('applications.workspace-status', ['status' => $recordStatus])
-        @if ($recordStatus === 'approved')
-            <p class="text-sm">Approved for enrollment. Enrollment is a separate step.</p>
-        @endif
+    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div class="min-w-0">
+            <h1 class="text-2xl font-semibold tracking-tight">{{ $recordName }}</h1>
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Reference No. {{ $recordReference }}</p>
+        </div>
+        <div data-application-status="{{ json_encode($statusMenu, JSON_THROW_ON_ERROR) }}">
+            <span class="rlcp-status" data-stage="{{ $statusMenu['stage'] }}"><span class="rlcp-status-dot" aria-hidden="true"></span>{{ $statusMenu['label'] }}</span>
+        </div>
     </div>
-    <dl class="grid grid-cols-2 gap-4 rounded-xl border border-zinc-200 bg-white p-4 text-sm md:grid-cols-3 xl:grid-cols-6 dark:border-zinc-700 dark:bg-zinc-900 [&_dd]:mt-1 [&_dd]:font-semibold [&_dt]:text-zinc-600 dark:[&_dt]:text-zinc-300">
-        <div><dt>Reference</dt><dd>{{ $recordReference }}</dd></div>
-        <div><dt>Applicant / Guardian</dt><dd>{{ $recordName }}</dd></div>
-        <div><dt>Barangay</dt><dd>{{ $recordBarangay }}</dd></div>
-        <div><dt>Submitted</dt><dd>{{ $recordDate?->copy()->timezone('Asia/Manila')->format('M j, Y') ?? 'Unavailable' }}</dd></div>
-        <div><dt>PPI score</dt><dd class="tabular-nums">{{ $recordScore ?? 'Unavailable' }}</dd></div>
-        <div><dt>Caseworker</dt><dd>{{ $recordCaseworker ?? 'Unassigned' }}</dd></div>
-    </dl>
+    @if ($case?->status === 'approved')
+        <p class="text-sm">Approved for enrollment. Enrollment is a separate step.</p>
+    @endif
+    @if ($currentStep !== false)
+        <ol class="rlcp-application-steps" aria-label="Application progress">
+            @foreach (array_values($steps) as $index => $step)
+                <li @class(['is-done' => $index <= $currentStep]) @if ($index === $currentStep) aria-current="step" @endif>{{ $step }}</li>
+            @endforeach
+        </ol>
+    @endif
 </header>

@@ -2,14 +2,11 @@
 <x-layouts::app :title="$application->reference">
     <div class="mx-auto min-w-0 max-w-screen-2xl space-y-5 wrap-break-word">
         @include('applications.workspace-detail-header', [
-            'backUrl' => route('ppi-applications.index'),
-            'recordStatus' => $application->beneficiaryApplication?->status ?? $application->status->value,
+            'backUrl' => route('program-application'),
+            'case' => $application->beneficiaryApplication,
+            'household' => $application,
             'recordReference' => $application->reference,
             'recordName' => trim(implode(' ', array_filter([$application->child_first_name, $application->child_middle_name, $application->child_last_name, $application->child_suffix]))),
-            'recordBarangay' => $application->barangay,
-            'recordDate' => $application->submitted_at,
-            'recordScore' => $application->ppi_score,
-            'recordCaseworker' => $application->beneficiaryApplication?->assignedCaseworker?->name,
         ])
         @include('applications.next-application-action', [
             'case' => $application->beneficiaryApplication,
@@ -20,13 +17,43 @@
         @if (session('status'))
             <p role="status">{{ session('status') }}</p>
         @endif
+        <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+        <div class="min-w-0 space-y-5">
+        <div class="rlcp-application-sections rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+            @include('applications.workspace-sections', ['case' => $application->beneficiaryApplication, 'household' => $application, 'groups' => ['Applicant', 'Parent or guardian']])
+            <section class="space-y-2">
+            <h2>Household members</h2>
+            @forelse ($application->members as $member)
+                <p>{{ $member->name }} @if ($member->relationship) · {{ $member->relationship }} @endif @if ($member->monthly_income !== null) · ₱{{ $member->monthly_income }} monthly @endif</p>
+            @empty
+                <p>No household members listed.</p>
+            @endforelse
+            </section>
+        </div>
+        <details class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+            <summary class="cursor-pointer font-semibold">PPI answers · score {{ $application->ppi_score ?? 'unavailable' }}</summary>
+            <div class="mt-4">
+            <ol class="list-decimal space-y-2 pl-5">
+                @foreach ($application->answers->sortBy(fn ($answer) => $answer->question?->position) as $answer)
+                    <li><strong>{{ $answer->question?->prompt }}</strong><br>{{ $answer->option?->label }} · {{ $answer->points_awarded }} points</li>
+                @endforeach
+            </ol>
+            </div>
+        </details>
+        @includeIf('applications.ppi-communications', ['application' => $application])
+        @include('applications.guardian-verification', ['ppi' => $application])
+        </div>
+        <aside class="min-w-0 space-y-5" aria-label="Case management">
+        <div class="rlcp-application-sections rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+            @include('applications.workspace-sections', ['case' => $application->beneficiaryApplication, 'household' => $application, 'groups' => ['Application']])
+        </div>
         @if ($canAssign)
             <section id="ppi-assignment" class="scroll-mt-20 space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="ppi-assignment-title">
                 <h2 id="ppi-assignment-title" class="text-lg font-semibold">Assign to caseworker</h2>
                 @if ($caseworkers->isEmpty())
                     <p>No eligible caseworkers are available.</p>
                 @else
-                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" class="grid max-w-xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <form method="post" action="{{ route('ppi-applications.assign', $application) }}" class="grid max-w-xl gap-3">
                         @csrf
                         <flux:select name="caseworker_id" label="Caseworker" required>
                             <flux:select.option value="">Choose a caseworker</flux:select.option>
@@ -37,26 +64,9 @@
                         <flux:button type="submit" variant="primary">Assign</flux:button>
                     </form>
                 @endif
-                @if (! $application->beneficiaryApplication?->ppi_intake_round_id)
-                    <p class="text-sm">Add this household to an intake round to open the assessment.</p>
-                    <flux:link :href="route('ppi-applications.index', ['queue' => 'shortlist'])">Select for initial shortlist</flux:link>
-                @endif
             </section>
         @endif
-        <div class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section class="space-y-2 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
-            <h2 class="text-lg font-semibold">Household details</h2>
-            <p>{{ ucfirst($application->child_sex) }} · Born {{ $application->child_date_of_birth->format('M j, Y') }}</p>
-            <p>{{ $application->guardian_name }} ({{ $application->guardian_relationship }}) · {{ $application->contact_number }} @if ($application->email) · {{ $application->email }} @endif</p>
-            <p>{{ $application->complete_address }}, {{ $application->barangay }}, {{ $application->city_municipality }}</p>
-            <h3 class="font-semibold">Household members</h3>
-            @forelse ($application->members as $member)
-                <p>{{ $member->name }} @if ($member->relationship) · {{ $member->relationship }} @endif @if ($member->monthly_income !== null) · ₱{{ $member->monthly_income }} monthly @endif</p>
-            @empty
-                <p>No household members listed.</p>
-            @endforelse
-        </section>
-        <section class="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900 lg:row-span-2">
+        <section class="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Review history</h2>
             <ol class="space-y-3 border-s border-zinc-200 ps-4 text-sm dark:border-zinc-700">
                 @forelse ($application->statusEvents->sortByDesc('created_at') as $event)
@@ -70,17 +80,6 @@
                 @endforelse
             </ol>
         </section>
-        <section class="space-y-2 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
-            <h2 class="text-lg font-semibold">PPI answer breakdown</h2>
-            <ol class="list-decimal space-y-2 pl-5">
-                @foreach ($application->answers->sortBy(fn ($answer) => $answer->question?->position) as $answer)
-                    <li><strong>{{ $answer->question?->prompt }}</strong><br>{{ $answer->option?->label }} · {{ $answer->points_awarded }} points</li>
-                @endforeach
-            </ol>
-        </section>
-        </div>
-        @includeIf('applications.ppi-communications', ['application' => $application])
-        @include('applications.guardian-verification', ['ppi' => $application])
         @if ($application->beneficiaryApplication)
             <a class="underline" href="{{ route('applications.show', $application->beneficiaryApplication) }}">Open staff assessment</a>
         @elseif ($application->status->allowedTransitions() !== [])
@@ -94,6 +93,8 @@
             </details>
         @endif
         @if (! $application->beneficiaryApplication && $application->status->allowedTransitions() !== [])
+            <details @if ($errors->has('status') || $errors->has('note')) open @endif>
+                <summary class="cursor-pointer">Change screening status</summary>
             <form method="post" action="{{ route('ppi-applications.status.update', $application) }}" class="space-y-2">
                 @csrf
                 @method('PATCH')
@@ -109,6 +110,9 @@
                 @error('note')<p role="alert">{{ $message }}</p>@enderror
                 <button class="rounded border px-4 py-2" type="submit">Save review status</button>
             </form>
+            </details>
         @endif
+        </aside>
+        </div>
     </div>
 </x-layouts::app>

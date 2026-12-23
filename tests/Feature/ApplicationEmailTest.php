@@ -26,7 +26,7 @@ class ApplicationEmailTest extends TestCase
 
         $html = $notice->render();
 
-        $this->assertStringContainsString('Application reference: '.$reference, $html);
+        $this->assertStringContainsString('Reference No.: '.$reference, $html);
         $this->assertStringContainsString('Keep this reference for any follow-up about your application.', $html);
     }
 

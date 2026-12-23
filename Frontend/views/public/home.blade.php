@@ -121,7 +121,7 @@
 
         <nav class="home-shortcuts" aria-label="Quick actions">
             <a href="{{ route('public.contact') }}">Contact RLCP</a>
-            <a class="public-button public-button--red" href="{{ route('program-application') }}">Apply now</a>
+            <a class="public-button public-button--red" href="{{ route('program-application', ['public' => 1]) }}">Apply now</a>
         </nav>
 
         <section id="application-guide" class="public-section public-container" aria-labelledby="application-help-title">

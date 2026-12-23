@@ -149,6 +149,32 @@ class AttendanceWorkspaceTest extends TestCase
         $this->assertSame('00042', $allowed->beneficiary_id);
     }
 
+    public function test_wla_director_can_edit_archived_identity_without_restoring_the_record(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-06 02:00:00', 'UTC'));
+        $director = User::factory()->create(['role' => 'project_director']);
+        $worker = User::factory()->create(['role' => 'caseworker']);
+        $person = $this->beneficiary();
+        $person->forceFill(['caseworker_id' => $worker->id])->save();
+        $this->attendance($this->activity(), $person, 'manual', $director);
+        $person->delete();
+        $payload = [
+            'expected_name' => $person->full_name,
+            'expected_reference' => $person->beneficiary_id,
+            'full_name' => 'Corrected historical name',
+            'beneficiary_id' => '00042',
+        ];
+
+        $this->actingAs($worker)->patchJson(route('wla.identity', $person), $payload)->assertForbidden();
+        $this->actingAs($director)->getJson(route('wla', ['month' => '2026-10']))
+            ->assertOk()->assertJsonPath('rows.0.canUpdate', true)->assertJsonPath('rows.0.active', false);
+        $this->patchJson(route('wla.identity', $person), $payload)->assertOk()->assertJsonPath('reference', '00042');
+        $this->assertSoftDeleted($person);
+
+        $person->forceFill(['retention_disposed_at' => now()])->save();
+        $this->patchJson(route('wla.identity', $person), $payload)->assertForbidden();
+    }
+
     public function test_wla_daily_session_records_nfc_and_manual_attendance_for_today(): void
     {
         $this->travelTo(Carbon::parse('2026-10-04 17:00:00', 'UTC'));

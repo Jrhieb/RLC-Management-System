@@ -1,9 +1,11 @@
 {{-- Dito nagsisimula ang staff workflow mula sa listahan ng activities papuntang attendance. --}}
 <x-layouts::app :title="'Program Activities'">
-    <div class="mx-auto w-full max-w-7xl px-4 pt-3 pb-4 md:px-8 md:pt-4 md:pb-8">
+    <div class="w-full">
         @vite('Frontend/js/activity-workspaces.tsx')
         <div>
             <div data-reui-calendar class="rlcp-scheduling"
+                data-page-url="{{ route('activities.index', absolute: false) }}"
+                data-workspace-tabs="{{ json_encode(\App\Services\StaffNavigation::activityTabs(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) }}"
                 data-url="{{ route('activities.calendar.index') }}"
                 data-activity-url="{{ route('activities.calendar.update', 0) }}"
                 data-attendance-url="{{ route('activities.show', 0) }}"

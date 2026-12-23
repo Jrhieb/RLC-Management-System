@@ -296,7 +296,7 @@ class BeneficiaryController extends Controller
 
     public function updateIdentity(Request $request, Beneficiary $beneficiary): JsonResponse
     {
-        Gate::authorize('update', $beneficiary);
+        Gate::authorize('updateAttendanceIdentity', $beneficiary);
 
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
@@ -307,8 +307,8 @@ class BeneficiaryController extends Controller
 
         try {
             return DB::transaction(function () use ($beneficiary, $data): JsonResponse {
-                $current = Beneficiary::query()->lockForUpdate()->findOrFail($beneficiary->id);
-                Gate::authorize('update', $current);
+                $current = Beneficiary::withTrashed()->lockForUpdate()->findOrFail($beneficiary->id);
+                Gate::authorize('updateAttendanceIdentity', $current);
                 abort_if($current->full_name !== $data['expected_name'] || $current->beneficiary_id !== $data['expected_reference'],
                     409, 'The beneficiary changed. Refresh the sheet and try again.');
 

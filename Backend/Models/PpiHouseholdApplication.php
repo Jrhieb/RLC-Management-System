@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property int $id
  * @property string $reference
+ * @property string|null $legacy_reference
  * @property string $submission_key
  * @property string $household_key
  * @property int $ppi_scorecard_id

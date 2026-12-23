@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
 use App\Models\User;
+use App\Services\StaffNavigation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -96,7 +97,7 @@ class DashboardBrandingTest extends TestCase
             ->assertSee($user->name)->assertSee('dashboard-beneficiary-search')
             ->assertSee('rlc-notification-panel')->assertSee('data-reui-dashboard-navigation', false)
             ->assertDontSee('id="staff-sidebar"', false)
-            ->assertSee('data-application-url="/application"', false)
+            ->assertSee('data-application-url="'.($user->isProjectDirector() ? '/application' : '/my-caseload/folders').'"', false)
             ->assertSee('data-attendance-url="/attendance"', false)
             ->assertSee('Records Retention')->assertSee('Display and Accessibility')
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
@@ -105,8 +106,12 @@ class DashboardBrandingTest extends TestCase
         $html = $response->getContent();
         $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
-        $response->assertSee(route($role === 'project_director' ? 'ppi-applications.index' : 'applications.assigned'));
+        $response->assertSee(route('program-application'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'My Caseload'));
+        $this->assertSame($role === 'project_director'
+            ? ['Applications', 'Beneficiary Registry', 'Account Requests', 'Deployment Event', 'Activities', 'Notifications', 'NFC Lookup', 'Policy drafts', 'Records Retention', 'Display and Accessibility']
+            : ['Applications', 'Beneficiary Registry', 'My Caseload', 'Activities', 'Notifications', 'NFC Lookup', 'Records Retention', 'Display and Accessibility'],
+            array_column(StaffNavigation::links($user), 'label'));
         if ($role === 'project_director') {
             $response->assertSee(route('account-requests.index', absolute: false))
                 ->assertSee('No attendance check-ins in the last 7 days.');
@@ -132,10 +137,9 @@ class DashboardBrandingTest extends TestCase
         $routeName = $name === 'appearance' ? 'appearance.edit' : 'dashboard';
         Route::getRoutes()->getByName($routeName)->uses(fn () => Blade::render($template));
         $response = $this->get(route($routeName))->assertOk();
-        if ($routeName === 'dashboard') {
-            $response->assertSee('rlc-notification-panel');
-        } else {
-            $response->assertDontSee('rlc-notification-panel')->assertDontSee('dashboard-beneficiary-search');
+        $response->assertSee('data-reui-dashboard-navigation', false)->assertSee('rlc-notification-panel')->assertSee('dashboard-beneficiary-search');
+        if ($routeName !== 'dashboard') {
+            $response->assertSee('data-current-page=""', false)->assertDontSee('id="staff-sidebar"', false);
         }
         $this->exportFixture($name, $response->getContent());
         Queue::assertNothingPushed();

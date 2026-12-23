@@ -11,11 +11,15 @@ function mountWorkspaces() {
         }
     }
 
-    document.querySelectorAll<HTMLElement>("[data-reui-attendance], [data-reui-attendance-records], [data-reui-calendar], [data-reui-wla], [data-reui-dashboard-navigation]").forEach(async node => {
+    document.querySelectorAll<HTMLElement>("[data-application-status], [data-reui-attendance], [data-reui-attendance-records], [data-reui-calendar], [data-reui-wla], [data-reui-dashboard-navigation]").forEach(async node => {
         if (roots.has(node)) return;
         try {
-            const screen = node.hasAttribute("data-reui-dashboard-navigation")
+            const screen = node.hasAttribute("data-application-status")
+                ? (await import("./application-status")).ApplicationStatusIsland
+                : node.hasAttribute("data-reui-dashboard-navigation")
                 ? (await import("./wla")).WlaDashboardNavigation
+                : node.hasAttribute("data-assistance-sheet")
+                ? (await import("./assistance")).AssistanceSheet
                 : node.hasAttribute("data-reui-wla")
                 ? (await import("./wla")).Wla
                 : node.hasAttribute("data-reui-attendance-records")

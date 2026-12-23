@@ -22,6 +22,8 @@ class AssistanceTransaction extends Model
         'released_at',
         'notes',
         'recorded_by',
+        'source',
+        'daily_key',
     ];
 
     protected function casts(): array

@@ -6,7 +6,6 @@ use App\Models\ActivityAttendance;
 use App\Models\Beneficiary;
 use App\Models\ProgramActivity;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -65,50 +64,6 @@ class AttendanceTimestampIntegrityTest extends TestCase
         $this->get(route('beneficiaries.show', $beneficiary))->assertOk()->assertSee('Jan 01, 2027 · 12:30 AM');
         $csv = $this->get(route('activities.attendance.export', $this->activity))->assertOk()->streamedContent();
         $this->assertStringContainsString('2027-01-01 00:30:00', $csv);
-    }
-
-    #[DataProvider('paths')]
-    public function test_reports_use_the_complete_manila_day_across_the_year_boundary(string $path, string $source): void
-    {
-        foreach ([
-            ['BEFORE-START', '2026-12-31 15:59:59'],
-            ['AT-START', '2026-12-31 16:00:00'],
-            ['BEFORE-END', '2027-01-01 15:59:59'],
-            ['AT-END', '2027-01-01 16:00:00'],
-        ] as $number => [$identifier, $utc]) {
-            $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
-            $beneficiary = $this->beneficiary($identifier, sprintf('A%07d', $number));
-            $this->postJson(route($path, $this->activity), $this->input($path, $beneficiary))->assertCreated();
-        }
-        $dates = ['date_from' => '2027-01-01', 'date_to' => '2027-01-01'];
-        $this->get(route('reports.index', $dates))->assertOk()
-            ->assertViewHas('attendanceCount', 2)->assertViewHas('participatingBeneficiariesCount', 2)
-            ->assertViewHas('attendances', fn ($rows) => $rows->pluck('beneficiary.beneficiary_id')->all() === ['BEFORE-END', 'AT-START'])
-            ->assertSee('Jan 01, 2027 - 12:00 AM')->assertSee('Jan 01, 2027 - 11:59 PM')
-            ->assertDontSee('BEFORE-START')->assertDontSee('AT-END');
-        $params = $dates + ['type' => 'attendance'];
-        $csv = $this->get(route('reports.export', $params))->assertOk()->streamedContent();
-        $this->assertStringContainsString('AT-START', $csv);
-        $this->assertStringContainsString('BEFORE-END', $csv);
-        $this->assertStringContainsString('01/01/2027 00:00:00', $csv);
-        $this->assertStringContainsString('01/01/2027 23:59:59', $csv);
-        $this->assertStringNotContainsString('BEFORE-START', $csv);
-        $this->assertStringNotContainsString('AT-END', $csv);
-
-        Pdf::shouldReceive('loadView')->once()->andReturnUsing(function ($view, $data) use ($source) {
-            $this->assertSame(['BEFORE-END', 'AT-START'], $data['records']->pluck('beneficiary.beneficiary_id')->all());
-            $this->assertTrue($data['records']->every(fn ($record) => $record->source === $source));
-            $html = view($view, $data)->render();
-            $this->assertStringContainsString('01/01/2027 12:00 AM', $html);
-            $this->assertStringContainsString('01/01/2027 11:59 PM', $html);
-            $this->assertStringNotContainsString('BEFORE-START', $html);
-            $this->assertStringNotContainsString('AT-END', $html);
-            $renderer = new \Barryvdh\DomPDF\PDF(app('dompdf'), app('config'), app('files'), app('view'));
-
-            return $renderer->loadHTML($html);
-        });
-        $pdf = $this->get(route('reports.pdf', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
     }
 
     public static function paths(): array

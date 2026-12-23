@@ -22,8 +22,16 @@ class ApplicationEnrollment
             ]);
         }
 
+        $beneficiaryId = PpiApplicationReferenceGenerator::beneficiaryId((string) $household?->reference)
+            ?? 'APP-'.$application->id.'-'.substr(hash('sha256', $application->reference), 0, 12);
+        if (Beneficiary::withTrashed()->where('beneficiary_id', $beneficiaryId)->exists()) {
+            throw ValidationException::withMessages([
+                'status' => "Beneficiary ID {$beneficiaryId} already belongs to another record. Change that record's ID, then approve again.",
+            ]);
+        }
+
         $beneficiary = new Beneficiary([
-            'beneficiary_id' => 'APP-'.$application->id.'-'.substr(hash('sha256', $application->reference), 0, 12),
+            'beneficiary_id' => $beneficiaryId,
             'sex' => $household?->child_sex,
             'full_name' => $name,
             'registered_at' => today('Asia/Manila'),

@@ -52,6 +52,15 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
     max-block-size: 6rem;
     overflow: auto;
 }
+/* The top bar is taller on phones, so the page scrolls instead of squeezing the table. */
+@media (max-width: 767px) {
+    body.rlc-shell:has(> [data-flux-main] > .rlc-registry-index[data-registry-selection]) {
+        block-size: auto;
+        min-block-size: 100dvh;
+        overflow: visible;
+    }
+    .rlc-registry-index[data-registry-selection] { block-size: auto; }
+}
 .dark .rlc-registry.rlc-registry-index {
     --rlc-surface: var(--rlcp-surface, #191a23);
     --rlc-soft: var(--rlcp-soft, #1f202b);
@@ -1562,4 +1571,80 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
 .rlc-registry .rlcr-folder-link:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: -2px;
+}
+
+/* Match the Attendance sheet: one card, crimson table header, ruled cells, striped rows. */
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index {
+    --rlcp-primary: #aa122c;
+    --rlcp-primary-hover: #8c0e24;
+    --rlcp-focus-ring: #aa122c;
+    --rlcp-focus-wash: #aa122c33;
+    --rlc-violet: #aa122c;
+    --rlc-tint: color-mix(in srgb, #aa122c 10%, var(--rlc-surface));
+    --rlc-soft: color-mix(in srgb, #aa122c 4%, var(--rlc-surface));
+    --registry-selection: color-mix(in srgb, #aa122c 13%, var(--rlc-surface));
+    padding: clamp(.625rem, 1.25vw, 1rem);
+    background: var(--rlc-surface);
+    border: 1px solid var(--rlc-border);
+    border-radius: 1rem;
+}
+.dark body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index {
+    --rlcp-focus-ring: #fff;
+    --rlc-violet: #fff;
+    --rlc-tint: color-mix(in srgb, #aa122c 35%, var(--rlc-surface));
+    --registry-selection: color-mix(in srgb, #aa122c 35%, var(--rlc-surface));
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-header h1 {
+    font-size: 1.75rem;
+    letter-spacing: normal;
+    text-transform: uppercase;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-directory {
+    border: 0;
+    border-radius: 0;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-filter-row {
+    padding-inline: 0;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-field {
+    border-radius: 999px;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index :is(.rlcr-button, .rlcr-filter-disclosure summary, .rlcr-view-switch button) {
+    border-radius: .75rem;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) {
+    margin-inline: 0;
+    border: 1px solid var(--rlc-border);
+    border-radius: 0;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) thead th {
+    background: var(--rlcp-primary);
+    color: #fff;
+    font-size: 13px;
+    text-transform: none;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) :is(thead th, tbody td):not(:last-child) {
+    border-inline-end: 1px solid var(--rlc-border);
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) tbody tr:nth-child(even):not(.is-selected, :hover) {
+    background: var(--rlc-soft);
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) tbody tr:hover:not(.is-selected) {
+    background: var(--rlc-tint);
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index :is(.rlcr-person-link .rlcr-person-name, .rlcr-person-name a, .rlcr-person-name strong) {
+    color: var(--rlc-violet);
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) tbody td {
+    padding-block: 6px;
+}
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-avatar,
+body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-avatar img {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
 }

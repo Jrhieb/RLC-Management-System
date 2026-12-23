@@ -4,11 +4,8 @@
     $roundId = $case?->ppi_intake_round_id;
     $roundUrl = $director && $roundId ? route('intake-rounds.index', ['round' => $roundId]).'#round-'.$roundId : null;
     $caseUrl = $fromScreening && $case ? route('applications.show', $case) : '';
-    $mayShortlist = $household && ! $roundId && $household->ppi_score !== null
-        && in_array($household->status->value, ['submitted', 'under_review', 'assessment_complete'], true)
-        && (! $case || in_array($status, ['under_review', 'for_assessment', 'needs_information', 'for_decision'], true));
     $mayAssign = $fromScreening ? $canAssign : (
-        (! $household || $roundId) && in_array($status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true)
+        in_array($status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true)
     );
     $needsGuardian = $status === 'orientation' && $household && ! $household->guardianReadyForApproval();
 
@@ -23,18 +20,17 @@
         $director && $status === 'orientation' && $case->verified_ppi_score === null => ['Waiting for a verified PPI score', 'The director can finalize enrollment after the household has a verified PPI score.', $roundUrl ? 'Open intake round' : null, $roundUrl],
         $director && $status === 'orientation' => ['Review enrollment in the intake round', 'Confirm the eligible households and available places before finalizing enrollment.', $roundUrl ? 'Open intake round' : null, $roundUrl],
         $director && $status === 'approved' => ['Complete enrollment', 'Complete the enrollment step to add the beneficiary to the registry.', 'Enroll beneficiary', route('applications.enrollment.create', $case)],
-        $director && $mayShortlist => ['Select for initial shortlist', 'Add this household to an intake round to open the home-visit assessment.', 'Open initial shortlist', route('ppi-applications.index', ['queue' => 'shortlist'])],
+        $director && $status === 'for_decision' && $household => ['Decide on this application', 'Choose Approve, Decline, or Return to caseworker in the status menu above.', null, null],
         $director && $status === 'for_decision' => ['Review assessment', 'Read the caseworker’s findings and record the director decision.', 'Go to decision', $caseUrl.'#application-decision'],
         $director && $mayAssign && ! $case?->assigned_caseworker_id && $caseworkers->isEmpty() => ['Waiting for an eligible caseworker', 'An eligible caseworker must be available before this application can be assigned.', null, null],
         $director && $mayAssign && ! $case?->assigned_caseworker_id => ['Assign a caseworker', 'Choose who will assess this application.', 'Go to assignment', $fromScreening ? '#ppi-assignment' : '#application-review-controls'],
         $director && $status === 'needs_information' => ['Waiting for more information', 'The assigned caseworker will follow up and send the assessment for review.', null, null],
-        $director && $case?->assigned_caseworker_id => ['Waiting for the assessment', 'The assigned caseworker will send their findings for your review.', null, null],
-        ! $director && $household && ! $roundId => ['Waiting for the initial shortlist', 'The director must add the household to an intake round before the home visit can begin.', null, null],
+        $director && $case?->assigned_caseworker_id => ['With the caseworker', 'The assigned caseworker will send this application for your approval.', null, null],
         ! $director && $status === 'needs_information' => ['Follow up on requested information', $case->information_needed ?: 'Record the missing information before resubmitting the assessment.', 'Open assessment', $caseUrl.'#case-assessment'],
+        ! $director && $status === 'for_assessment' && $household && ! $roundId => ['Review the application', 'When your review is complete, set the status above to For approval.', null, null],
         ! $director && $status === 'for_assessment' && $household && ! $fromScreening && $appointments->firstWhere('cancelled_at', null) === null => ['Schedule the assessment visit', 'Confirm the visit with the household and record the appointment.', 'Open appointment form', '#case-appointment-form'],
         ! $director && $status === 'for_assessment' => ['Complete the assessment', 'Record your findings and submit the assessment for the director’s review.', 'Open assessment', $caseUrl.'#case-assessment'],
         ! $director && in_array($status, ['for_decision', 'orientation', 'approved'], true) => ['Waiting for the director', 'The director manages the decision and final enrollment.', null, null],
-        $director && $household && ! $roundId => ['Waiting for shortlist eligibility', 'The household needs an eligible screening status and a PPI score to enter the shortlist.', null, null],
         default => ['Application review', 'Review the current status and case history.', null, null],
     };
 @endphp

@@ -6,11 +6,12 @@
             </div>
         </header>
 
+        <div class="rlcr-tabs"><x-workspace-tabs active="caseload" /></div>
         <section class="rlcr-caseloads" aria-label="My Caseload folders">
             <ul class="rlcr-caseload-grid" aria-label="My Caseload folders">
                 @foreach ([
                     ['beneficiaries', 'Assigned Beneficiaries', 'beneficiary', $beneficiaryCount, 'my-caseload.index', 'users'],
-                    ['applications', 'Assigned Applications', 'application', $applicationCount, 'applications.assigned', 'document'],
+                    ['applications', 'Assigned Applications', 'application', $applicationCount, 'program-application', 'document'],
                 ] as [$key, $label, $record, $count, $routeName, $icon])
                     <li>
                         <a href="{{ route($routeName) }}" class="rlcr-caseload-card" data-caseload="{{ $key }}">

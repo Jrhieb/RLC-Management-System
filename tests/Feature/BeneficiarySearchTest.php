@@ -186,10 +186,11 @@ class BeneficiarySearchTest extends TestCase
         $caseworker = User::factory()->create(['role' => 'caseworker']);
         $this->record(['full_name' => 'Search Match', 'caseworker_id' => $caseworker->id]);
         $response = $this->get(route('beneficiaries.index', ['search' => 'Search', 'caseworker' => $caseworker->id, 'status' => 'active']))->assertOk()
-            ->assertSee('data-registry-results', false)->assertSee('Updating records')
+            ->assertSee('data-registry-results', false)
             ->assertSee('Unable to update records.')->assertSee('Clear search');
         $xpath = $this->xpath($response->getContent());
-        $this->assertCount(0, $xpath->query('//input[@id="dashboard-beneficiary-search"] | //button[@aria-controls="rlc-notification-panel"]'));
+        // The top bar brings one search and one inbox to every staff page.
+        $this->assertCount(2, $xpath->query('//input[@id="dashboard-beneficiary-search"] | //button[@aria-controls="rlc-notification-panel"]'));
         $this->assertCount(1, $xpath->query('//form[@class="rlcr-search-form"]//input[@id="rlcr-search" and @name="search" and @value="Search" and @aria-controls="rlcr-results"]'));
         $this->assertCount(0, $xpath->query('//form[@class="rlcr-search-form"]//form | //form[@class="rlcr-search-form"]//button[@type="submit"]'));
         $this->assertCount(1, $xpath->query('//form[@class="rlcr-search-form"]//button[@data-clear-beneficiary-search and @type="button"]'));

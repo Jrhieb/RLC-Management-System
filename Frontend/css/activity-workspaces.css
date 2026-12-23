@@ -227,6 +227,16 @@ body:has(.rlcp-scheduling) {
         opacity: 1;
     }
 }
+/* Same box as Attendance, so switching between the two views keeps the frame in place. */
+.activity-panel {
+    padding: clamp(.625rem, 1.25vw, 1rem);
+    background: var(--workspace-bg);
+    border: 1px solid var(--workspace-border);
+    border-radius: 1rem;
+}
+.activity-panel > header { display: grid; gap: .75rem; min-width: 0; }
+.activity-panel h1 { font-size: 1.75rem; font-weight: 750; text-transform: uppercase; }
+.activity-panel .rlc-panel { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 .activity-view {
     view-transition-name: activities-view;
 }

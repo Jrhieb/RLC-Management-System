@@ -39,7 +39,7 @@ Changed application files:
 | `app/Http/Controllers/NfcAttendanceController.php` | Scope and authorize locked card lookup before check-in or duplicate confirmation. |
 | `app/Http/Controllers/ProgramActivityController.php` | Scope attendance rows and every source/total count. |
 | `app/Http/Controllers/ActivityAttendanceExportController.php` | Scope activity CSV rows before search/streaming. |
-| `app/Http/Controllers/ReportController.php` | Scope report rows, pagination, and all participation/release totals. |
+| `app/Http/Controllers/AssistanceTransactionController.php` | Scope the Assistance sheet, history, exports, and release totals. Replaced `ReportController` on 2026-12-23. |
 | `app/Http/Controllers/ReportExportController.php` | Scope both CSV report types before streaming. |
 | `app/Http/Controllers/ReportPdfExportController.php` | Scope both PDF report types before record limits and rendering. |
 | `resources/views/beneficiaries/index.blade.php` | Restrict the owner filter to Director assignment permission. |

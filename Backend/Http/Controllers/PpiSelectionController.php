@@ -158,6 +158,8 @@ class PpiSelectionController extends Controller
             abort_unless($intake, 404);
             abort_if($intake->finalized_at, 409);
             $cases = BeneficiaryApplication::query()->where('ppi_intake_round_id', $round)->orderBy('id')->lockForUpdate()->get();
+            // Households the Director already approved or declined directly are finished.
+            $cases = $cases->whereNotIn('status', ['enrolled', 'declined']);
             if ($cases->contains(fn ($case): bool => ! in_array($case->status, ['orientation', 'closed'], true))) {
                 throw ValidationException::withMessages(['selected' => 'Complete the assessment decision for every household before finalizing this round.']);
             }
