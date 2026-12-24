@@ -74,7 +74,7 @@
 }
 .rlcp-public .landing-hero .public-button:hover:not(:focus-visible) { box-shadow: none; }
 .rlcp-public .landing-hero .landing-secondary { background: transparent; border-color: currentColor; color: inherit; }
-.rlcp-public[data-public-theme="dark"] .landing-hero { background-color: #211916; background-blend-mode: normal, multiply; color: #fff9ef; }
+.rlcp-public[data-public-theme="dark"] .landing-hero { background-color: #211916; background-blend-mode: multiply; color: #fff9ef; }
 .rlcp-public[data-public-theme="dark"] .landing-hero h1 span { color: #ff9c92; }
 .rlcp-public #how-we-help { scroll-margin-top: 100px; }
 .rlcp-public .landing-help p { margin-block: 10px; color: var(--public-muted); }
