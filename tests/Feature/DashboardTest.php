@@ -142,13 +142,16 @@ class DashboardTest extends TestCase
         PpiHouseholdApplication::factory()->create(['ppi_score' => 15]);
         $assignedNext = $this->application('under_review', ['ppi_intake_round_id' => $roundId]);
         PpiHouseholdApplication::factory()->create(['beneficiary_application_id' => $assignedNext->id, 'ppi_score' => 18]);
-        $this->application('for_decision');
+        array_map($this->application(...), ['for_decision', 'orientation', 'waitlisted']);
 
         $dashboard = $this->get(route('dashboard', ['tab' => 'pending']))->assertOk()->assertSee('Ready to shortlist')
             ->assertSee('Needs assignment')->assertSee('Assessments to review');
         foreach ($dashboard->viewData('workQueues') as $queue) {
-            $this->assertSame(1, $queue['count']);
-            $this->assertSame(1, $this->get($queue['url'])->assertOk()->viewData('applications')->total());
+            $sheet = $queue['label'] === 'Assessments to review';
+            $this->assertSame($sheet ? 3 : 1, $queue['count']);
+            $this->assertSame($queue['count'], $sheet
+                ? $this->getJson($queue['url'])->assertOk()->json('total')
+                : $this->get($queue['url'])->assertOk()->viewData('applications')->total());
         }
     }
 

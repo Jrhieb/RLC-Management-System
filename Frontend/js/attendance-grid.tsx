@@ -1,3 +1,4 @@
+import { DrawerGrip, useBottomSheet } from "@/components/bottom-drawer";
 import { CalendarDays, ChevronLeft, ChevronRight, Download, Gift, Plus, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { type ColumnDef, useTable } from "@tanstack/react-table";
@@ -10,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonLines } from "@/components/loading-rows";
 import { WorkspaceSelect } from "./workspace-select";
 import { manilaDate, workspaceRequest } from "./activity-workspace-api";
 
@@ -65,7 +67,7 @@ function ActivityDetailsSheet({ header, url, close, rename, renameEditor, cancel
             <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
                 {!header.column ? <p className="text-muted-foreground">No activity scheduled for this date.</p> :
                     error ? <div role="alert" className="flex flex-wrap items-center gap-2">{error} <Button type="button" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> :
-                    !result ? <div role="status"><span className="sr-only">Loading activity details</span><Skeleton className="h-24 w-full" /></div> :
+                    !result ? <SkeletonLines label="Loading activity details" /> :
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <Badge variant="secondary">{result.status}</Badge>
@@ -93,8 +95,9 @@ function ActivityDetailsSheet({ header, url, close, rename, renameEditor, cancel
     </Sheet>;
 }
 
-export function BeneficiaryDetails({ person, node, close, showAssistanceLink = true }: {
+export function BeneficiaryDetails({ person, node, close, showAssistanceLink = true, checkIn, revision = 0 }: {
     person: Pick<Person, "id" | "name" | "reference" | "group">; node: HTMLElement; close: () => void; showAssistanceLink?: boolean;
+    checkIn?: ReactNode; revision?: number;
 }) {
     const [tab, setTab] = useState("Overview");
     const [data, setData] = useState<Details>();
@@ -110,7 +113,8 @@ export function BeneficiaryDetails({ person, node, close, showAssistanceLink = t
             if (!request.signal.aborted) setError(error.message);
         });
         return () => request.abort();
-    }, [person.id, node, retry]);
+    }, [person.id, node, retry, revision]);
+    const phone = useBottomSheet();
     const tabs = [
         { label: "Overview", icon: UserRound },
         { label: "Attendance History", icon: CalendarDays },
@@ -119,8 +123,8 @@ export function BeneficiaryDetails({ person, node, close, showAssistanceLink = t
     const initials = person.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
     const profile = data?.profile;
     return <Sheet open onOpenChange={open => { if (!open) close(); }}>
-        <SheetContent className="rlcp-beneficiary-profile rlcp-scheduling min-h-0 overflow-auto">
-            <SheetHeader className="rlcp-beneficiary-profile-header flex-row items-center gap-4 pe-12">
+        <SheetContent side={phone ? "bottom" : "right"} className={"rlcp-beneficiary-profile rlcp-scheduling min-h-0 overflow-auto" + (phone ? " rlc-drawer" : "")}>
+            <DrawerGrip enabled={phone} onClose={close}><SheetHeader className="rlcp-beneficiary-profile-header flex-row items-center gap-4 pe-12">
                 {profile?.photoUrl && !photoFailed
                     ? <img src={profile.photoUrl} alt="" onError={() => setPhotoFailed(true)} className="rlcp-beneficiary-portrait size-20 shrink-0 object-cover" />
                     : <span aria-hidden="true" className="rlcp-beneficiary-portrait grid size-20 shrink-0 place-items-center text-2xl font-semibold text-primary">{initials}</span>}
@@ -129,15 +133,16 @@ export function BeneficiaryDetails({ person, node, close, showAssistanceLink = t
                     <SheetDescription className="text-sm">Program beneficiary · ID {person.reference}</SheetDescription>
                     {profile && <Badge variant={profile.status === "Active" ? "success-light" : "secondary"}>{profile.status}</Badge>}
                 </div>
-            </SheetHeader>
+            </SheetHeader></DrawerGrip>
             <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
+                {checkIn}
                 <div className="rlcp-beneficiary-tabs flex flex-wrap gap-1 border-b border-border" role="group" aria-label="Beneficiary details">
                     {tabs.map(({ label, icon: Icon }) => <Button key={label} type="button" size="sm" variant="ghost" aria-pressed={tab === label} onClick={() => setTab(label)}>
                         <Icon aria-hidden="true" /> {label}
                     </Button>)}
                 </div>
                 {error ? <div role="alert" className="flex flex-wrap items-center gap-2">{error} <Button type="button" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> :
-                    !data ? <div role="status"><span className="sr-only">Loading beneficiary details</span><Skeleton className="h-24 w-full" /></div> :
+                    !data ? <SkeletonLines label="Loading beneficiary details" /> :
                     tab === "Overview" ? <div className="flex flex-col gap-4">
                         <dl className="rlcp-beneficiary-facts grid grid-cols-2 divide-x divide-border border border-border bg-card">
                             <div className="flex min-w-0 flex-col gap-1 p-3">

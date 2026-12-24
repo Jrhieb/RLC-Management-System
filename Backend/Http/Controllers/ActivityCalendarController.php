@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class ActivityCalendarController extends Controller
 {
+    private const BULK = 200;
+
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', ProgramActivity::class);
@@ -33,6 +35,10 @@ class ActivityCalendarController extends Controller
 
         return response()->json([
             'canArchive' => $request->user()->isProjectDirector(),
+            'overdue' => $request->boolean('archived') ? [] : ProgramActivity::query()->whereNull('archived_at')->where('workflow_status', 'to_do')
+                ->where('activity_date', '<', now('Asia/Manila')->toDateString())->orderByDesc('activity_date')->orderByDesc('id')->limit(self::BULK)
+                ->get(['id', 'title', 'activity_date'])
+                ->map(fn (ProgramActivity $activity): array => ['id' => $activity->id, 'title' => $activity->title, 'date' => $activity->activity_date->toDateString()]),
             'activities' => $activities->map(fn (ProgramActivity $activity): array => [
                 'id' => $activity->id,
                 'title' => $activity->title,
@@ -126,6 +132,30 @@ class ActivityCalendarController extends Controller
         }, 3);
 
         return response()->json(['saved' => true]);
+    }
+
+    /** Marks past activities complete together, or puts them back when the staff member chooses Undo. */
+    public function statuses(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', ProgramActivity::class);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:'.self::BULK],
+            'ids.*' => ['integer', 'distinct'],
+            'workflow_status' => ['required', Rule::in(['to_do', 'complete'])],
+        ]);
+
+        $changed = DB::transaction(function () use ($data, $request): array {
+            $records = ProgramActivity::query()->whereKey($data['ids'])->whereNull('archived_at')
+                ->where('workflow_status', $data['workflow_status'] === 'complete' ? 'to_do' : 'complete')->lockForUpdate()->get();
+            foreach ($records as $record) {
+                Gate::forUser($request->user())->authorize('update', $record);
+                $record->update(['workflow_status' => $data['workflow_status']]);
+            }
+
+            return $records->modelKeys();
+        }, 3);
+
+        return response()->json(['changed' => $changed]);
     }
 
     public function status(Request $request, ProgramActivity $activity): JsonResponse

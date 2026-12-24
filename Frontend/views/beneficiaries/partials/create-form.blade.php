@@ -9,7 +9,7 @@
 @endphp
 <div data-nfc-registration
      data-config="{{ json_encode(['mode' => 'pending', 'method' => 'POST', 'url' => route('beneficiaries.nfc.check'), 'nfcUid' => $pendingNfcUid, 'pendingError' => $errors->first('nfc_uid')]) }}"
-     @class(['space-y-6', 'mx-auto w-full max-w-4xl p-4 md:p-8' => ! $inCreateModal])>
+     @class(['space-y-6', 'staff-page staff-page--form' => ! $inCreateModal])>
     @unless ($inCreateModal)
         <div>
             <a href="{{ $application ? route('applications.show', $application) : route('beneficiaries.index') }}"
@@ -39,7 +39,9 @@
         </div>
     @endif
 
-    <form method="POST" data-beneficiary-create-form data-beneficiary-unsaved
+    <form method="POST" data-beneficiary-create-form data-beneficiary-unsaved data-rlc-form="{{ auth()->id() }}"
+          data-form-steps="{{ json_encode(['Beneficiary', 'Parent or guardian', 'Education', 'Caseworker and card']) }}"
+          data-step-errors="{{ json_encode($showCreateErrors ? $errors->keys() : []) }}"
           action="{{ $application ? route('applications.enrollment.store', $application) : route('beneficiaries.store') }}"
           enctype="multipart/form-data"
           class="space-y-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
@@ -48,7 +50,7 @@
             <input type="hidden" name="beneficiary_dialog" value="1">
         @endif
 
-        <section class="space-y-4">
+        <section class="space-y-4" data-step="0">
             <h2 class="text-lg font-semibold">Profile photo</h2>
 
             <div>
@@ -66,7 +68,7 @@
             </div>
         </section>
 
-        <section class="space-y-4">
+        <section class="space-y-4" data-step="0">
             <h2 class="text-lg font-semibold">Beneficiary information</h2>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -126,7 +128,7 @@
         </section>
 
         @can('assignCaseworker', \App\Models\Beneficiary::class)
-            <section class="space-y-4" data-beneficiary-caseworker>
+            <section class="space-y-4" data-step="3" data-beneficiary-caseworker>
                 <h2 class="text-lg font-semibold">Caseworker assignment <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400">(optional)</span></h2>
                 <div class="min-w-0">
                     <label for="caseworker_id" class="mb-2 block text-sm font-medium">Caseworker</label>
@@ -153,7 +155,7 @@
             </section>
         @endcan
 
-        <section class="space-y-4">
+        <section class="space-y-4" data-step="1">
             <h2 class="text-lg font-semibold">Parent or guardian</h2>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -179,7 +181,7 @@
             </div>
         </section>
 
-        <section class="space-y-4">
+        <section class="space-y-4" data-step="2">
             <h2 class="text-lg font-semibold">Education</h2>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -210,7 +212,7 @@
             </div>
         </section>
 
-        <section class="space-y-4">
+        <section class="space-y-4" data-step="3">
             <h2 class="text-lg font-semibold">NFC Card <span class="text-sm font-normal text-zinc-500">(optional)</span></h2>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">The card will be linked when you save this beneficiary.</p>
             <input type="hidden" name="nfc_uid" data-nfc-pending-input value="{{ $pendingNfcUid }}">
@@ -222,6 +224,11 @@
                 <button type="button" data-nfc-remove @if (! $pendingNfcUid) hidden @endif
                         class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-semibold hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-600 dark:hover:bg-zinc-800">Remove card</button>
             </div>
+        </section>
+
+        <section class="rlc-step-review space-y-4" data-step="3">
+            <h2 class="text-lg font-semibold">Check before saving</h2>
+            <dl data-step-review="{{ json_encode([['full_name', 'Name'], ['beneficiary_id', 'Beneficiary ID'], ['guardian_name', 'Parent or guardian'], ['school', 'School']]) }}"></dl>
         </section>
 
         <div class="flex flex-wrap gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-700">

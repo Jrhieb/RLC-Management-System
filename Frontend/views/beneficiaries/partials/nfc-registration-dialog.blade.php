@@ -1,5 +1,5 @@
 {{-- Dito ginagabayan ang staff mula sa beneficiary selection hanggang sa pag-link ng NFC card. --}}
-<dialog data-nfc-dialog id="nfc-registration-dialog"
+<dialog data-phone-drawer data-nfc-dialog id="nfc-registration-dialog"
         aria-labelledby="nfc-registration-title" aria-describedby="nfc-registration-status"
         class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-violet-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:border-violet-900 dark:bg-zinc-900 dark:text-white">
     <div class="flex items-start justify-between gap-4 border-b border-violet-100 bg-violet-50 p-6 dark:border-violet-900 dark:bg-violet-950">

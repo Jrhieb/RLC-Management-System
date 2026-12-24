@@ -14,7 +14,7 @@
                     <tbody>
                         @foreach ($contacts as $contact)
                             <tr>
-                                <td class="whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($contact->contact_at, 'UTC')->timezone('Asia/Manila')->format('M d, Y g:i A') }}</td>
+                                <td class="whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($contact->contact_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</td>
                                 <td>{{ $contactMethods[$contact->method] ?? \Illuminate\Support\Str::headline($contact->method) }}</td>
                                 <td>{{ $contactOutcomes[$contact->outcome] ?? \Illuminate\Support\Str::headline($contact->outcome) }}</td>
                                 <td class="min-w-44 max-w-md">
@@ -47,7 +47,7 @@
                     <tbody>
                         @foreach ($appointments as $appointment)
                             <tr>
-                                <td class="whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M d, Y g:i A') }}</td>
+                                <td class="whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</td>
                                 <td>{{ $appointment->location_or_method }}</td>
                                 <td class="min-w-40 max-w-md whitespace-pre-line">{{ $appointment->instructions }}</td>
                                 <td>{{ $appointment->cancelled_at ? 'Cancelled or replaced' : 'Confirmed' }}</td>
@@ -62,7 +62,7 @@
     <section id="case-email-history" class="scroll-mt-20 space-y-2" aria-labelledby="case-email-history-title">
         <h3 id="case-email-history-title" class="font-semibold">Applicant email status</h3>
         @if ($feedbackSection === 'email')
-            <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
         @endif
         @if ($emails->isEmpty())
             <p class="text-sm text-zinc-600 dark:text-zinc-300">No applicant emails recorded.</p>
@@ -117,7 +117,7 @@
                     <tbody>
                         @foreach ($history as $event)
                             <tr>
-                                <td class="whitespace-nowrap">{{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }}</td>
+                                <td class="whitespace-nowrap">{{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</td>
                                 <td>{{ \Illuminate\Support\Str::headline($event->event) }}</td>
                                 <td>@include('applications.workspace-status', ['status' => $event->status])</td>
                                 <td>{{ $event->actor_name ?? '—' }}</td>

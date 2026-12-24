@@ -100,7 +100,7 @@
                     <li>
                         <p class="font-medium">{{ \Illuminate\Support\Str::headline($event->event) }}</p>
                         @if ($event->actor_name)<p>{{ $event->actor_name }}</p>@endif
-                        <p>{{ \App\Services\ApplicationWorkspace::label($event->status) }} · {{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>
+                        <p>{{ \App\Services\ApplicationWorkspace::label($event->status) }} · {{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }} PHT</p>
                     </li>
                 @empty
                     <li>No review history yet.</li>
@@ -108,7 +108,7 @@
             </ol>
         </section>
         </div>
-        @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+        @if (session('status'))<p role="status" data-rlc-toast>{{ session('status') }}</p>@endif
         @if ($errors->any())<div role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
         @if ($application->ppiApplication)
             <section class="space-y-2 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
@@ -166,7 +166,7 @@
             @php($activeAppointment = $appointments->firstWhere('cancelled_at', null))
             @php($maySchedule = ! $application->ppiApplication || (auth()->user()->isEligibleCaseworker() && (int) $application->assigned_caseworker_id === auth()->id() && in_array($application->status, ['for_assessment', 'needs_information'], true)))
             @foreach ($appointments as $appointment)
-                <p>{{ \Illuminate\Support\Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M d, Y g:i A') }} — {{ $appointment->location_or_method }}</p>
+                <p>{{ \Illuminate\Support\Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }} — {{ $appointment->location_or_method }}</p>
                 <p>{{ $appointment->instructions }} @if ($appointment->cancelled_at) (Cancelled or replaced) @endif</p>
             @endforeach
             @if ($maySchedule)
@@ -209,10 +209,10 @@
             <h2 id="contact-log-title">Private contact history</h2>
             @forelse ($contacts as $contact)
                 <article>
-                    <p>{{ \Illuminate\Support\Carbon::parse($contact->contact_at, 'UTC')->timezone('Asia/Manila')->format('M d, Y g:i A') }} · {{ $contact->actor_name ?? 'Former staff member' }}</p>
+                    <p>{{ \Illuminate\Support\Carbon::parse($contact->contact_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A') }} · {{ $contact->actor_name ?? 'Former staff member' }}</p>
                     <p>{{ str_replace('_', ' ', ucfirst($contact->method)) }} · {{ str_replace('_', ' ', ucfirst($contact->outcome)) }}</p>
                     <p>{{ $contact->summary }}</p>
-                    @if ($contact->follow_up_on)<p>Follow-up: {{ $contact->follow_up_on }}</p>@endif
+                    @if ($contact->follow_up_on)<p>Follow-up: {{ \Illuminate\Support\Carbon::parse($contact->follow_up_on)->format('M j, Y') }}</p>@endif
                     @if ($contact->private_notes)<p>Private notes: {{ $contact->private_notes }}</p>@endif
                 </article>
             @empty <p>No contacts recorded.</p> @endforelse

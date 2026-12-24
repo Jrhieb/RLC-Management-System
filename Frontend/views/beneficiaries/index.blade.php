@@ -177,12 +177,13 @@
         </header>
 
         @if (session('success'))
-            <div class="rlcr-success"><span role="status">{{ session('success') }}</span>
+            {{-- A message with an Undo button stays in the page. --}}
+        <div class="rlcr-success" role="status" @if (! session('archived_beneficiary_id')) data-rlc-toast @endif><span>{{ session('success') }}</span>
                 @include('beneficiaries.partials.archive-undo', ['returnTo' => $registryReturn])
             </div>
         @endif
         @if (session('error'))
-            <div role="alert" class="rlcr-bulk-error">{{ session('error') }}</div>
+            <div role="alert" data-rlc-toast class="rlcr-bulk-error">{{ session('error') }}</div>
         @endif
 
         <section aria-labelledby="rlcr-directory-title">
@@ -224,7 +225,9 @@
                                 <flux:icon.funnel class="size-5" />
                                 <span>Filters</span>
                             </summary>
-                            <div id="rlcr-filter-options" class="rlcr-filter-options">
+                            <div id="rlcr-filter-options" class="rlcr-filter-options" data-phone-drawer>
+                                <div class="rlcr-filter-heading"><h2>Filters</h2>
+                                    <button type="button" aria-label="Close filters" x-on:click="$el.closest('details').open = false; $refs.filters.focus()"><flux:icon.x-mark class="size-5" /></button></div>
                                 @if (! $isMyCaseload && $canAssign)
                                 <div class="rlcr-choice-filter rlcr-caseworker-filter">
                                     <label for="rlcr-caseworker">Caseworker:</label>
@@ -245,6 +248,7 @@
                                         <option value="inactive" @selected($status === 'inactive')>Inactive</option>
                                     </select>
                                 </div>
+                                <p class="rlcr-sort-note">Sorted by name, A&ndash;Z</p>
                                 <a data-registry-clear-filters data-registry-navigation href="{{ route($registryRoute, $clearFilters) }}">Clear filters</a>
                             </div>
                         </details>

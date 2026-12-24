@@ -1,7 +1,7 @@
 <section class="space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5" aria-labelledby="case-review-title">
     <h3 id="case-review-title" class="font-semibold">Review progress</h3>
     @if ($canAssess)
-        <form method="post" action="{{ route('applications.review', $application) }}#case-review-title" class="grid items-end gap-3 sm:grid-cols-[minmax(0,18rem)_auto] sm:justify-start">
+        <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.review', $application) }}#case-review-title" class="grid items-end gap-3 sm:grid-cols-[minmax(0,18rem)_auto] sm:justify-start">
             @csrf
             <flux:select name="review_status" label="Review status">
                 @foreach (\App\Models\BeneficiaryApplication::CASEWORKER_REVIEW_STATUSES as $value => $label)
@@ -28,18 +28,18 @@
 </section>
 
 @if ($feedbackSection === 'assessment-form' && ! $canAssess)
-    <p id="case-assessment-form" role="status" class="scroll-mt-20 rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+    <p id="case-assessment-form" role="status" data-rlc-toast class="scroll-mt-20 rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
 @endif
 @if ($feedbackSection === 'information' && $application->status !== 'for_assessment')
-    <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+    <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
 @endif
 @if ($canAssess)
     <section id="case-assessment-form" class="scroll-mt-20 space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5" aria-labelledby="case-findings-title">
         <h3 id="case-findings-title" class="font-semibold">Assessment form</h3>
         @if ($feedbackSection === 'assessment-form')
-            <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
         @endif
-        <form method="post" action="{{ route('applications.assess', $application) }}#case-assessment-form" class="space-y-4">
+        <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.assess', $application) }}#case-assessment-form" class="space-y-4">
             @csrf
             <input type="hidden" name="_work_section" value="assessment">
             @if ($ppi)
@@ -78,7 +78,7 @@
     @if ($application->status === 'for_assessment')
         <details class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700 sm:p-5" @if ($sourceForm === 'information') open @endif>
             <summary class="cursor-pointer font-medium">Request more information</summary>
-            <form method="post" action="{{ route('applications.information', $application) }}#case-assessment" class="space-y-3">
+            <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.information', $application) }}#case-assessment" class="space-y-3">
                 @csrf
                 <input type="hidden" name="_work_section" value="information">
                 <flux:textarea name="findings" label="Information needed" maxlength="10000" required>{{ $sourceForm === 'information' ? old('findings') : '' }}</flux:textarea>

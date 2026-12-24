@@ -40,12 +40,12 @@ class ApplicationContactTest extends TestCase
             ->assertSeeInOrder(['Assessment', 'Contacts & appointments', 'Record a manual contact', 'Private contact history', 'Appointment history', 'Applicant email status', 'Review history'])
             ->assertSee('Contact recorded.')
             ->assertSee('Synthetic private note')
-            ->assertSee('Nov 16, 2026 2:30 PM')
+            ->assertSee('Nov 16, 2026, 2:30 PM')
             ->assertSee('role="region" aria-labelledby="case-contact-history-title"', false);
         if (is_string($fixtures) && $fixtures !== '') {
             file_put_contents($fixtures.'/current-caseworker-application.html', $response->getContent());
         }
-        $this->actingAs($director)->get(route('applications.show', $application))->assertOk()->assertSee('Synthetic private note')->assertSee('Nov 16, 2026 2:30 PM');
+        $this->actingAs($director)->get(route('applications.show', $application))->assertOk()->assertSee('Synthetic private note')->assertSee('Nov 16, 2026, 2:30 PM');
         $this->actingAs($other)->get(route('applications.show', $application))->assertForbidden();
     }
 

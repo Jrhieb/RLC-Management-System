@@ -31,6 +31,7 @@ body:has(.rlcp-scheduling) {
     --workspace-muted: var(--rlc-surface-soft, #f6f0f1);
     --workspace-secondary-ink: var(--rlc-muted, #69585d);
     --workspace-primary: #aa122c;
+    --workspace-primary-text: var(--workspace-primary);
     --workspace-danger: #a5182b;
     --activity-physical: #267547;
     --activity-cognitive: #285ea2;
@@ -42,11 +43,13 @@ body:has(.rlcp-scheduling) {
     --workspace-muted: var(--rlc-surface-soft, #362b30);
     --workspace-secondary-ink: var(--rlc-muted, #d2c3c8);
     --workspace-danger: #f7a5af;
+    --workspace-primary-text: #ff8a97;
     --activity-physical: #69c691;
     --activity-cognitive: #8ab6f1;
     --activity-social: #c5a1ee;
     --activity-spiritual: #f98fac;
 }
+.dark body:has(.rlcp-scheduling) .text-primary { color: var(--workspace-primary-text); }
 
 .rlcp-workspace-enhanced > .rlcp-workspace-fallback { display: none; }
 .rlcp-scheduling { min-width: 0; }
@@ -214,7 +217,7 @@ body:has(.rlcp-scheduling) {
 
 .rlcp-beneficiary-tabs button[aria-pressed="true"] {
     border-bottom-color: var(--workspace-primary);
-    color: var(--workspace-primary);
+    color: var(--workspace-primary-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -250,3 +253,15 @@ html:has(.activity-view)::view-transition-old(root),
 html:has(.activity-view)::view-transition-new(root) {
     animation: none;
 }
+
+.activity-overdue { padding: 14px 16px; border: 1px solid color-mix(in srgb, #d97706 40%, transparent); border-radius: .875rem; background: color-mix(in srgb, #d97706 9%, transparent); font-size: .875rem; }
+.activity-overdue h2 { font-size: .9375rem; font-weight: 650; }
+.activity-overdue p, .activity-overdue small { color: var(--workspace-secondary-ink); }
+.activity-overdue details { margin-block-start: 8px; }
+.activity-overdue summary { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-weight: 600; cursor: pointer; }
+.activity-overdue summary::before { content: "›"; margin-inline-end: 8px; }
+.activity-overdue details[open] summary::before { rotate: 90deg; }
+.activity-overdue ul { max-block-size: 18rem; overflow-y: auto; }
+.activity-overdue li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; border-block-start: 1px solid var(--workspace-border); }
+.activity-overdue li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) { .activity-overdue button { min-block-size: 40px; } }

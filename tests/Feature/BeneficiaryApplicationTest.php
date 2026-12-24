@@ -58,7 +58,7 @@ class BeneficiaryApplicationTest extends TestCase
         $application = BeneficiaryApplication::submit(['guardian_name' => 'Test Guardian', 'contact_number' => '09123456789', 'barangay' => 'Test', 'municipality' => 'Test City', 'reason' => 'Synthetic request']);
         $director = User::factory()->create(['role' => 'project_director']);
         $worker = User::factory()->create();
-        $this->actingAs($director)->get(route('applications.index'))->assertOk()->assertSee('Test Guardian');
+        $this->actingAs($director)->getJson(route('program-application'))->assertOk()->assertJsonPath('rows.0.name', 'Test Guardian');
         $this->get(route('applications.show', $application))->assertOk()->assertSee('Synthetic request')->assertHeader('Cache-Control', 'no-store, private');
         $this->actingAs($worker)->get(route('applications.index'))->assertForbidden();
         $this->get(route('applications.show', $application))->assertForbidden();
@@ -91,7 +91,7 @@ class BeneficiaryApplicationTest extends TestCase
         $this->assertSame('email', $application->preferred_contact);
         $this->assertDatabaseHas('beneficiary_application_audits', ['beneficiary_application_id' => $application->id, 'event' => 'submitted']);
         $director = User::factory()->create(['role' => 'project_director']);
-        $this->actingAs($director)->get(route('applications.index'))->assertOk()->assertSee('Synthetic Guardian');
+        $this->actingAs($director)->getJson(route('program-application'))->assertOk()->assertJsonPath('rows.0.name', 'Synthetic Guardian');
         $this->getJson(route('dashboard.notifications'))->assertJsonFragment(['title' => 'Application awaiting review']);
         Mail::assertNothingOutgoing();
     }

@@ -14,13 +14,13 @@
     --rlcp-table-header: #fafafa;
     --rlcp-table-divider: #e5e5e5;
     --rlcp-link: #6b4226;
-    --rlcp-primary: #b91c1c;
-    --rlcp-primary-hover: #991b1b;
+    --rlcp-primary: #aa122c;
+    --rlcp-primary-hover: #8a0e23;
     --rlcp-primary-text: #ffffff;
     --rlcp-highlight: #fdeaea;
-    --rlcp-highlight-text: #b91c1c;
+    --rlcp-highlight-text: #aa122c;
     --rlcp-focus-ring: #6b4226;
-    --rlcp-focus-wash: #b91c1c20;
+    --rlcp-focus-wash: #aa122c20;
     --rlcp-shadow-ink: #6b422610;
     --rlcp-shadow-faint: #6b422608;
     --rlcp-overlay: #18181880;
@@ -33,9 +33,9 @@
     --color-violet-200: #e4c3a8;
     --color-violet-300: #d9a4a4;
     --color-violet-400: #f3a6a6;
-    --color-violet-500: #b91c1c;
-    --color-violet-600: #b91c1c;
-    --color-violet-700: #991b1b;
+    --color-violet-500: #aa122c;
+    --color-violet-600: #aa122c;
+    --color-violet-700: #8a0e23;
     --color-violet-800: #6b4226;
     --color-violet-900: #592626;
     --color-violet-950: #30201c;
@@ -89,8 +89,8 @@
     --rlcp-focus: var(--rlcp-focus-ring);
     --rlcp-emblem-tint: var(--rlcp-highlight);
     --rlcp-emblem-ink: var(--rlcp-highlight-text);
-    --color-accent: #b91c1c;
-    --color-accent-content: #b91c1c;
+    --color-accent: #aa122c;
+    --color-accent-content: #aa122c;
     --color-accent-foreground: #ffffff;
 }
 
@@ -174,7 +174,7 @@ body.rlc-shell.rlcp-staff-brand [data-flux-main] thead th:not(:last-child) {
     box-shadow: 0 8px 22px #00000020;
 }
 .rlcp-dashboard-brand .rlc-bar {
-    background: linear-gradient(180deg, #cc2929, #b91c1c);
+    background: linear-gradient(180deg, #cc2929, #aa122c);
 }
 .dark .rlcp-dashboard-brand .rlc-bar {
     background: linear-gradient(180deg, #ef6262, #d94343);
@@ -208,7 +208,7 @@ body.rlc-shell.rlcp-staff-brand [data-flux-main] thead th:not(:last-child) {
 }
 .dark .rlcp-dashboard-brand .rlc-landscape {
     background:
-        radial-gradient(ellipse at 95% 30%, #b91c1c40, transparent 62%),
+        radial-gradient(ellipse at 95% 30%, #aa122c40, transparent 62%),
         linear-gradient(180deg, #6b422645, transparent);
 }
 .dark .rlcp-dashboard-brand .rlc-mountain-back {
@@ -312,7 +312,7 @@ html:not(.dark) .rlc-shell:has(> .rlc-dashboard-topbar) {
     .rlc-shell > .rlc-dashboard-topbar { min-block-size: 124px; }
 }
 @media (max-width: 480px) {
-    .rlc-shell > .rlc-dashboard-topbar { min-block-size: 176px; }
+    .rlc-shell > .rlc-dashboard-topbar { min-block-size: 63px; }
 }
 
 /* Applications and beneficiaries: view switcher, status menu, grouped details */
@@ -382,7 +382,7 @@ html:not(.dark) .rlc-shell:has(> .rlc-dashboard-topbar) {
 .rlcp-status-menu { min-width: 13rem; padding: 5px; border-radius: 12px; }
 .rlcp-status-menu [role="menuitem"] { min-height: 38px; border-radius: 8px; cursor: pointer; }
 .rlcp-status-menu [role="menuitem"][data-highlighted] { background: color-mix(in srgb, #aa122c 12%, var(--rlcp-surface)); color: var(--rlcp-text); }
-.rlcp-status-error { display: block; color: #b91c1c; font-size: .8125rem; }
+.rlcp-status-error { display: block; color: #aa122c; font-size: .8125rem; }
 .dark .rlcp-status-error { color: #fca5a5; }
 .rlcp-status-warnings { display: grid; gap: 4px; margin: 0; padding: 12px 16px 12px 32px; border-radius: 10px; background: #fff0d5; color: #6b4226; font-size: .875rem; list-style: disc; }
 .dark .rlcp-status-warnings { background: #453018; color: #fde7bd; }
@@ -405,3 +405,25 @@ html:not(.dark) .rlc-shell:has(> .rlc-dashboard-topbar) {
 
 .wla-sheet-bar h1 { text-transform: uppercase; }
 body.rlcp-staff-brand .rlc-registry.rlc-registry-index .rlcr-tabs { align-items: center; gap: 12px; padding: 0; border-bottom: 0; }
+
+/* Every staff page: the same card, spacing and title. */
+.staff-page {
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin-inline: auto;
+    padding: clamp(.875rem, 1.5vw, 1.25rem);
+    border: 1px solid var(--rlcp-border);
+    border-radius: 1rem;
+    background: var(--rlcp-surface);
+}
+.staff-page--form > * { max-inline-size: 48rem; }
+:is(.staff-page, .rlc-staff-intro, .rlc-registry .rlcr-header) h1 {
+    font-size: 1.75rem;
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+    text-transform: uppercase;
+}
+@media (max-width: 639px) {
+    body.rlc-shell :is(.staff-page, .rlc-staff-intro, .activity-panel, [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-header) h1, .wla-toolbar h1, .wla-sheet-bar h1 { font-size: 1.375rem; }
+}

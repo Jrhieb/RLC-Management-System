@@ -20,6 +20,7 @@ class ApplicationStageService
         private ApplicationEnrollment $enrollment,
         private PpiApplicationStatusService $intakeStatuses,
         private RetentionDueDate $retention,
+        private ApplicationUndo $undo,
     ) {}
 
     /**
@@ -90,6 +91,7 @@ class ApplicationStageService
                 return $record;
             }
 
+            $original = $record->getRawOriginal();
             match ($stage) {
                 ApplicationStage::NeedsInformation => $this->needInformation($record, $note),
                 ApplicationStage::Approved => $this->close($record, 'approved', $actor),
@@ -106,6 +108,8 @@ class ApplicationStageService
                 'event' => $director ? 'director_'.$stage->value : 'status_changed', 'status' => $record->status, 'created_at' => now(),
             ]);
 
+            // A decision by the Director is confirmed first and may enroll a child, so it has no Undo.
+            $director ? $this->undo->forget() : $this->undo->remember($record, $original, $actor, $auditId);
             if ($stage === ApplicationStage::ForApproval) {
                 $this->notifications->applicationReadyForReview($record, $actor, $auditId);
             } elseif ($director) {

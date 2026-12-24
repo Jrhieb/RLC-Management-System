@@ -1,9 +1,9 @@
 <x-layouts::app title="Records Retention">
-    <div class="mx-auto max-w-5xl space-y-5 p-5">
+    <div class="staff-page space-y-5">
         <h1 class="text-2xl font-semibold">Records Retention</h1>
         <p>Review records flagged for retention. Any approved disposal requires a separate Director authorization.</p>
         @if (session('status'))
-            <p role="status">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast>{{ session('status') }}</p>
         @endif
         @if ($errors->any())
             <p role="alert">{{ $errors->first() }}</p>
@@ -11,9 +11,9 @@
         @forelse ($reviews as $review)
             <section class="space-y-3 rounded-xl border p-4 dark:border-zinc-700">
                 <h2 class="font-semibold">Application #{{ $review->beneficiary_application_id }}</h2>
-                <p>{{ ucfirst($review->classification) }} · Due {{ $review->due_at }} · {{ ucfirst(str_replace('_', ' ', $review->status)) }}</p>
+                <p>{{ ucfirst($review->classification) }} · Due {{ $review->due_at ? \Illuminate\Support\Carbon::parse($review->due_at)->format('M j, Y') : 'not set' }} · {{ ucfirst(str_replace('_', ' ', $review->status)) }}</p>
                 @if ($review->next_review_at)
-                    <p>On hold · Next review {{ $review->next_review_at }}</p>
+                    <p>On hold · Next review {{ $review->next_review_at ? \Illuminate\Support\Carbon::parse($review->next_review_at)->format('M j, Y') : 'not set' }}</p>
                 @endif
                 @if (auth()->user()->isProjectDirector())
                     @if (in_array($review->status, ['due', 'assigned'], true))

@@ -1,6 +1,6 @@
 {{-- Dito makikita ang card lookup result para malaman kung may beneficiary nang naka-link. --}}
 <x-layouts::app :title="'NFC Lookup'">
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-8">
+    <div class="staff-page staff-page--form space-y-6">
         <div>
             <h1 class="text-3xl font-bold">NFC Lookup</h1>
             <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">

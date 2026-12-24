@@ -395,7 +395,7 @@ class AssistanceReleaseIntegrityTest extends TestCase
         $this->assertArrayNotHasKey('unsupported_state', $row->getAttributes());
         $display = Carbon::createFromFormat('!Y-m-d\TH:i', $pht, 'Asia/Manila');
         $this->get(route('beneficiaries.show', $this->beneficiary))->assertOk()
-            ->assertSee($display->format('M d, Y · g:i A').' PHT');
+            ->assertSee($display->format('M j, Y, g:i A').' PHT');
         $month = $display->format('Y-m');
         $row = fn (string $month) => collect($this->getJson(route('assistance.index', ['month' => $month]))->assertOk()->json('rows'))
             ->firstWhere('id', $this->beneficiary->id);

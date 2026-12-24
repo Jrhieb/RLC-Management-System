@@ -1,6 +1,6 @@
 {{-- Dito ikinakabit ang detalye ng assistance release sa tamang beneficiary bago i-record. --}}
 <x-layouts::app :title="'Record Assistance Release'">
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-8">
+    <div class="staff-page staff-page--form space-y-6">
         <div>
             <a href="{{ route('beneficiaries.show', $beneficiary) }}"
                class="text-sm text-violet-600 dark:text-violet-400">

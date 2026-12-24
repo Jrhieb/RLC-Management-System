@@ -271,33 +271,6 @@ function mountRecordDialogs(root, signal) {
 }
 
 // Sinusubaybayan ang unsaved edits para makapag-confirm muna bago umalis sa form.
-export function watchBeneficiaryForm(form) {
-    const lifetime = new AbortController();
-    const { signal } = lifetime;
-    const snapshot = () => JSON.stringify([...new FormData(form)].map(([key, value]) => {
-        if (typeof value === "string") return [key, value];
-        // FormData creates a new empty File, including a new timestamp, for an unselected input.
-        return [key, !value.name && value.size === 0 ? null : [value.name, value.size, value.lastModified]];
-    }));
-    let initial = snapshot();
-    form.addEventListener("beneficiary-form-prefilled", () => { initial = snapshot(); }, { signal });
-    let submitted = false;
-    const dirty = () => !submitted && initial !== snapshot();
-    window.addEventListener("beforeunload", (event) => {
-        if (!dirty()) return;
-        event.preventDefault();
-        event.returnValue = "";
-    }, { signal });
-    window.addEventListener("pageshow", () => { submitted = false; }, { signal });
-    document.addEventListener("livewire:navigate", (event) => {
-        if (dirty() && !window.confirm("Leave without saving your changes?")) event.preventDefault();
-    }, { signal });
-    form.addEventListener("submit", (event) => {
-        if (!event.defaultPrevented) submitted = true;
-    }, { signal });
-    return () => lifetime.abort();
-}
-
 export function mountRegistry(root) {
     const form = root.querySelector("form.rlcr-search-form, [data-caseload-search]");
     if (!form) return () => {};
@@ -351,6 +324,8 @@ export function mountRegistry(root) {
     const search = new RegistryLiveSearch({
         pending() {
             model().refreshing = true;
+            // The rows cascade in on arrival only, never while someone searches.
+            root.dataset.rlcSettled = "";
             const results = root.querySelector("[data-registry-results]");
             results.inert = true;
             results.setAttribute("aria-busy", "true");
@@ -540,15 +515,7 @@ export function mountRegistry(root) {
 if (typeof document !== "undefined") {
     let cleanup;
     let activeRoot;
-    let cleanupForm;
-    let activeForm;
     const initialize = () => {
-        const form = document.querySelector("[data-beneficiary-unsaved]");
-        if (form !== activeForm) {
-            cleanupForm?.();
-            activeForm = form;
-            cleanupForm = form ? watchBeneficiaryForm(form) : null;
-        }
         const root = document.querySelector("[data-registry-selection]");
         if (root === activeRoot) return;
         cleanup?.();

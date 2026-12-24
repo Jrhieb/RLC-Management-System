@@ -2,15 +2,17 @@ import { Check, Gift, GraduationCap, HeartPulse, ListFilter, Nfc, PackageOpen } 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SheetSkeletonRows, SkeletonLines, useFirstEntrance } from "@/components/loading-rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { manilaDate, workspaceRequest } from "./activity-workspace-api";
 import { useCardReader, usePhoneNfc } from "./nfc-card";
 import { WlaExport, WlaTopBar } from "./wla";
-import { ScanPortrait, sessionUrl, useBottomSheet } from "./wla-scanner";
+import { TapArea, sessionUrl, useTapped } from "./wla-scanner";
+import { ActionMenu, DrawerGrip, useBottomSheet } from "@/components/bottom-drawer";
+import { closeToast, showToast } from "./toasts";
 import { WorkspaceTabs } from "./workspace-tabs";
 import "../css/wla.css";
 
@@ -77,6 +79,10 @@ export function AssistanceSheet({ node }: { node: HTMLElement }) {
 
     const term = search.trim().toLowerCase();
     const filtered = Boolean(term) || caseworker !== undefined;
+    const entrance = useFirstEntrance(!!data);
+    // Phones show the name with its ID and the four types, so nothing scrolls sideways.
+    const phone = useBottomSheet();
+    const columns = phone ? categories.length + 1 : categories.length + 4;
     const rows = data?.rows.filter(row => (caseworker === undefined || row.caseworkerId === caseworker)
         && (!term || row.name.toLowerCase().includes(term) || row.reference.toLowerCase().includes(term))) ?? [];
     const sum = (count: (row: Row) => number) => rows.reduce((total, row) => total + count(row), 0);
@@ -101,57 +107,50 @@ export function AssistanceSheet({ node }: { node: HTMLElement }) {
                         setDrawer({});
                     }}><Nfc aria-hidden="true" strokeWidth={1.5} /></Button>
                 </TooltipTrigger><TooltipContent>Release assistance</TooltipContent></Tooltip>
-                {!!data?.caseworkers.length && <DropdownMenu>
-                    <Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild>
-                        <Button className="wla-sheet-control" data-filter-active={caseworker !== undefined} variant="outline" size="icon" type="button" aria-label="Filter by caseworker">
-                            <ListFilter aria-hidden="true" strokeWidth={1.5} />
-                        </Button>
-                    </DropdownMenuTrigger></TooltipTrigger><TooltipContent>Filter by caseworker</TooltipContent></Tooltip>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Caseworker</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => setCaseworker(undefined)}>All caseworkers {caseworker === undefined && <Check aria-hidden="true" />}</DropdownMenuItem>
-                        {data.caseworkers.map(worker => <DropdownMenuItem key={worker.id} onSelect={() => setCaseworker(worker.id)}>
-                            {worker.name} {caseworker === worker.id && <Check aria-hidden="true" />}
-                        </DropdownMenuItem>)}
-                    </DropdownMenuContent>
-                </DropdownMenu>}
+                {!!data?.caseworkers.length && <ActionMenu title="Filter by caseworker" tooltip="Filter by caseworker" heading={<DropdownMenuLabel>Caseworker</DropdownMenuLabel>}
+                    trigger={<Button className="wla-sheet-control" data-filter-active={caseworker !== undefined} variant="outline" size="icon" type="button" aria-label="Filter by caseworker">
+                        <ListFilter aria-hidden="true" strokeWidth={1.5} />
+                    </Button>}
+                    entries={[
+                        { key: "all", label: "All caseworkers", current: caseworker === undefined, onSelect: () => setCaseworker(undefined) },
+                        ...data.caseworkers.map(worker => ({ key: String(worker.id), label: worker.name, current: caseworker === worker.id, onSelect: () => setCaseworker(worker.id) })),
+                    ]} />}
                 <WlaExport endpoint={node.dataset.exportUrl!} month={month} caseworkers={data?.caseworkers} activeCaseworker={caseworker} report="assistance" />
             </nav>
         </header>
         <WorkspaceTabs node={node} url={node.dataset.url} label="Activity views" />
         {caseworker !== undefined && <p className="wla-feedback">Caseworker: {data?.caseworkers.find(worker => worker.id === caseworker)?.name}</p>}
         {error && <div className="wla-feedback" role="alert">{error} <Button variant="outline" size="sm" onClick={refresh}>Retry</Button></div>}
-        {loading && !data && <div role="status"><span className="sr-only">Loading assistance sheet</span><Skeleton className="h-36 w-full" /></div>}
-        {data && <div className="wla-scroll" tabIndex={0} role="region" aria-label="Monthly assistance sheet" aria-busy={loading}>
-            <table className="wla-sheet wla-assistance-sheet">
-                <colgroup><col className="wla-number-column" /><col className="wla-id-column" /><col className="wla-name-column" />
+        {loading && !data && <p className="sr-only" role="status">Loading assistance sheet</p>}
+        {(data || loading) && <div className="wla-scroll" tabIndex={0} role="region" aria-label="Monthly assistance sheet" aria-busy={loading}>
+            <table className={"wla-sheet " + (phone ? "wla-phone-sheet" : "wla-assistance-sheet")}>
+                {!phone && <colgroup><col className="wla-number-column" /><col className="wla-id-column" /><col className="wla-name-column" />
                     {categories.map(({ key }) => <col key={key} />)}<col className="wla-assistance-total" />
-                </colgroup>
+                </colgroup>}
                 <thead>
-                    <tr className="wla-sections"><th colSpan={3}>Beneficiary Roster</th><th colSpan={categories.length}>Assistance Released</th><th>Monthly Total</th></tr>
-                    <tr><th scope="col">No.</th><th scope="col">Beneficiary ID</th><th scope="col">Beneficiary Name</th>
+                    {!phone && <tr className="wla-sections"><th colSpan={3}>Beneficiary Roster</th><th colSpan={categories.length}>Assistance Released</th><th>Monthly Total</th></tr>}
+                    <tr>{phone ? <th scope="col">Beneficiary</th> : <><th scope="col">No.</th><th scope="col">Beneficiary ID</th><th scope="col">Beneficiary Name</th></>}
                         {categories.map(({ key, label, icon: Icon }) => <th scope="col" key={key}>
-                            <span className="inline-flex items-center gap-1.5"><Icon size={16} strokeWidth={1.75} aria-hidden="true" />{label}</span>
+                            <span className={phone ? "wla-phone-head" : "inline-flex items-center gap-1.5"}><Icon size={phone ? 20 : 16} strokeWidth={1.75} aria-hidden="true" />{phone && key === "other" ? "Other" : label}</span>
                         </th>)}
-                        <th scope="col">Total</th>
+                        {!phone && <th scope="col">Total</th>}
                     </tr>
                 </thead>
-                <tbody>
+                <tbody className={entrance}>
                     {rows.map(row => <tr key={row.id}>
-                        <td>{row.number}</td>
-                        <td>{row.reference}</td>
+                        {!phone && <><td>{row.number}</td><td>{row.reference}</td></>}
                         <td><button type="button" className="wla-name" onClick={event => {
                             opener.current = event.currentTarget;
                             setDrawer({ person: row });
-                        }}>{row.name}</button></td>
+                        }}>{row.name}{phone && <small>{row.reference}</small>}</button></td>
                         {categories.map(({ key, label }) => <td key={key}>
                             {row.counts[key] > 0 && <span className="wla-released" role="img" aria-label={`${label}: ${row.counts[key]} released`}>
                                 <Check size={16} strokeWidth={2.25} aria-hidden="true" />{row.counts[key] > 1 && row.counts[key]}
                             </span>}
                         </td>)}
-                        <td>{row.total || ""}</td>
+                        {!phone && <td>{row.total || ""}</td>}
                     </tr>)}
-                    {!rows.length ? <tr className="wla-empty-row"><td colSpan={categories.length + 4}>
+                    {!data ? <SheetSkeletonRows columns={columns} /> : !rows.length ? <tr className="wla-empty-row"><td colSpan={columns}>
                         <div className="wla-empty">
                             <div className="wla-empty-symbol"><Gift size={28} strokeWidth={1.4} aria-hidden="true" /></div>
                             <h2>{filtered ? "No matching beneficiaries" : "No beneficiaries this month"}</h2>
@@ -159,14 +158,14 @@ export function AssistanceSheet({ node }: { node: HTMLElement }) {
                             {filtered && <Button size="sm" variant="outline" type="button" onClick={() => { setSearch(""); setCaseworker(undefined); }}>Clear filters</Button>}
                         </div>
                     </td></tr> : <tr className="wla-sheet-spacer" aria-hidden="true">
-                        {Array.from({ length: categories.length + 4 }, (_, column) => <td key={column} />)}
+                        {Array.from({ length: columns }, (_, column) => <td key={column} />)}
                     </tr>}
                 </tbody>
-                <tfoot><tr>
-                    <th colSpan={3} scope="row">{filtered ? "Roster releases" : "Total releases"}</th>
+                {data && <tfoot><tr>
+                    <th colSpan={phone ? 1 : 3} scope="row">{phone ? "Total" : filtered ? "Roster releases" : "Total releases"}</th>
                     {categories.map(({ key }) => <td key={key}>{sum(row => row.counts[key])}</td>)}
-                    <td>{sum(row => row.total)}</td>
-                </tr></tfoot>
+                    {!phone && <td>{sum(row => row.total)}</td>}
+                </tr></tfoot>}
             </table>
         </div>}
         <p className="wla-legend"><Check size={16} aria-hidden="true" /> Released <span>A number means more than one release this month</span></p>
@@ -178,6 +177,8 @@ export function AssistanceSheet({ node }: { node: HTMLElement }) {
     </div>;
 }
 
+const releaseTime = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", timeStyle: "short" });
+
 /** With a person, only that person's card is accepted. Without one, any card is, and the choices stay for the next tap. */
 function ReleaseDrawer({ node, person, recorded, close }: {
     node: HTMLElement; person?: Row; recorded: () => void; close: () => void;
@@ -188,7 +189,8 @@ function ReleaseDrawer({ node, person, recorded, close }: {
     const [item, setItem] = useState("");
     const [quantity, setQuantity] = useState("1");
     const [saving, setSaving] = useState(0);
-    const [feedback, setFeedback] = useState<Person & { text: string; created: boolean; key: number }>();
+    const [feedback, setFeedback] = useTapped();
+    const [last, setLast] = useState<Person>();
     const [message, setMessage] = useState("");
     const [history, setHistory] = useState<Release[]>();
     const [historyError, setHistoryError] = useState("");
@@ -202,10 +204,10 @@ function ReleaseDrawer({ node, person, recorded, close }: {
         : category === "other" && !item.trim() ? "Describe the assistance first."
         : !Number.isInteger(count) || count < 1 || count > 100_000 ? "Enter a quantity from 1 to 100,000." : "";
     const ready = canRelease && !problem;
-    const subject = person?.id ?? feedback?.id;
+    const subject = person?.id ?? last?.id;
 
-    function release(uid?: string) {
-        const { category: type, item: description, quantity: amount } = form.current;
+    function release(uid?: string, choices = form.current) {
+        const { category: type, item: description, quantity: amount } = choices;
         const label = categories.find(entry => entry.key === type)?.label;
         setMessage("");
         setSaving(value => value + 1);
@@ -217,14 +219,20 @@ function ReleaseDrawer({ node, person, recorded, close }: {
                     body: JSON.stringify({ category: type, item_name: description.trim() || null, quantity: Number(amount), nfc_uid: uid, beneficiary_id: person?.id }),
                 });
                 const created = result.result === "created";
-                setFeedback({ ...result.beneficiary, created, key: Date.now(), text: created ? `${label} recorded` : `${label}: Already recorded today` });
+                setLast(result.beneficiary);
+                setFeedback({ ...result.beneficiary, key: Date.now(), again: !created, text: created ? `${label} recorded · ${releaseTime.format(new Date())}` : `${label} already recorded today` });
+                closeToast("release");
+                showToast(created
+                    ? { tone: "good", title: `${label} recorded`, text: `${result.beneficiary.name} · ${uid ? "NFC" : "Manual"}` }
+                    : { tone: "info", title: "Already recorded today", text: `${result.beneficiary.name} has a ${label} release today.` });
                 setRevision(value => value + 1);
                 if (created) recorded();
             } catch (failure) {
                 const { status, message: reason } = failure as Error & { status?: number };
                 setFeedback(undefined);
-                setMessage(!status || status >= 500 || status === 429
-                    ? "The release could not be confirmed. Try again; it will not be recorded twice today." : reason);
+                showToast(!status || status >= 500 || status === 429
+                    ? { id: "release", tone: "bad", title: "Release not confirmed", text: "Trying again will not record it twice today.", action: { label: "Try again", run: () => release(uid, choices) } }
+                    : { id: "release", tone: "bad", title: reason });
             } finally {
                 setSaving(value => value - 1);
             }
@@ -240,7 +248,7 @@ function ReleaseDrawer({ node, person, recorded, close }: {
         setQuantity(form.current.quantity);
         if (!form.current.category || (form.current.category === "other" && !form.current.item.trim())) {
             setFeedback(undefined);
-            setMessage(form.current.category ? "Describe the assistance first. Nothing was recorded." : "Choose the type of assistance first. Nothing was recorded.");
+            showToast({ id: "release", tone: "bad", title: form.current.category ? "Describe the assistance first" : "Choose the type of assistance first", text: "Nothing was recorded." });
             return;
         }
         release(uid);
@@ -260,16 +268,14 @@ function ReleaseDrawer({ node, person, recorded, close }: {
     }, [node, subject, revision]);
 
     return <Sheet open onOpenChange={value => { if (!value) close(); }}>
-        <SheetContent side={bottomSheet ? "bottom" : "right"} className={"rlcp-scheduling w-full overflow-y-auto " + (bottomSheet
-            ? "max-h-[85dvh] overscroll-contain pb-[env(safe-area-inset-bottom)]"
-            : "max-w-sm")} onOpenAutoFocus={event => {
+        <SheetContent side={bottomSheet ? "bottom" : "right"} className={"rlcp-scheduling w-full overflow-y-auto " + (bottomSheet ? "rlc-drawer" : "max-w-sm")} onOpenAutoFocus={event => {
             event.preventDefault();
             title.current?.focus({ preventScroll: true });
         }}>
-            <SheetHeader>
+            <DrawerGrip enabled={bottomSheet} onClose={close}><SheetHeader>
                 <SheetTitle ref={title} tabIndex={-1}>{person?.name ?? "Release assistance"}</SheetTitle>
                 <SheetDescription>{person ? "Beneficiary ID " + person.reference : "Choose the assistance, then tap each beneficiary's card."}</SheetDescription>
-            </SheetHeader>
+            </SheetHeader></DrawerGrip>
             <div className="grid gap-6 px-4 pb-4">
                 {!canRelease && <p className="bg-muted p-4 text-sm">This beneficiary is not active, so new assistance cannot be recorded.</p>}
                 {canRelease && <>
@@ -297,20 +303,8 @@ function ReleaseDrawer({ node, person, recorded, close }: {
                 </fieldset>
                 <section aria-label="NFC release" className="grid gap-2">
                     <h3 className="text-sm font-medium">2. Tap the card</h3>
-                    <div className="grid justify-items-center gap-3 bg-muted p-4 text-center" role="status">
-                        {feedback && !saving ? <>
-                            <ScanPortrait key={feedback.key} person={feedback} photo={feedback.photo} />
-                            <div className="grid justify-items-center gap-1 text-sm">
-                                <strong>{feedback.name}</strong>
-                                <span className={"inline-flex items-center gap-1 " + (feedback.created ? "wla-release-done" : "")}>
-                                    {feedback.created && <Check size={16} strokeWidth={2.25} aria-hidden="true" />}{feedback.text}
-                                </span>
-                            </div>
-                        </> : <>
-                            <Nfc aria-hidden="true" strokeWidth={1.15} className={"size-16 " + (ready ? "text-primary motion-safe:animate-pulse" : "text-muted-foreground")} />
-                            <p className="text-sm font-medium">{saving ? "Recording…" : problem || "Waiting for card…"}</p>
-                        </>}
-                    </div>
+                    <TapArea tapped={saving ? undefined : feedback} ready={ready} waiting={saving ? "Recording…"
+                        : problem || <>Waiting for card… <strong>{categories.find(entry => entry.key === category)?.label}</strong></>} />
                     {message && <p className="text-sm text-destructive" role="alert">{message}</p>}
                     {phone.supported && <Button variant="outline" type="button" disabled={!ready && !phone.active} onClick={() => { setMessage(""); if (phone.active) phone.stop(); else void phone.start(); }}>
                         {phone.active ? "Stop phone NFC" : "Start phone NFC"}
@@ -330,9 +324,9 @@ function ReleaseDrawer({ node, person, recorded, close }: {
                 </section>
                 </>}
                 {subject && <section className="grid gap-2" aria-label="Release history">
-                    <h3 className="text-sm font-medium">{person ? "Release history" : `Release history of ${feedback?.name}`}</h3>
+                    <h3 className="text-sm font-medium">{person ? "Release history" : `Release history of ${last?.name}`}</h3>
                     {historyError ? <p className="text-sm" role="alert">{historyError}</p>
-                        : !history ? <Skeleton className="h-12 w-full" />
+                        : !history ? <SkeletonLines />
                         : !history.length ? <p className="text-sm text-muted-foreground">No assistance released yet.</p>
                         : <ul className="divide-y">{history.map(entry => <li key={entry.id} className="grid gap-0.5 py-2 text-sm">
                             <span className="flex justify-between gap-3"><strong className="font-medium">{entry.category}</strong>

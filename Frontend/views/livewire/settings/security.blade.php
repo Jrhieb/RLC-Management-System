@@ -1,5 +1,5 @@
 {{-- Dito pinamamahalaan ang password, two-factor authentication, at passkeys sa iisang settings screen. --}}
-<section class="w-full">
+<section class="staff-page">
     @include('partials.settings-heading')
 
     <flux:heading level="2" class="sr-only">{{ __('Security settings') }}</flux:heading>

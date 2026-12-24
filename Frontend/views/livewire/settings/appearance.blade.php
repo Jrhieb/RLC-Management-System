@@ -1,5 +1,5 @@
 {{-- Ikinokonekta ang theme choice sa appearance control ng settings. --}}
-<section class="w-full">
+<section class="staff-page">
     @include('partials.settings-heading')
 
     <flux:heading level="2" class="sr-only">{{ __('Appearance settings') }}</flux:heading>

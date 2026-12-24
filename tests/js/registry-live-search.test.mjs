@@ -4,8 +4,8 @@ import {
     RegistryLiveSearch,
     registrySearchUrl,
     registryRestoreFilters,
-    watchBeneficiaryForm,
 } from "../../Frontend/js/beneficiary-registry.js";
+import { watchForm } from "../../Frontend/js/form-guard.js";
 
 // Kinokontrol ang response timing para ma-check kung alin ang puwedeng mag-update ng visible registry rows.
 const deferred = () => {
@@ -301,8 +301,7 @@ test("beneficiary navigation ignores empty file timestamps and warns for real ch
     };
     Object.defineProperty(globalThis, "window", { value: browserWindow, configurable: true });
     Object.defineProperty(globalThis, "document", { value: browserDocument, configurable: true });
-    window.confirm = () => false;
-    const stop = watchBeneficiaryForm(form);
+    const stop = watchForm(form, () => {});
     t.after(() => {
         stop();
         delete globalThis.window;

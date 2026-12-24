@@ -213,6 +213,7 @@
                         <p data-result-message></p>
                         @if (config('ppi.office_contact'))<p>RLCP office: {{ config('ppi.office_contact') }}</p>@endif
                         <p class="ppi-reference" data-result-reference hidden></p>
+                        <p class="ppi-status-link">Keep this number. You can use it to <a class="ppi-link" href="{{ route('application-status.show') }}">check your application status</a>.</p>
                         <a class="ppi-secondary" href="{{ route('program-application', ['public' => 1]) }}">{{ $intakeOpen ? 'Back to application page' : 'Try the preview again' }}</a>
                     </section>
                     <noscript><p>Enable JavaScript to use the application form.</p></noscript>
@@ -222,6 +223,7 @@
                 <section class="ppi-about">
                     <h2><x-public.icon name="info" />About This Application</h2>
                     <p>This form uses the Poverty Probability Index (PPI) questionnaire to help RLCP identify families who may benefit from its programs.</p>
+                    <p>Already applied? <a class="ppi-link" href="{{ route('application-status.show') }}">Check your application status</a></p>
                 </section>
                 <section class="ppi-process">
                     <h2><x-public.icon name="clipboard" />Application Process</h2>

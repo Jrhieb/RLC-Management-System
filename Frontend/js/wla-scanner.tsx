@@ -1,12 +1,15 @@
-import { Nfc } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { DrawerGrip, useBottomSheet } from "@/components/bottom-drawer";
+import { Check, Nfc } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AttendanceScanQueue } from "./attendance-workspace.js";
 import { workspaceRequest } from "./activity-workspace-api";
-import { isCardNumber, usePhoneNfc } from "./nfc-card";
+import { closeToast, showToast } from "./toasts";
+import { isCardNumber, useCardReader, usePhoneNfc } from "./nfc-card";
 
 export type WlaSession = {
     id: number;
@@ -38,22 +41,114 @@ type CheckIn = {
     checked_in_at_iso: string;
     source: string;
 };
-type ScanFeedback = PresentEntry & { photo: string | null };
+
+/** The person a card belongs to. The next tap replaces it; otherwise the drawer waits for a card again after four seconds. */
+export type Tapped = { key: number; id: number; name: string; reference: string; photo: string | null; again: boolean; text: ReactNode };
+
+export function useTapped() {
+    const [tapped, setTapped] = useState<Tapped>();
+    useEffect(() => {
+        if (!tapped) return;
+        const timer = window.setTimeout(() => setTapped(undefined), 4000);
+        return () => window.clearTimeout(timer);
+    }, [tapped]);
+    return [tapped, setTapped] as const;
+}
+
+export function TapArea({ tapped, ready, waiting }: { tapped?: Tapped; ready: boolean; waiting: ReactNode }) {
+    return <div className="wla-tap">
+        {tapped ? <div key={tapped.key} className="wla-tapped">
+            <ScanPortrait person={tapped} photo={tapped.photo} />
+            <strong>{tapped.name}</strong>
+            <span className="text-xs text-muted-foreground">Beneficiary ID {tapped.reference}</span>
+            <span className="wla-tap-result" data-again={tapped.again || undefined}>
+                {!tapped.again && <Check aria-hidden="true" />}<span>{tapped.text}</span>
+            </span>
+            <span className="wla-tap-time" aria-hidden="true" />
+        </div> : <>
+            <Nfc aria-hidden="true" strokeWidth={1.15} className={"size-16 " + (ready ? "text-primary motion-safe:animate-pulse" : "text-muted-foreground")} />
+            <p className="text-sm font-medium">{waiting}</p>
+        </>}
+    </div>;
+}
+
+function checkedIn(result: CheckIn): Tapped {
+    const again = result.result === "duplicate";
+    return {
+        key: Date.now(), id: result.beneficiary.id, name: result.beneficiary.full_name, reference: result.beneficiary.beneficiary_id, photo: result.photo_url, again,
+        text: again ? <>Already present · <CheckInTime value={result.checked_in_at_iso} /></>
+            : <>Present · {sourceLabel(result.source)} · <CheckInTime value={result.checked_in_at_iso} /></>,
+    };
+}
+
+function sayCheckedIn(result: CheckIn) {
+    const name = result.beneficiary.full_name;
+    closeToast("check-in");
+    showToast(result.result === "duplicate"
+        ? { tone: "info", title: name + " is already present", text: "No second check-in was added." }
+        : { tone: "good", title: name + " is present", text: "Checked in " + manilaTime.format(new Date(result.checked_in_at_iso)) });
+}
+
+/** Today's check-in for one person: only that person's card counts, and staff can record it without the card. */
+export function PersonCheckIn({ node, person, date, session, ready, present, onSaved }: {
+    node: HTMLElement; person: PersonSummary; date: string; session?: WlaSession; ready: boolean; present: boolean; onSaved: () => void;
+}) {
+    const [tapped, setTapped] = useTapped();
+    const [message, setMessage] = useState("");
+    const [saving, setSaving] = useState(false);
+    const pending = useRef(false);
+
+    async function checkIn(uid?: string, method = "reader") {
+        if (!ready || pending.current) return;
+        pending.current = true;
+        setSaving(true);
+        setMessage("");
+        try {
+            if (uid) {
+                const { person: owner } = await workspaceRequest<{ person: PersonSummary | null }>(node.dataset.cardLookupUrl!, { method: "POST", body: JSON.stringify({ uid }) });
+                if (owner?.id !== person.id) throw new Error(owner ? "This card belongs to another beneficiary. Nothing was recorded." : "No beneficiary found for that card.");
+            }
+            const id = session?.id ?? (await workspaceRequest<{ id: number }>(node.dataset.sessionUrl!, { method: "POST", body: JSON.stringify({ date }) })).id;
+            const result = await workspaceRequest<CheckIn>(sessionUrl(uid ? node.dataset.scanUrl! : node.dataset.checkInUrl!, id), {
+                method: "POST", body: JSON.stringify(uid ? { nfc_uid: uid, scan_method: method } : { beneficiary_id: person.reference }),
+            });
+            setTapped(checkedIn(result));
+            sayCheckedIn(result);
+            onSaved();
+        } catch (failure) {
+            setTapped(undefined);
+            showToast({ id: "check-in", tone: "bad", title: (failure as Error).message, text: uid ? undefined : "Nothing was recorded." });
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    }
+
+    useCardReader(ready, uid => void checkIn(uid));
+    const phone = usePhoneNfc(uid => void checkIn(uid, "phone"), setMessage);
+
+    return <section aria-label="Check in today" className="grid gap-2">
+        <TapArea tapped={tapped} ready={ready} waiting={saving ? "Recording…" : ready ? "Waiting for card…" : session?.closed ? "Attendance is finalized." : "Check-in is unavailable for this beneficiary today."} />
+        {message && <p className="text-sm text-destructive" role="alert">{message}</p>}
+        {ready && <>
+            {phone.supported && <Button variant="outline" type="button" onClick={() => { setMessage(""); if (phone.active) phone.stop(); else void phone.start(); }}>
+                {phone.active ? "Stop phone NFC" : "Start phone NFC"}
+            </Button>}
+            <AlertDialog>
+                <AlertDialogTrigger asChild><Button variant="outline" type="button" disabled={saving || present}>{present ? "Already present today" : "Record without card"}</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Record without a card?</AlertDialogTitle>
+                        <AlertDialogDescription>{person.name} will be marked present today and labelled Manual.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void checkIn()}>Mark present</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>}
+    </section>;
+}
 
 export const sessionUrl = (template: string, session: number) => template.replace(/\/0(?=\/|$)/, "/" + session);
-
-/** Drawers open from the bottom on phones and from the right on wider screens. */
-export function useBottomSheet() {
-    const [bottomSheet, setBottomSheet] = useState(() => window.matchMedia("(max-width: 639px)").matches);
-    useEffect(() => {
-        const viewport = window.matchMedia("(max-width: 639px)");
-        const update = () => setBottomSheet(viewport.matches);
-        viewport.addEventListener("change", update);
-        update();
-        return () => viewport.removeEventListener("change", update);
-    }, []);
-    return bottomSheet;
-}
 
 export function WlaScanner({ node, open, close, date, sessions, rows, loading, loadError, refresh }: {
     node: HTMLElement;
@@ -74,7 +169,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
     const [lookupError, setLookupError] = useState("");
     const [lookingUp, setLookingUp] = useState(false);
     const [selected, setSelected] = useState<PersonSummary>();
-    const [feedback, setFeedback] = useState<ScanFeedback>();
+    const [feedback, setFeedback] = useTapped();
     const [entries, setEntries] = useState<PresentEntry[]>();
     const [listError, setListError] = useState("");
     const [revision, setRevision] = useState(0);
@@ -83,7 +178,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
     const [saving, setSaving] = useState(false);
     const [queueState, setQueueState] = useState({ count: 0, paused: false });
     const input = useRef<HTMLInputElement>(null);
-    const readerKeys = useRef({ count: 0, last: 0 });
+    const readerKeys = useRef<{ count: number; last: number; entered?: boolean }>({ count: 0, last: 0 });
     const lookup = useRef<AbortController | null>(null);
     const currentDate = useRef(date);
     currentDate.current = date;
@@ -92,12 +187,15 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
         value => queueScan(value, "phone"), setMessage);
     const session = sessions.find(item => item.wla && item.date === date);
     const ready = !session || session.canScan;
+    // The search field reads its own taps; this catches a card tapped while the focus is anywhere else in the drawer.
+    useCardReader(open && ready, uid => { if (document.activeElement !== input.current) queueScan(uid, "reader"); });
     const search = query.trim().toLowerCase();
     const matches = search ? rows.filter(row =>
         row.active && row.registeredOn && row.registeredOn <= date &&
         (row.name.toLowerCase().includes(search) || row.reference.toLowerCase().includes(search))
     ).slice(0, 8) : [];
     const results = cardMatch ? [cardMatch, ...matches.filter(row => row.id !== cardMatch.id)] : matches;
+    const scanQueue = useRef<AttendanceScanQueue | null>(null);
     const [queue] = useState(() => new AttendanceScanQueue(async (job: { date: string; value: string; method: "manual" | "phone" | "reader" }) => {
         try {
             const { id } = await workspaceRequest<{ id: number }>(node.dataset.sessionUrl!, {
@@ -117,28 +215,27 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                 time: result.checked_in_at_iso,
                 source: result.source,
             };
-            setSelected(entry);
             setEntries(previous => [entry, ...(previous ?? []).filter(row => row.id !== entry.id)]
                 .sort((a, b) => b.time.localeCompare(a.time) || b.id - a.id));
-            if (!manual && result.result === "created") setFeedback({ ...entry, photo: result.photo_url });
+            // A tapped card shows its own profile for a moment; a name from the list keeps the overview below.
+            if (manual) setSelected(entry);
+            else {
+                setSelected(undefined);
+                setFeedback(checkedIn(result));
+            }
             setRevision(value => value + 1);
-            setMessage(result.beneficiary.full_name + (result.result === "duplicate" ? " is already marked present." : " marked present."));
+            sayCheckedIn(result);
             refresh();
         } catch (error) {
             const failure = error as Error & { status?: number };
             if (!failure.status || failure.status >= 500 || failure.status === 429) {
-                setMessage("Check-in could not be confirmed. Retry the queued check-in.");
+                showToast({ id: "check-in", tone: "bad", title: "Check-in not saved", text: "The connection was lost.", action: { label: "Try again", run: () => scanQueue.current?.resume() } });
                 return { retry: true };
             }
-            setMessage(failure.message);
+            showToast({ id: "check-in", tone: "bad", title: failure.message, text: job.method === "manual" ? undefined : "You can also find the beneficiary by name." });
         }
     }, (current: AttendanceScanQueue) => setQueueState({ count: current.items.length, paused: current.paused })));
-
-    useEffect(() => {
-        if (!feedback) return;
-        const timer = window.setTimeout(() => setFeedback(undefined), 2000);
-        return () => window.clearTimeout(timer);
-    }, [feedback]);
+    scanQueue.current = queue;
 
     useEffect(() => {
         if (!open) return;
@@ -243,8 +340,9 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
             }
             await workspaceRequest(sessionUrl(node.dataset.finalizeUrl!, session.id), { method: "POST" });
             refresh();
-            setMessage("Attendance finalized.");
             close();
+            // Wait for the drawer to start closing, or the message would close with it.
+            window.setTimeout(() => showToast({ tone: "good", title: "Attendance finalized." }), 50);
         } catch (error) {
             setFormError((error as Error).message);
         } finally {
@@ -255,9 +353,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
 
     const selectedCheckIn = entries?.find(row => row.id === selected?.id);
     return <Sheet open={open} onOpenChange={value => { if (!value) dismiss(); }}>
-        <SheetContent side={bottomSheet ? "bottom" : "right"} className={"rlcp-scheduling w-full overflow-y-auto " + (bottomSheet
-            ? "max-h-[85dvh] overscroll-contain pb-[env(safe-area-inset-bottom)]"
-            : "max-w-sm")} onOpenAutoFocus={event => {
+        <SheetContent side={bottomSheet ? "bottom" : "right"} className={"rlcp-scheduling w-full overflow-y-auto " + (bottomSheet ? "rlc-drawer" : "max-w-sm")} onOpenAutoFocus={event => {
             if (bottomSheet && drawerTitle.current) {
                 event.preventDefault();
                 drawerTitle.current.focus({ preventScroll: true });
@@ -266,24 +362,16 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                 input.current.focus();
             }
         }}>
-            <SheetHeader>
+            <DrawerGrip enabled={bottomSheet} onClose={dismiss}><SheetHeader>
                 <SheetTitle ref={drawerTitle} tabIndex={-1}>Scan attendance</SheetTitle>
                 <SheetDescription>
                     {new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date))}
                 </SheetDescription>
-            </SheetHeader>
+            </SheetHeader></DrawerGrip>
             <div className="grid gap-6 px-4 pb-4">
-                <section aria-label="NFC check-in" className="grid justify-items-center gap-3 bg-muted p-4 text-center">
-                    {ready && feedback ? <>
-                        <ScanPortrait key={feedback.id} person={feedback} photo={feedback.photo} />
-                        <div className="grid gap-1 text-sm">
-                            <strong>{feedback.name}</strong>
-                            <span>Present · <CheckInTime value={feedback.time} /></span>
-                        </div>
-                    </> : <>
-                        <Nfc aria-hidden="true" strokeWidth={1.15} className={"size-16 text-primary " + (ready ? "motion-safe:animate-pulse" : "")} />
-                        <p className="text-sm font-medium">{ready ? "Waiting for card…" : session?.closed ? "Attendance is finalized." : "Scanning is unavailable for today."}</p>
-                    </>}
+                <section aria-label="NFC check-in" className="grid gap-2">
+                    <TapArea tapped={ready ? feedback : undefined} ready={ready}
+                        waiting={ready ? "Waiting for card…" : session?.closed ? "Attendance is finalized." : "Scanning is unavailable for today."} />
                     {phoneSupported && ready && <Button variant="outline" size="sm" type="button" disabled={saving} onClick={phoneActive ? stopPhone : () => { setMessage(""); void startPhone(); }}>
                         {phoneActive ? "Stop phone NFC" : "Start phone NFC"}
                     </Button>}
@@ -294,7 +382,7 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                         const burst = readerKeys.current;
                         readerKeys.current = { count: 0, last: 0 };
                         const isCard = isCardNumber(query);
-                        if (ready && isCard && burst.count === query.length && event.timeStamp - burst.last <= 80) {
+                        if (ready && isCard && burst.entered && burst.count === query.length) {
                             queueScan(query, "reader");
                             changeQuery("");
                         } else {
@@ -307,8 +395,12 @@ export function WlaScanner({ node, open, close, date, sessions, rows, loading, l
                                 placeholder="Search by name, beneficiary ID, or card UID"
                                 onPaste={() => { readerKeys.current = { count: 0, last: 0 }; }}
                                 onKeyDown={event => {
-                                    if (event.key === "Enter") return;
                                     const burst = readerKeys.current;
+                                    if (event.key === "Enter") {
+                                        // Timed at the key itself: on a slow computer the submit can arrive much later.
+                                        readerKeys.current = { ...burst, entered: event.timeStamp - burst.last <= 80 };
+                                        return;
+                                    }
                                     if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
                                         if (event.key !== "Shift") readerKeys.current = { count: 0, last: 0 };
                                         return;
@@ -377,7 +469,7 @@ function sourceLabel(source: string) {
     return source === "manual" ? "Manual" : "NFC";
 }
 
-const manilaTime = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", timeStyle: "medium" });
+const manilaTime = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", timeStyle: "short" });
 
 function CheckInTime({ value }: { value: string }) {
     return <time dateTime={value}>{manilaTime.format(new Date(value))}</time>;

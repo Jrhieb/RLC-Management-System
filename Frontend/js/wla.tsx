@@ -1,8 +1,9 @@
-import { CalendarCheck, CalendarDays, Check, Download, FileText, Inbox, LayoutGrid, ListFilter, LogOut, Nfc, Pencil, Printer, Search, Settings, X } from "lucide-react";
+import { CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Download, FileText, Inbox, LayoutGrid, ListFilter, LogOut, Nfc, Pencil, Printer, Search, Settings, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SheetSkeletonRows, SkeletonLines, useFirstEntrance } from "@/components/loading-rows";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -10,9 +11,11 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BeneficiaryDetails } from "./attendance-grid";
 import { manilaDate, workspaceRequest } from "./activity-workspace-api";
-import { ApplicationStatusMenu, type ApplicationStatus } from "./application-status";
+import { announceChange, ApplicationStatusMenu, StatusLabel, type ApplicationStatus } from "./application-status";
+import { closeToast, showToast } from "./toasts";
+import { ActionMenu, DrawerGrip, useBottomSheet } from "@/components/bottom-drawer";
 import { WorkspaceTabs } from "./workspace-tabs";
-import { WlaScanner, sessionUrl, type WlaSession } from "./wla-scanner";
+import { PersonCheckIn, WlaScanner, sessionUrl, type WlaSession } from "./wla-scanner";
 import "../css/wla.css";
 
 type WlaRow = {
@@ -71,7 +74,7 @@ function WlaInbox() {
     const mount = useWorkspaceTemplate("wla-inbox-template");
 
     return <Tooltip>
-        <TooltipTrigger asChild><div className="wla-inbox" ref={mount} /></TooltipTrigger>
+        <TooltipTrigger asChild><div className="wla-inbox"><div ref={mount} /><span className="wla-nav-label" aria-hidden="true">Inbox</span></div></TooltipTrigger>
         <TooltipContent>Notifications</TooltipContent>
     </Tooltip>;
 }
@@ -177,6 +180,9 @@ export function WlaExport({ endpoint, month, caseworkers, activeCaseworker, repo
         downloadPending.current = true;
         setDownloading(true);
         setDownloadError("");
+        const file = (report === "attendance" ? "Attendance, " : "Assistance, ")
+            + new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(reportMonth + "-01T00:00:00Z"));
+        showToast({ id: "export", tone: "busy", title: "Preparing " + destination.toUpperCase() + "…", text: file });
         try {
             const response = await fetch(reportUrl);
             if (!response.ok || response.redirected) throw new Error("Unable to download the report. Please try again.");
@@ -186,7 +192,9 @@ export function WlaExport({ endpoint, month, caseworkers, activeCaseworker, repo
             link.download = (report === "attendance" ? "wla-attendance-" : "assistance-") + reportMonth + "." + destination;
             link.click();
             window.setTimeout(() => URL.revokeObjectURL(blob), 1000);
+            showToast({ id: "export", tone: "good", title: destination.toUpperCase() + " downloaded", text: file });
         } catch (failure) {
+            closeToast("export");
             setDownloadError((failure as Error).message);
         } finally {
             downloadPending.current = false;
@@ -334,10 +342,14 @@ export function WlaTopBar({ node, search, onSearch, application = false, searchS
     const initials = accountName.split(/\s+/).slice(0, 2).map(word => [...word][0]).join("").toUpperCase();
     const overview = node.hasAttribute("data-reui-dashboard-navigation");
     const currentPage = overview ? node.dataset.currentPage : application ? "Application" : "Attendance";
-    const workspaceLinks: { label: string; url: string; current?: boolean }[] = JSON.parse(node.dataset.workspaceLinks ?? "[]");
+    const workspaceLinks: { label: string; url: string; current?: boolean; group?: string }[] = JSON.parse(node.dataset.workspaceLinks ?? "[]");
     const themeSwitch = useWorkspaceTemplate("wla-theme-switch-template");
+    const [searching, setSearching] = useState(Boolean(search));
+    const searchField = useRef<HTMLDivElement>(null);
+    const searchToggle = useRef<HTMLButtonElement>(null);
+    const known = navigation.some(([, label]) => label === currentPage);
     return (
-    <div className="wla-topbar">
+    <div className="wla-topbar" data-searching={searching || undefined}>
         <div className="wla-heading">
             <span className="wla-brand-mark" aria-hidden="true">
                 <img src={node.dataset.logoUrl} alt="" width="40" height="40" />
@@ -345,13 +357,29 @@ export function WlaTopBar({ node, search, onSearch, application = false, searchS
             </span>
             <p className="wla-brand">RISEN LORD CHURCH</p>
         </div>
-        <div className="wla-search">
+        <div className="wla-search" ref={searchField}>
             {(!overview || searchSlot) && <Search className="wla-search-icon" aria-hidden="true" strokeWidth={1.75} />}
             {overview ? searchSlot : <Input className="wla-search-control" type="search" aria-label="Find beneficiary" placeholder={application ? "Search by name or reference no." : "Search by name or beneficiary ID"}
                 value={search} onChange={event => onSearch?.(event.target.value)} />}
+                <Button className="wla-search-close" variant="ghost" size="icon" type="button" aria-label="Close search" onClick={() => {
+                    onSearch?.("");
+                    setSearching(false);
+                    window.requestAnimationFrame(() => searchToggle.current?.focus());
+                }}><X aria-hidden="true" /></Button>
         </div>
         <div className="wla-topbar-actions">
-            <div className="wla-theme-control" ref={themeSwitch} />
+                {(!overview || searchSlot) && <Button ref={searchToggle} className="wla-search-toggle" variant="ghost" size="icon" type="button" aria-label="Search" onClick={() => {
+                    // The registry has its own list search; phones show that one instead of two.
+                    const listSearch = document.querySelector<HTMLElement>(".rlcr-search-field");
+                    if (listSearch) {
+                        listSearch.dataset.open = "";
+                        listSearch.querySelector("input")?.focus();
+                        return;
+                    }
+                    setSearching(true);
+                    window.requestAnimationFrame(() => searchField.current?.querySelector("input")?.focus());
+                }}><Search aria-hidden="true" strokeWidth={1.75} /></Button>}
+                <div className="wla-theme-control" ref={themeSwitch} />
             <nav className="wla-navigation" aria-label="Workspace navigation">
             <TooltipProvider>
                         {navigation.map(([Icon, label]) => {
@@ -364,32 +392,36 @@ export function WlaTopBar({ node, search, onSearch, application = false, searchS
                             const icon = <Icon aria-hidden="true" strokeWidth={1.5} />;
                             return <Tooltip key={label}><TooltipTrigger asChild>
                                 {href ? <Button asChild variant="ghost" size="icon">
-                                    <a href={href} aria-label={label} aria-current={current ? "page" : undefined}>{icon}</a>
-                                </Button> : <Button variant="ghost" size="icon" type="button" aria-label={label} aria-disabled="true">{icon}</Button>}
+                                    <a href={href} aria-label={label} aria-current={current ? "page" : undefined}>{icon}<span className="wla-nav-label" aria-hidden="true">{label === "Notifications" ? "Inbox" : label}</span></a>
+                                </Button> : <Button variant="ghost" size="icon" type="button" aria-label={label} aria-disabled="true">{icon}<span className="wla-nav-label" aria-hidden="true">{label}</span></Button>}
                             </TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>;
                         })}
             </TooltipProvider>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" type="button" aria-label="Profile" title="Profile" className="rounded-full"><span className="wla-account-avatar" aria-hidden="true">{initials}</span></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-60 max-w-[calc(100vw-1.5rem)]">
-                    <DropdownMenuLabel className="flex items-center gap-2">
+            <ActionMenu title={accountName} description={node.dataset.accountEmail} className="min-w-60 max-w-[calc(100vw-1.5rem)]"
+                    trigger={<Button variant="ghost" size="icon" type="button" aria-label="Profile" title="Profile" className="wla-account rounded-full" data-current={!known || undefined}>
+                        <span className="wla-account-avatar" aria-hidden="true">{initials}</span>
+                        <UserRound className="wla-account-icon" aria-hidden="true" strokeWidth={1.5} />
+                        <span className="wla-nav-label" aria-hidden="true">Profile</span>
+                    </Button>}
+                    heading={<><DropdownMenuLabel className="flex min-w-60 items-center gap-2">
                         <span className="wla-account-avatar" aria-hidden="true">{initials}</span>
                         <span className="min-w-0">
                             <span className="block break-words">{accountName}</span>
                             {node.dataset.accountEmail && <span className="block break-all text-xs font-normal text-muted-foreground">{node.dataset.accountEmail}</span>}
                         </span>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {workspaceLinks.map(link => <DropdownMenuItem key={link.url} asChild><a href={link.url} aria-current={link.current ? "page" : undefined} className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground aria-[current=page]:font-medium">{link.label}</a></DropdownMenuItem>)}
-                    {workspaceLinks.length > 0 && <DropdownMenuSeparator />}
-                    <DropdownMenuItem asChild><a href={node.dataset.settingsUrl}><Settings aria-hidden="true" />Settings</a></DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => {
-                        const confirmation = document.querySelector<HTMLButtonElement>("[data-wla-confirm-logout]");
-                        if (confirmation) confirmation.click();
-                        else document.querySelector<HTMLFormElement>("[data-wla-logout]")?.requestSubmit();
-                    }}><LogOut aria-hidden="true" />Log out</DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                    </DropdownMenuLabel><DropdownMenuSeparator /></>}
+                    entries={[
+                        ...workspaceLinks.map((link, index) => {
+                            const starts = link.group !== workspaceLinks[index - 1]?.group;
+                            return { key: link.url, label: link.label, href: link.url, current: link.current, heading: starts ? link.group : undefined, separated: starts && index > 0 };
+                        }),
+                        { key: "settings", label: "Settings", href: node.dataset.settingsUrl, icon: <Settings aria-hidden="true" />, separated: Boolean(workspaceLinks.at(-1)?.group) },
+                        { key: "logout", label: "Log out", icon: <LogOut aria-hidden="true" />, onSelect: () => {
+                            const confirmation = document.querySelector<HTMLButtonElement>("[data-wla-confirm-logout]");
+                            if (confirmation) confirmation.click();
+                            else document.querySelector<HTMLFormElement>("[data-wla-logout]")?.requestSubmit();
+                        } },
+                    ]} />
             </nav>
         </div>
     </div>
@@ -408,10 +440,12 @@ export function Wla({ node }: { node: HTMLElement }) {
 
 type ApplicationPage = {
     rows: { id: number; detailsUrl: string; reference: string | null; applicationReference: string | null; name: string; sex: string; area: string | null;
-        submittedOn: string | null; caseworker: string | null; status: ApplicationStatus }[];
+        submittedOn: string | null; caseworker: string | null; caseworkerId: number | null; assignUrl: string | null; status: ApplicationStatus }[];
     page: number;
     pages: number;
     total: number;
+    counts: { value: string; label: string; count: number }[];
+    caseworkers: { id: number; name: string; assigned: number }[];
 };
 
 const applicationColumns = ["No.", "Reference No.", "Beneficiary name", "Sex", "Location", "Submitted on", "Assigned caseworker", "Status", "Remarks"];
@@ -419,6 +453,7 @@ const applicationColumns = ["No.", "Reference No.", "Beneficiary name", "Sex", "
 function ApplicationSheet({ node }: { node: HTMLElement }) {
     const [openReference, setOpenReference] = useState(() => new URLSearchParams(window.location.search).get("open"));
     const [search, setSearch] = useState(openReference ?? "");
+    const [stage, setStage] = useState(() => new URLSearchParams(window.location.search).get("status") ?? "");
     const [page, setPage] = useState(1);
     const [data, setData] = useState<ApplicationPage>();
     const [loading, setLoading] = useState(true);
@@ -434,7 +469,7 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
         setLoading(true);
         setError("");
         const timer = window.setTimeout(() => {
-            const params = new URLSearchParams({ q: query, page: String(page) });
+            const params = new URLSearchParams({ q: query, page: String(page), ...(stage ? { status: stage } : {}) });
             workspaceRequest<ApplicationPage>(node.dataset.url + "?" + params, { signal: request.signal })
                 .then(result => {
                     if (request.signal.aborted) return;
@@ -452,13 +487,19 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
                 .finally(() => { if (!request.signal.aborted) setLoading(false); });
         }, 200);
         return () => { window.clearTimeout(timer); request.abort(); };
-    }, [node, query, page, retry, openReference]);
+    }, [node, query, stage, page, retry, openReference]);
 
     const tabs = JSON.parse(node.dataset.workspaceTabs ?? "[]") as { label: string; url: string }[];
     const applicationsTab = tabs.find(tab => tab.url === node.dataset.url);
     const refresh = () => setRetry(value => value + 1);
+    const saved = (change: Parameters<typeof announceChange>[0]) => { announceChange(change, refresh); refresh(); };
+    const showStage = (value: string) => { setStage(value); setPage(1); };
+    const clear = () => { setOpenReference(null); setSearch(""); showStage(""); };
+    const counts = data?.counts ?? [];
     const rows = data?.rows ?? [];
+    const entrance = useFirstEntrance(!!data);
     const offset = ((data?.page ?? 1) - 1) * 20;
+    const phone = useBottomSheet();
 
     return <div className="wla rlcp-scheduling">
         <header className="wla-toolbar">
@@ -469,29 +510,50 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
             <div className="wla-sheet-bar"><h1 id="wla-applications-title">{applicationsTab?.label ?? "Applications"}</h1></div>
             <WorkspaceTabs node={node} url={node.dataset.url} label="Beneficiary views" />
         </header>
+        {(counts.length > 1 || stage) && <div className="wla-stage-filter" role="group" aria-label="Filter by status">
+            {[{ value: "", label: "All", count: counts.reduce((sum, item) => sum + item.count, 0) }, ...counts].map(item =>
+                <Button key={item.value} type="button" size="sm" variant={item.value === stage ? "default" : "outline"} aria-pressed={item.value === stage}
+                    onClick={() => showStage(item.value)}>{item.label} <span>{item.count}</span></Button>)}
+        </div>}
         {error && <div className="wla-feedback" role="alert">
             {error} <Button variant="outline" size="sm" type="button" onClick={() => setRetry(value => value + 1)}>Retry</Button>
         </div>}
         <div className="wla-scroll" ref={viewport} tabIndex={0} role="region" aria-label="Application sheet" aria-busy={loading}>
-            <table className="wla-sheet wla-application-sheet">
+            {data && !rows.length ? <div className="wla-empty">
+                    <div className="wla-empty-symbol"><FileText size={28} strokeWidth={1.4} aria-hidden="true" /></div>
+                    <h2>{query || stage ? "No matching applications" : "No applications yet"}</h2>
+                    <p>{query ? "Try a different name or reference number." : stage ? "No application has this status now." : "New applications appear here."}</p>
+                    {(query || stage) && <Button size="sm" variant="outline" type="button" onClick={clear}>{query ? "Clear search" : "Show all"}</Button>}
+                </div> : phone ? <>
+                {loading && !data && <SkeletonLines label="Loading applications" rows={8} />}
+                {!!rows.length && <ul className={"wla-application-cards " + (entrance ?? "")}>
+                    {rows.map(row => <li key={row.id}>
+                        <button type="button" aria-haspopup="dialog" onClick={event => { applicationTrigger.current = event.currentTarget; setSelected(row); }}>
+                            <span className="wla-application-card-top"><strong>{row.name}</strong><StatusLabel stage={row.status.stage} label={row.status.label} /></span>
+                            <span>{[row.applicationReference, row.submittedOn].filter(Boolean).join(" · ")}</span>
+                            <span>{row.caseworker || "No caseworker yet"}</span>
+                        </button>
+                    </li>)}
+                </ul>}
+            </> : <table className="wla-sheet wla-application-sheet">
                 <colgroup>{applicationColumns.map(label => <col key={label} />)}</colgroup>
                 <thead>
                     <tr className="wla-sections"><th colSpan={5} scope="colgroup">Beneficiary Details</th><th colSpan={4} scope="colgroup">Registration &amp; Case Management</th></tr>
                     <tr>{applicationColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr>
                 </thead>
-                <tbody>
+                <tbody className={entrance}>
                     {rows.map((row, index) => <tr key={row.id}>
                         <td>{offset + index + 1}</td><td>{row.applicationReference}</td>
                         <td><button type="button" className="wla-name" aria-haspopup="dialog"
                             onClick={event => { applicationTrigger.current = event.currentTarget; setSelected(row); }}>{row.name}</button></td>
                         <td>{row.sex}</td>
-                        <td>{row.area}</td><td>{row.submittedOn}</td><td>{row.caseworker}</td><td><ApplicationStatusMenu status={row.status} onChanged={refresh} /></td><td></td>
+                        <td>{row.area}</td><td>{row.submittedOn}</td><td>{row.caseworker}</td><td><ApplicationStatusMenu status={row.status} onChanged={saved} /></td><td></td>
                     </tr>)}
-                    {Array.from({ length: 20 - rows.length }, (_, index) => <tr key={"blank-" + index} aria-hidden="true">
+                    {loading && !data ? <SheetSkeletonRows columns={applicationColumns.length} rows={20} /> : Array.from({ length: 20 - rows.length }, (_, index) => <tr key={"blank-" + index} aria-hidden="true">
                         <td>{offset + rows.length + index + 1}</td>{applicationColumns.slice(1).map(label => <td key={label}></td>)}
                     </tr>)}
                 </tbody>
-            </table>
+            </table>}
         </div>
         <footer className="wla-application-footer">
             <p role="status">{loading ? "Loading applications…" : data ? "Total applications · " + data.total : ""}</p>
@@ -502,7 +564,7 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
             </nav>}
         </footer>
         </section>
-        {selected && <ApplicationDetails key={selected.id} row={rows.find(row => row.id === selected.id) ?? selected} onChanged={refresh} close={() => {
+        {selected && <ApplicationDetails key={selected.applicationReference} row={rows.find(row => row.applicationReference === selected.applicationReference) ?? selected} caseworkers={data?.caseworkers ?? []} onChanged={saved} close={() => {
             setOpenReference(null);
             setSelected(undefined);
             requestAnimationFrame(() => (applicationTrigger.current ?? viewport.current)?.focus());
@@ -510,7 +572,40 @@ function ApplicationSheet({ node }: { node: HTMLElement }) {
     </div>;
 }
 
-function ApplicationDetails({ row, close, onChanged }: { row: ApplicationPage["rows"][number]; close: () => void; onChanged: () => void }) {
+function AssignCaseworker({ row, caseworkers, onChanged }: Pick<Parameters<typeof ApplicationDetails>[0], "row" | "caseworkers" | "onChanged">) {
+    const [saving, setSaving] = useState(false);
+
+    async function assign(worker: ApplicationPage["caseworkers"][number]) {
+        if (worker.id === row.caseworkerId) return;
+        setSaving(true);
+        try {
+            const result = await workspaceRequest<{ undo: string | null }>(row.assignUrl!, { method: "POST", body: JSON.stringify({ caseworker_id: worker.id }) });
+            onChanged({ title: "Assigned to " + worker.name, text: row.name + ". The caseworker was notified.", undo: result.undo });
+        } catch (failure) {
+            showToast({ id: "application-change", tone: "bad", title: "Not assigned", text: (failure as Error).message });
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return <section>
+        <h3>Caseworker</h3>
+        <div className="flex items-center justify-between gap-3">
+            <span>{row.caseworker || "Not assigned yet"}</span>
+            {caseworkers.length ? <ActionMenu title="Assign caseworker" description={row.name + " · " + row.applicationReference} className="min-w-60"
+                trigger={<Button type="button" variant="outline" size="sm" disabled={saving}>{saving ? "Saving…" : row.caseworker ? "Change" : "Assign"}</Button>}
+                entries={caseworkers.map(worker => ({
+                    key: String(worker.id), current: worker.id === row.caseworkerId, onSelect: () => void assign(worker),
+                    label: <span className="grid"><span>{worker.name}</span><small>{worker.assigned + (worker.assigned === 1 ? " beneficiary" : " beneficiaries")}</small></span>,
+                }))} /> : <small>No eligible caseworkers yet</small>}
+        </div>
+    </section>;
+}
+
+function ApplicationDetails({ row, caseworkers, close, onChanged }: {
+    row: ApplicationPage["rows"][number]; caseworkers: ApplicationPage["caseworkers"]; close: () => void; onChanged: (change: Parameters<typeof announceChange>[0]) => void;
+}) {
+    const phone = useBottomSheet();
     const [sections, setSections] = useState<Record<string, Record<string, string | null>>>();
     const [error, setError] = useState(false);
     const [retry, setRetry] = useState(0);
@@ -522,29 +617,27 @@ function ApplicationDetails({ row, close, onChanged }: { row: ApplicationPage["r
             .then(result => { if (!request.signal.aborted) setSections(result.sections); })
             .catch(() => { if (!request.signal.aborted) setError(true); });
         return () => request.abort();
-    }, [row.detailsUrl, row.status.stage, retry]);
+    }, [row.detailsUrl, row.status.stage, row.caseworker, retry]);
 
     return <Sheet open onOpenChange={open => { if (!open) close(); }}>
-        <SheetContent side="right" className="rlcp-scheduling w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-            <SheetHeader className="border-b">
+        <SheetContent side={phone ? "bottom" : "right"} className={phone ? "rlc-drawer rlc-drawer-tall rlcp-scheduling gap-0" : "rlcp-scheduling w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"}>
+            <DrawerGrip enabled={phone} onClose={close}><SheetHeader className="border-b">
                 <SheetTitle className="pr-8 text-xl">{row.name}</SheetTitle>
                 <SheetDescription>Reference No. {row.applicationReference}</SheetDescription>
-            </SheetHeader>
+            </SheetHeader></DrawerGrip>
             <div className="rlcp-application-sections min-h-0 flex-1 overflow-y-auto p-4">
                 <section>
                     <h3>Status</h3>
                     <ApplicationStatusMenu status={row.status} onChanged={onChanged} />
                 </section>
+                {row.assignUrl && <AssignCaseworker row={row} caseworkers={caseworkers} onChanged={onChanged} />}
                 {error ? <div className="grid justify-items-start gap-2" role="alert">
                     <p>Unable to load application details.</p>
                     <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button>
                 </div> : sections ? Object.entries(sections).map(([title, fields]) => <section key={title}>
                     <h3>{title}</h3>
                     <dl>{Object.entries(fields).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
-                </section>) : <div className="grid gap-2" role="status">
-                    <span className="sr-only">Loading application details</span>
-                    <Skeleton className="h-24 w-full" />
-                </div>}
+                </section>) : <SkeletonLines label="Loading application details" rows={5} />}
             </div>
             <div className="flex flex-wrap gap-2 border-t p-4">
                 <Button asChild><a href={row.detailsUrl.replace("?sheet=1", "")}>Open full application</a></Button>
@@ -572,6 +665,7 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
     const [editError, setEditError] = useState("");
     const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
     const [caseworker, setCaseworker] = useState<number>();
+    const [lastShown, setLastShown] = useState<{ month: string; day: number }>();
     const savePending = useRef(false);
     const scannerButton = useRef<HTMLButtonElement>(null);
     const profileButton = useRef<HTMLButtonElement>(null);
@@ -675,6 +769,17 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
         </div>;
     }
 
+    const entrance = useFirstEntrance(!!data);
+    // Every day of the month, so the empty sheet already has its final columns while it loads.
+    const allDays = data?.days ?? Array.from({ length: new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate() }, (_, day) => day + 1);
+    // Phones show five days at a time, ending today or on the last day of an earlier month.
+    const phone = useBottomSheet();
+    const latestDay = Math.max(5, today.startsWith(month) ? Number(today.slice(8)) : allDays.length);
+    const endDay = lastShown?.month === month ? lastShown.day : latestDay;
+    const days = phone ? allDays.slice(endDay - 5, endDay) : allDays;
+    const lead = phone ? 1 : 3;
+    const columns = days.length + (phone ? 1 : 5);
+    const showDays = (day: number) => setLastShown({ month, day: Math.min(latestDay, Math.max(5, day)) });
     const daySessions = new Map(data?.sessions.filter(session => session.wla).map(session => [session.date, session]));
     const query = search.trim().toLowerCase();
     const visibleRows = data?.rows.filter(row => (caseworker === undefined || row.caseworkerId === caseworker)
@@ -732,17 +837,13 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                     changeDate(today);
                     setScanner(true);
                 }}><Nfc aria-hidden="true" strokeWidth={1.5} /></Button></TooltipTrigger><TooltipContent>Scan attendance</TooltipContent></Tooltip>
-                <DropdownMenu>
-                    <Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button className="wla-sheet-control" data-filter-active={caseworker !== undefined} variant="outline" size="icon" type="button"
-                        aria-label="Filter by caseworker"><ListFilter aria-hidden="true" strokeWidth={1.5} /></Button></DropdownMenuTrigger></TooltipTrigger><TooltipContent>Filter by caseworker</TooltipContent></Tooltip>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Caseworker</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => setCaseworker(undefined)}>All caseworkers {caseworker === undefined && <Check aria-hidden="true" />}</DropdownMenuItem>
-                        {data?.caseworkers?.map(worker => <DropdownMenuItem key={worker.id} onSelect={() => setCaseworker(worker.id)}>
-                            {worker.name} {caseworker === worker.id && <Check aria-hidden="true" />}
-                        </DropdownMenuItem>)}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <ActionMenu title="Filter by caseworker" tooltip="Filter by caseworker" heading={<DropdownMenuLabel>Caseworker</DropdownMenuLabel>}
+                trigger={<Button className="wla-sheet-control" data-filter-active={caseworker !== undefined} variant="outline" size="icon" type="button"
+                    aria-label="Filter by caseworker"><ListFilter aria-hidden="true" strokeWidth={1.5} /></Button>}
+                entries={[
+                    { key: "all", label: "All caseworkers", current: caseworker === undefined, onSelect: () => setCaseworker(undefined) },
+                    ...(data?.caseworkers ?? []).map(worker => ({ key: String(worker.id), label: worker.name, current: caseworker === worker.id, onSelect: () => setCaseworker(worker.id) })),
+                ]} />
                 {node.dataset.exportUrl && <WlaExport endpoint={node.dataset.exportUrl} month={month} caseworkers={data?.caseworkers} activeCaseworker={caseworker} />}
 
             </nav>
@@ -751,16 +852,21 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
         {caseworker !== undefined && <p className="wla-feedback">Caseworker: {data?.caseworkers?.find(worker => worker.id === caseworker)?.name}</p>}
         {loadError && <div className="wla-feedback" role="alert">{loadError} <Button variant="outline" size="sm" onClick={refresh}>Retry</Button></div>}
         {editError && <div className="wla-feedback" role="alert">{editError} <Button variant="outline" size="sm" onClick={() => { cancelEdit(); refresh(); }}>Reload sheet</Button></div>}
-        {loading && !data && <div role="status"><span className="sr-only">Loading attendance sheet</span><Skeleton className="h-36 w-full" /></div>}
-        {data && <div className="wla-scroll" tabIndex={0} role="region" aria-label="Monthly attendance sheet" aria-busy={loading}>
-            <table className="wla-sheet">
-                <colgroup><col className="wla-number-column" /><col className="wla-id-column" /><col className="wla-name-column" />
-                    {data.days.map(day => <col key={day} />)}<col className="wla-total-column" /><col className="wla-total-column" />
-                </colgroup>
+        {loading && !data && <p className="sr-only" role="status">Loading attendance sheet</p>}
+        {phone && <div className="wla-phone-days" role="group" aria-label="Days shown">
+            <Button variant="outline" size="icon" type="button" aria-label="Earlier days" disabled={endDay <= 5} onClick={() => showDays(endDay - 5)}><ChevronLeft aria-hidden="true" /></Button>
+            <span aria-live="polite">{new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z"))} {days[0]}–{days[days.length - 1]}, {month.slice(0, 4)}</span>
+            <Button variant="outline" size="icon" type="button" aria-label="Later days" disabled={endDay >= latestDay} onClick={() => showDays(endDay + 5)}><ChevronRight aria-hidden="true" /></Button>
+        </div>}
+        {(data || loading) && <div className="wla-scroll" tabIndex={0} role="region" aria-label="Monthly attendance sheet" aria-busy={loading}>
+            <table className={phone ? "wla-sheet wla-phone-sheet wla-phone-attendance" : "wla-sheet"}>
+                {!phone && <colgroup><col className="wla-number-column" /><col className="wla-id-column" /><col className="wla-name-column" />
+                    {days.map(day => <col key={day} />)}<col className="wla-total-column" /><col className="wla-total-column" />
+                </colgroup>}
                 <thead>
-                    <tr className="wla-sections"><th colSpan={3}>Beneficiary Roster</th><th colSpan={data.days.length}>Daily Attendance</th><th colSpan={2}>Monthly Totals</th></tr>
-                    <tr><th scope="col">No.</th><th scope="col">Beneficiary ID</th><th scope="col">Beneficiary Name</th>
-                        {data.days.map(day => {
+                    {!phone && <tr className="wla-sections"><th colSpan={3}>Beneficiary Roster</th><th colSpan={days.length}>Daily Attendance</th><th colSpan={2}>Monthly Totals</th></tr>}
+                    <tr>{phone ? <th scope="col">Beneficiary</th> : <><th scope="col">No.</th><th scope="col">Beneficiary ID</th><th scope="col">Beneficiary Name</th></>}
+                        {days.map(day => {
                             const key = dayKey(month, day);
                             return <th scope="col" key={day} className={today === key ? "wla-selected-day" : undefined}>
                                 <button type="button" onClick={() => changeDate(key)} aria-pressed={date === key} aria-current={today === key ? "date" : undefined}>
@@ -768,15 +874,17 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                                 </button>
                             </th>;
                         })}
-                        <th scope="col"><MarkIcon value="P" /></th><th scope="col"><MarkIcon value="A" /></th>
+                        {!phone && <><th scope="col"><MarkIcon value="P" /></th><th scope="col"><MarkIcon value="A" /></th></>}
                     </tr>
                 </thead>
-                <tbody>
+                <tbody className={entrance}>
                     {visibleRows.map(row => <tr key={row.id}>
-                        <td>{row.number}</td>
-                        <td className="wla-identity-cell">{identityCell(row, "reference")}</td>
-                        <td className="wla-identity-cell">{identityCell(row, "name")}</td>
-                        {data.days.map(day => {
+                        {phone ? <td><button type="button" className="wla-name" onClick={event => { profileButton.current = event.currentTarget; setPerson(row); }}>{row.name}<small>{row.reference}</small></button></td> : <>
+                            <td>{row.number}</td>
+                            <td className="wla-identity-cell">{identityCell(row, "reference")}</td>
+                            <td className="wla-identity-cell">{identityCell(row, "name")}</td>
+                        </>}
+                        {days.map(day => {
                             const key = dayKey(month, day);
                             const session = daySessions.get(key);
                             const value = row.cells[day] || "";
@@ -788,9 +896,9 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                                     onClick={() => { if (!loading && !saving) void cycleMark(row, key, value, session); }}><MarkIcon value={value} /></button> : <MarkIcon value={value} />}
                             </td>;
                         })}
-                        <td>{row.present}</td><td>{row.absent}</td>
+                        {!phone && <><td>{row.present}</td><td>{row.absent}</td></>}
                     </tr>)}
-                    {!visibleRows.length ? <tr className="wla-empty-row"><td colSpan={data.days.length + 5}>
+                    {!data ? <SheetSkeletonRows columns={columns} /> : !visibleRows.length ? <tr className="wla-empty-row"><td colSpan={columns}>
                         <div className="wla-empty">
                             <div className="wla-empty-symbol"><CalendarDays size={28} strokeWidth={1.4} aria-hidden="true" /></div>
                             <h2>{filtered ? "No matching beneficiaries" : "No beneficiaries this month"}</h2>
@@ -798,18 +906,21 @@ function WlaAttendance({ node }: { node: HTMLElement }) {
                             {filtered && <Button size="sm" variant="outline" type="button" onClick={() => { setSearch(""); setCaseworker(undefined); }}>Clear filters</Button>}
                         </div>
                     </td></tr> : <tr className="wla-sheet-spacer" aria-hidden="true">
-                        {Array.from({ length: data.days.length + 5 }, (_, column) => <td key={column} />)}
+                        {Array.from({ length: columns }, (_, column) => <td key={column} />)}
                     </tr>}
                 </tbody>
-                <tfoot>
-                    <tr><th colSpan={3} scope="row">{filtered ? "Roster present total" : "Daily present total"}</th>{data.days.map(day => <td key={day}>{data.dailyPresent[day]}</td>)}<td>{data.rows.reduce((sum, row) => sum + row.present, 0)}</td><td></td></tr>
-                    <tr><th colSpan={3} scope="row">{filtered ? "Roster absent total" : "Daily absent total"}</th>{data.days.map(day => <td key={day}>{data.dailyAbsent[day]}</td>)}<td></td><td>{data.rows.reduce((sum, row) => sum + row.absent, 0)}</td></tr>
-                </tfoot>
+                {data && <tfoot>
+                    <tr><th colSpan={lead} scope="row">{phone ? "Present" : filtered ? "Roster present total" : "Daily present total"}</th>{days.map(day => <td key={day}>{data.dailyPresent[day]}</td>)}{!phone && <><td>{data.rows.reduce((sum, row) => sum + row.present, 0)}</td><td></td></>}</tr>
+                    <tr><th colSpan={lead} scope="row">{phone ? "Absent" : filtered ? "Roster absent total" : "Daily absent total"}</th>{days.map(day => <td key={day}>{data.dailyAbsent[day]}</td>)}{!phone && <><td></td><td>{data.rows.reduce((sum, row) => sum + row.absent, 0)}</td></>}</tr>
+                </tfoot>}
             </table>
         </div>}
         <p className="wla-legend"><Check size={16} aria-hidden="true" /> Present <X size={16} aria-hidden="true" /> Absent <span>Blank = Unmarked or no session</span></p>
         </section>
-        {person && <BeneficiaryDetails key={person.id} person={person} node={node} showAssistanceLink={false} close={() => {
+        {person && <BeneficiaryDetails key={person.id} person={person} node={node} showAssistanceLink={false} revision={revision}
+            checkIn={<PersonCheckIn node={node} person={person} date={today} session={daySessions.get(today)} onSaved={refresh}
+                ready={canMark(person, today, daySessions.get(today)) && !daySessions.get(today)?.closed}
+                present={data?.rows.find(row => row.id === person.id)?.cells[Number(today.slice(8))] === "P" && today.startsWith(month)} />} close={() => {
             setPerson(undefined);
             window.requestAnimationFrame(() => profileButton.current?.focus());
         }} />}

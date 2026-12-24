@@ -13,6 +13,7 @@ use App\Services\ApplicationEmailService;
 use App\Services\ApplicationEnrollment;
 use App\Services\ApplicationStageService;
 use App\Services\ApplicationSummary;
+use App\Services\ApplicationUndo;
 use App\Services\ApplicationWorkspace;
 use App\Services\PpiApplicationStatusService;
 use App\Services\PpiScoringService;
@@ -32,13 +33,14 @@ use Illuminate\Validation\Rule;
  */
 class BeneficiaryApplicationController extends Controller
 {
-    public function index(Request $request, ApplicationWorkspace $workspace): Response
+    public function index(Request $request, ApplicationWorkspace $workspace): Response|RedirectResponse
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
+        if (! in_array($request->query('queue'), ['unassigned', 'scheduled-follow-ups'], true)) {
+            return redirect()->route('program-application', $request->query('queue') === 'assessment' ? ['status' => ApplicationStage::ForApproval->value] : []);
+        }
         $query = BeneficiaryApplication::query()->with(['ppiApplication', 'assignedCaseworker']);
-        if ($request->query('queue') === 'assessment') {
-            $query->where('status', 'for_decision');
-        } elseif ($request->query('queue') === 'unassigned') {
+        if ($request->query('queue') === 'unassigned') {
             $query->whereNull('assigned_caseworker_id')->whereIn('status', ['pending_review', 'under_review']);
         } elseif ($request->query('queue') === 'scheduled-follow-ups') {
             $query->scheduledFollowUps();
@@ -121,7 +123,7 @@ class BeneficiaryApplicationController extends Controller
         return response()->view('applications.index', $summary + compact('applications'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function assign(Request $request, BeneficiaryApplication $application): RedirectResponse
+    public function assign(Request $request, BeneficiaryApplication $application): RedirectResponse|JsonResponse
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
         $data = $request->validate(['caseworker_id' => ['required', 'integer']]);
@@ -131,11 +133,14 @@ class BeneficiaryApplicationController extends Controller
             $worker = User::query()->eligibleCaseworkers()->lockForUpdate()->findOrFail($data['caseworker_id']);
             $this->assignCaseworker($record, $worker, $request->user());
         }, 3);
+        if ($request->expectsJson()) {
+            return $this->assignedResponse($application);
+        }
 
         return back()->with('status', 'Caseworker assigned.');
     }
 
-    public function assignPpi(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): RedirectResponse
+    public function assignPpi(Request $request, PpiHouseholdApplication $application, PpiApplicationStatusService $statuses): RedirectResponse|JsonResponse
     {
         Gate::authorize('viewAny', BeneficiaryApplication::class);
         $data = $request->validate(['caseworker_id' => ['required', 'integer'], 'from_list' => ['sometimes', 'boolean']]);
@@ -151,9 +156,18 @@ class BeneficiaryApplicationController extends Controller
             $this->assignCaseworker($record, $worker, $request->user());
         }, 3);
 
+        if ($request->expectsJson()) {
+            return $this->assignedResponse($application->refresh()->beneficiaryApplication()->firstOrFail());
+        }
+
         $redirect = $request->boolean('from_list') ? back() : redirect()->route('ppi-applications.show', $application);
 
         return $redirect->with('status', 'Caseworker assigned.');
+    }
+
+    private function assignedResponse(BeneficiaryApplication $application): JsonResponse
+    {
+        return response()->json(['message' => 'Caseworker assigned.', 'undo' => app(ApplicationUndo::class)->url($application)]);
     }
 
     private function assignCaseworker(BeneficiaryApplication $record, User $worker, User $actor): void
@@ -162,6 +176,7 @@ class BeneficiaryApplicationController extends Controller
             return;
         }
 
+        $original = $record->getRawOriginal();
         $record->assigned_caseworker_id = $worker->id;
         $record->caseworker_review_status = null;
         if (in_array($record->status, ['pending_review', 'under_review'], true)) {
@@ -173,6 +188,7 @@ class BeneficiaryApplicationController extends Controller
             'event' => 'assigned', 'status' => $record->status, 'created_at' => now(),
         ]);
         app(AccountNotificationService::class)->applicationAssigned($record, $worker, $auditId);
+        app(ApplicationUndo::class)->remember($record, $original, $actor, $auditId);
     }
 
     public function assess(Request $request, BeneficiaryApplication $application): RedirectResponse
@@ -262,7 +278,15 @@ class BeneficiaryApplicationController extends Controller
         return back()->with('status', 'Review status saved.')->with('application_section', 'assessment');
     }
 
-    public function updateStatus(Request $request, BeneficiaryApplication $application, ApplicationStageService $stages): RedirectResponse|JsonResponse
+    public function undo(Request $request, BeneficiaryApplication $application, ApplicationUndo $undo): JsonResponse
+    {
+        Gate::authorize('view', $application);
+        $undo->undo($application, $request->user());
+
+        return response()->json(['message' => 'Change undone.']);
+    }
+
+    public function updateStatus(Request $request, BeneficiaryApplication $application, ApplicationStageService $stages, ApplicationUndo $undo): RedirectResponse|JsonResponse
     {
         Gate::authorize('view', $application);
         $data = $request->validate([
@@ -276,7 +300,7 @@ class BeneficiaryApplicationController extends Controller
             : 'Status changed to '.$stage->label().'.';
 
         return $request->expectsJson()
-            ? response()->json(['message' => $message, 'stage' => ApplicationStage::fromCase($record)->value])
+            ? response()->json(['message' => $message, 'stage' => ApplicationStage::fromCase($record)->value, 'undo' => $undo->url($record)])
             : back()->with('status', $message);
     }
 

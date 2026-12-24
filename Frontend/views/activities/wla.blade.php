@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ !empty($applicationSheet) ? 'Application' : (!empty($assistanceSheet) ? 'Assistance' : 'Attendance') }}</title>
+    <title>{{ !empty($applicationSheet) ? 'Application' : (!empty($assistanceSheet) ? 'Assistance' : 'Attendance') }} - RLC System</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @fonts
     @vite(['Frontend/css/app.css', 'Frontend/js/activity-workspaces.tsx', 'Frontend/js/app.js'])
@@ -11,6 +11,7 @@
     @fluxAppearance
 </head>
 <body class="rlcp-staff-brand">
+    @include('partials.splash')
     <main data-reui-wla
         data-logo-url="{{ asset('images/branding/rlc-logo.png') }}"
         data-account-name="{{ auth()->user()->name }}"

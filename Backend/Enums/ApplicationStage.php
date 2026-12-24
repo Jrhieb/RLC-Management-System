@@ -21,7 +21,12 @@ enum ApplicationStage: string
 
     public static function fromCase(BeneficiaryApplication $application): self
     {
-        return match ($application->status) {
+        return self::fromCaseStatus($application->status);
+    }
+
+    public static function fromCaseStatus(string $status): self
+    {
+        return match ($status) {
             'pending_review' => self::Submitted,
             'needs_information' => self::NeedsInformation,
             'for_decision', 'orientation', 'waitlisted' => self::ForApproval,

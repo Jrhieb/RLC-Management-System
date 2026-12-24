@@ -1,0 +1,10 @@
+.rlc-leave { width: min(100% - 32px, 400px); margin: auto; padding: 20px; border: 1px solid var(--rlc-border, #e4e4e7); border-radius: 14px; background: var(--rlc-surface, #fff); color: var(--rlc-ink, #21181a); }
+.rlc-leave::backdrop { background: rgb(30 14 16 / .42); }
+.rlc-leave h2 { font-size: 1.125rem; font-weight: 600; }
+.rlc-leave p { margin-block: 6px 18px; font-size: .875rem; color: var(--rlc-muted, #69585d); }
+.rlc-leave div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.rlc-leave button { min-height: 44px; padding-inline: 16px; border: 1px solid var(--rlc-border-strong, #a99c9f); border-radius: 10px; font-size: .875rem; font-weight: 600; }
+.rlc-leave [data-stay] { border-color: #aa122c; background: #aa122c; color: #fff; }
+.rlc-leave button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.rlc-form-note { grid-column: 1 / -1; padding: 10px 14px; border-radius: 10px; background: #e9f3ec; color: #1c5a37; font-size: .875rem; }
+.dark .rlc-form-note { background: #17301f; color: #a7e3bd; }

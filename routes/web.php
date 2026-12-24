@@ -12,6 +12,7 @@ use App\Http\Controllers\ActivityAttendanceExportController;
 use App\Http\Controllers\ActivityCalendarController;
 use App\Http\Controllers\ApplicationContactController;
 use App\Http\Controllers\ApplicationEmailController;
+use App\Http\Controllers\ApplicationStatusCheckController;
 use App\Http\Controllers\AssistanceTransactionController;
 use App\Http\Controllers\AttendanceSheetController;
 use App\Http\Controllers\Auth\StaffEmailChallengeController;
@@ -57,6 +58,8 @@ Route::view('/contact', 'public.contact')->name('public.contact');
 Route::view('/programs', 'public.programs')->name('programs');
 Route::view('/community/activities', 'public.activities')->name('public.activities.index');
 Route::get('/application', [PpiApplicationController::class, 'application'])->block(30, 30)->name('program-application');
+Route::get('/application/status', [ApplicationStatusCheckController::class, 'show'])->name('application-status.show');
+Route::post('/application/status', [ApplicationStatusCheckController::class, 'check'])->middleware('throttle:10,1')->name('application-status.check');
 Route::post('/application', [PublicApplicationController::class, 'store'])->middleware('throttle:5,1')->name('public-application.store');
 Route::post('/ppi-applications', [PpiApplicationController::class, 'store'])
     ->middleware(['throttle:5,1', EnsurePpiIntakeReady::class])
@@ -133,6 +136,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
     Route::post('applications/{application}/assess', [BeneficiaryApplicationController::class, 'assess'])->name('applications.assess');
     Route::post('applications/{application}/review', [BeneficiaryApplicationController::class, 'review'])->name('applications.review');
     Route::patch('applications/{application}/status', [BeneficiaryApplicationController::class, 'updateStatus'])->name('applications.status');
+    Route::post('applications/{application}/undo', [BeneficiaryApplicationController::class, 'undo'])->name('applications.undo');
     Route::post('applications/{application}/information', [BeneficiaryApplicationController::class, 'requestInformation'])->name('applications.information');
     Route::post('applications/{application}/decision', [BeneficiaryApplicationController::class, 'decide'])->name('applications.decide');
     Route::get('applications/{application}/enrollment', [BeneficiaryController::class, 'create'])->name('applications.enrollment.create');
@@ -231,6 +235,7 @@ Route::middleware(['auth', 'verified', EnsureStaffAccess::class])->group(functio
 
     Route::get('activities/calendar', [ActivityCalendarController::class, 'index'])->name('activities.calendar.index');
     Route::post('activities/calendar', [ActivityCalendarController::class, 'save'])->name('activities.calendar.store');
+    Route::patch('activities/statuses', [ActivityCalendarController::class, 'statuses'])->name('activities.calendar.statuses');
     Route::patch('activities/{activity}/schedule', [ActivityCalendarController::class, 'save'])->name('activities.calendar.update');
     Route::patch('activities/{activity}/archive', [ActivityCalendarController::class, 'archive'])->name('activities.calendar.archive');
     Route::patch('activities/{activity}/status', [ActivityCalendarController::class, 'status'])->name('activities.calendar.status');

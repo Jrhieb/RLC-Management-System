@@ -1,8 +1,9 @@
+import { ActionMenu, useBottomSheet } from "@/components/bottom-drawer";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { type ColumnDef, useTable } from "@tanstack/react-table";
 import { TZDate } from "@date-fns/tz";
-import { addDays, addMinutes, addMonths, startOfMonth, endOfMonth } from "date-fns";
+import { addDays, addMinutes, addMonths, startOfMonth, endOfMonth, format } from "date-fns";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Columns3, Dumbbell, HeartHandshake, List, MoreHorizontal, Plus, Search, Sparkles, Users } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,8 +19,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonLines } from "@/components/loading-rows";
 import { WorkspaceSelect } from "./workspace-select";
 import { manilaDate, manilaTime, workspaceRequest } from "./activity-workspace-api";
+import { showToast } from "./toasts";
 import { WorkspaceTabs } from "./workspace-tabs";
 
 const zone = "Asia/Manila";
@@ -46,7 +49,8 @@ const timeFormat = new Intl.DateTimeFormat("en-PH", { timeZone: zone, hour: "num
 const monthFormat = new Intl.DateTimeFormat("en-PH", { timeZone: zone, month: "long", year: "numeric" });
 
 type Activity = { id: number; title: string; date: string; startTime: string | null; endTime: string | null; area: string; location: string | null; description: string | null; frequency: string | null; url: string; status: string; hasAttendance: boolean };
-type Result = { activities: Activity[]; canArchive: boolean };
+type Overdue = Pick<Activity, "id" | "title" | "date">;
+type Result = { activities: Activity[]; canArchive: boolean; overdue: Overdue[] };
 type Draft = { id?: number; title: string; activity_date: string; start_time: string; end_time: string; development_area: string; location: string; description: string; frequency: string; occurrences: number; scope: string; series?: boolean; workflow_status: string; hasAttendance?: boolean };
 
 function toInstant(date: string, time = "00:00") {
@@ -131,7 +135,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const [date, setDate] = useState<Date>(() => new TZDate(new Date(), zone));
     const [view, setView] = useState<CalendarView>("month");
     const [tab, setTab] = useState<string>("list");
-    const [result, setResult] = useState<Result>({ activities: [], canArchive: false });
+    const [result, setResult] = useState<Result>({ activities: [], canArchive: false, overdue: [] });
     const [draft, setDraft] = useState<Draft>();
     const [archiveCandidate, setArchiveCandidate] = useState<Activity>();
     const [deleteCandidate, setDeleteCandidate] = useState<Activity>();
@@ -262,11 +266,30 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
         setError("");
         try {
             await workspaceRequest(endpoint(activity.id, "status"), { method: "PATCH", body: JSON.stringify({ workflow_status: next }) });
-            setResult(current => ({ ...current, activities: current.activities.map(item => item.id === activity.id ? { ...item, status: next } : item) }));
+            showToast({ id: "activity-status", tone: "good", title: activity.title + ": " + statuses.find(item => item.value === next)?.label });
+            refresh();
         } catch (failure) {
             setError((failure as Error).message);
         } finally {
             setSaving(false);
+        }
+    }
+
+    async function markAll(items: Overdue[], next: "complete" | "to_do") {
+        setSaving(true);
+        try {
+            const { changed } = await workspaceRequest<{ changed: number[] }>(base.replace(/calendar$/, "statuses"), {
+                method: "PATCH", body: JSON.stringify({ ids: items.map(item => item.id), workflow_status: next }),
+            });
+            showToast(next === "to_do" ? { id: "activity-status", tone: "info", title: "Change undone" } : {
+                id: "activity-status", tone: "good", title: changed.length === 1 && items.length === 1 ? items[0].title + " completed" : changed.length + " activities completed",
+                action: changed.length ? { label: "Undo", run: () => void markAll(items.filter(item => changed.includes(item.id)), "to_do") } : undefined,
+            });
+        } catch (failure) {
+            showToast({ id: "activity-status", tone: "bad", title: "Status not saved", text: (failure as Error).message });
+        } finally {
+            setSaving(false);
+            refresh();
         }
     }
 
@@ -302,7 +325,21 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
     const hasFilters = Boolean(search || fromDate || toDate || status !== "all" || area !== "all");
     const editedActivity = result.activities.find(activity => activity.id === draft?.id);
     const resetFilters = () => { setSearch(""); setStatus("all"); setArea("all"); setFromDate(""); setToDate(""); };
-    const actions = (activity: Activity, inEditor = false) => (!archived || result.canArchive) && <DropdownMenu>
+    const phone = useBottomSheet();
+    const actions = (activity: Activity, inEditor = false) => (!archived || result.canArchive) && (phone ? <ActionMenu title={activity.title}
+            trigger={<Button type="button" size="icon-sm" variant="ghost" disabled={saving} aria-label={`Actions for ${activity.title}`}><MoreHorizontal aria-hidden="true" /></Button>}
+            entries={[
+                ...(!archived && node.dataset.attendanceUrl ? [{ key: "attendance", label: "Attendance", icon: <Users aria-hidden="true" />, href: `${node.dataset.attendanceUrl.replace(/\/0$/, "/" + activity.id)}?month=${activity.date.slice(0, 7)}` }] : []),
+                ...(!archived && !inEditor ? [
+                    { key: "edit", label: "Edit", onSelect: () => edit(activity) },
+                    ...statuses.map((option, index) => ({ key: "status-" + option.value, label: "Status: " + option.label, current: option.value === activity.status, separated: !index,
+                        onSelect: () => { if (option.value !== activity.status) void changeStatus(activity, option.value); } })),
+                ] : []),
+                ...(result.canArchive ? [
+                    { key: "archive", label: archived ? "Restore" : "Archive", separated: !archived, onSelect: () => { if (inEditor) setDraft(undefined); setArchiveCandidate(activity); } },
+                    ...(!activity.hasAttendance ? [{ key: "delete", label: "Delete", destructive: true, onSelect: () => { if (inEditor) setDraft(undefined); setDeleteCandidate(activity); } }] : []),
+                ] : []),
+            ]} /> : <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon-sm" variant="ghost" disabled={saving} aria-label={`Actions for ${activity.title}`}><MoreHorizontal aria-hidden="true" /></Button>
             </DropdownMenuTrigger>
@@ -327,7 +364,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                     {!activity.hasAttendance && <DropdownMenuItem className="text-destructive" onSelect={() => { if (inEditor) setDraft(undefined); setDeleteCandidate(activity); }}>Delete</DropdownMenuItem>}
                 </>}
             </DropdownMenuContent>
-        </DropdownMenu>;
+        </DropdownMenu>);
 
     const filters = <div className="grid min-w-0 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap" role="group" aria-label="Activity filters">
             <label className="col-span-2 flex min-w-0 items-center gap-2 lg:flex-1">
@@ -366,6 +403,25 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
             {canCreate && <Button type="button" className="ml-auto" onClick={() => create()}><Plus aria-hidden="true" /> Add Activity</Button>}
         </div>
         {error && <div role="alert" className="flex items-center gap-2">{error}<Button size="sm" type="button" onClick={refresh}>Retry</Button></div>}
+        {!archived && result.overdue.length > 0 && <section className="activity-overdue" aria-labelledby="activity-overdue-title">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 id="activity-overdue-title">{result.overdue.length === 1 ? "1 past activity is still To Do" : result.overdue.length + " past activities are still To Do"}</h2>
+                    <p>The date has passed. Mark the finished ones as complete.</p>
+                </div>
+                <Button type="button" size="sm" disabled={saving} onClick={() => void markAll(result.overdue, "complete")}>
+                    {result.overdue.length === 1 ? "Mark as complete" : `Mark all ${result.overdue.length} as complete`}
+                </Button>
+            </div>
+            {result.overdue.length > 1 && <details>
+                <summary>Choose one by one</summary>
+                <ul>{result.overdue.map(item => <li key={item.id}>
+                    <span><strong>{item.title}</strong><small>{format(toInstant(item.date), "MMM d, yyyy")}</small></span>
+                    <Button type="button" size="sm" variant="outline" disabled={saving} aria-label={"Mark " + item.title + " as complete"}
+                        onClick={() => void markAll([item], "complete")}>Mark complete</Button>
+                </li>)}</ul>
+            </details>}
+        </section>}
         <div className="activity-view min-w-0">
         {tab === "calendar" ? <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
             <div className="rlc-panel min-w-0 p-3">
@@ -391,14 +447,14 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                         <EventCalendarNav showViewSwitcher={false} />
                         <WorkspaceSelect label="Calendar view" value={view} options={views} onChange={value => setView(value as CalendarView)} />
                     </div>
-                    {loading ? <div role="status"><span className="sr-only">Loading activities…</span><Skeleton className="h-48 w-full" /></div> :
+                    {loading ? <SkeletonLines label="Loading activities…" rows={6} /> :
                         <div className="mt-3 min-w-0 overflow-auto"><EventCalendarContent /></div>}
                 </EventCalendar>
             </div>
             <aside className="rlc-panel flex flex-col gap-4 p-4">
                 <section className="grid gap-2">
                     <h2 className="font-semibold">Upcoming activities</h2>
-                    {loading ? <Skeleton className="h-16 w-full" /> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map(activity => {
+                    {loading ? <SkeletonLines /> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map(activity => {
                         const category = areas.find(area => area.value === activity.area);
                         const Icon = category?.icon ?? CalendarDays;
                         const day = toInstant(activity.date);
@@ -436,7 +492,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                 </div>
             </div>
             {filters}
-            {tab === "board" ? loading ? <div role="status"><span className="sr-only">Loading activities…</span><Skeleton className="h-28 w-full" /></div> :
+            {tab === "board" ? loading ? <SkeletonLines label="Loading activities…" /> :
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{statuses.map(column => {
                     const cards = listed.filter(activity => activity.status === column.value);
                     return <section key={column.value} className="flex min-w-0 flex-col gap-3 border bg-muted/30 p-3"
@@ -460,7 +516,7 @@ export function ActivityCalendar({ node }: { node: HTMLElement }) {
                                 <a className="min-w-0 break-words font-semibold hover:underline" href={activity.url}>{activity.title}</a>
                                 <div className="shrink-0">{actions(activity)}</div>
                             </div>
-                            <p className="text-xs text-muted-foreground">{activity.date} {activity.startTime} · {activity.location || "Unassigned location"}</p>
+                            <p className="text-xs text-muted-foreground">{scheduleFormat.format(toInstant(activity.date))}{activity.startTime && `, ${timeFormat.format(toInstant(activity.date, activity.startTime))}`} · {activity.location || "Unassigned location"}</p>
                         </article>)}
                     </section>;
                 })}</div> : <ActivityList activities={listed} archived={archived} actions={actions} loading={loading}

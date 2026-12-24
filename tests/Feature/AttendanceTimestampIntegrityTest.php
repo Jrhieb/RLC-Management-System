@@ -49,7 +49,7 @@ class AttendanceTimestampIntegrityTest extends TestCase
             'updated_at' => '2000-01-01 00:00:00',
         ])->assertCreated()->assertJsonPath('source', $source)
             ->assertJsonPath('activity.id', $this->activity->id)
-            ->assertJsonPath('checked_in_at', 'Jan 01, 2027 - 12:30 AM');
+            ->assertJsonPath('checked_in_at', 'Jan 1, 2027, 12:30 AM');
 
         $row = ActivityAttendance::sole();
         foreach (['checked_in_at', 'created_at', 'updated_at'] as $column) {
@@ -60,8 +60,8 @@ class AttendanceTimestampIntegrityTest extends TestCase
         $this->assertSame($beneficiary->id, $row->beneficiary_id);
         $this->assertSame($this->activity->id, $row->program_activity_id);
         $this->assertSame('2026-12-31T16:30:00.000000Z', $row->toArray()['checked_in_at']);
-        $this->get(route('activities.show', $this->activity))->assertOk()->assertSee('Jan 01, 2027 - 12:30 AM');
-        $this->get(route('beneficiaries.show', $beneficiary))->assertOk()->assertSee('Jan 01, 2027 · 12:30 AM');
+        $this->get(route('activities.show', $this->activity))->assertOk()->assertSee('Jan 1, 2027, 12:30 AM');
+        $this->get(route('beneficiaries.show', $beneficiary))->assertOk()->assertSee('Jan 1, 2027, 12:30 AM');
         $csv = $this->get(route('activities.attendance.export', $this->activity))->assertOk()->streamedContent();
         $this->assertStringContainsString('2027-01-01 00:30:00', $csv);
     }

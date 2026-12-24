@@ -24,7 +24,7 @@
             </div>
         </header>
         @if (session('success'))
-            <div class="rlcr-success"><span role="status">{{ session('success') }}</span>
+            <div class="rlcr-success" role="status" @if (! session('archived_beneficiary_id')) data-rlc-toast @endif><span>{{ session('success') }}</span>
                 @include('beneficiaries.partials.archive-undo', ['returnTo' => null])
             </div>
         @endif
@@ -127,7 +127,7 @@
                                 </td>
                                 <td data-label="Beneficiary ID"><span class="rlcr-id">{{ $beneficiary->beneficiary_id }}</span></td>
                                 <td data-label="Status"><span class="rlcr-status rlcr-status-neutral"><span aria-hidden="true"></span>In Trash</span></td>
-                                <td data-label="Deleted on" class="rlcr-date-cell">{{ $beneficiary->deleted_at?->copy()->timezone('Asia/Manila')->format('m/d/Y') ?? 'Not recorded' }}</td>
+                                <td data-label="Deleted on" class="rlcr-date-cell">{{ $beneficiary->deleted_at?->copy()->timezone('Asia/Manila')->format('M j, Y') ?? 'Not recorded' }}</td>
                                 <td class="rlcr-row-actions">
                                     <details class="rlcr-more" x-on:click.outside="$el.open = false" x-on:keydown.escape="$el.open = false">
                                         <summary aria-label="{{ 'Actions for '.$beneficiary->full_name }}" title="Beneficiary actions"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></summary>

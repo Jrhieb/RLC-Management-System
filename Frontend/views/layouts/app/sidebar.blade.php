@@ -6,12 +6,13 @@
         @vite('Frontend/js/activity-workspaces.tsx')
     </head>
     <body class="rlc-shell rlcp-staff-brand min-h-screen bg-white dark:bg-zinc-800">
+        @include('partials.splash')
         @php
             $staff = auth()->user();
             $hasStaffAccess = $staff->canAccessStaff();
             $currentPage = match (true) {
                 request()->routeIs('dashboard') => 'Overview',
-                request()->routeIs('program-application', 'applications.*', 'ppi-applications.*', 'intake-rounds.*', 'beneficiaries.*', 'my-caseload.*') => 'Application',
+                request()->routeIs('program-application', 'applications.*', 'ppi-applications.*', 'beneficiaries.*', 'my-caseload.*') => 'Application',
                 request()->routeIs('attendance.*', 'activities.*') => 'Attendance',
                 request()->routeIs('notifications.index') => 'Notifications',
                 default => '',
@@ -43,12 +44,6 @@
         </header>
 
         {{ $slot }}
-
-        @persist('toast')
-            <flux:toast.group>
-                <flux:toast />
-            </flux:toast.group>
-        @endpersist
 
         <x-logout-confirmation />
 

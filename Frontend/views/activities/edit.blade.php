@@ -1,6 +1,6 @@
 {{-- Ipinapakita ang current activity details para malinaw kung alin ang mababago sa pag-save. --}}
 <x-layouts::app :title="'Edit Activity'">
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-8">
+    <div class="staff-page staff-page--form space-y-6">
         <div>
             <a href="{{ route('activities.show', $activity) }}"
                class="text-sm text-violet-600 dark:text-violet-400">
@@ -21,7 +21,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('activities.update', $activity) }}"
+        <form data-rlc-form="{{ auth()->id() }}" method="POST" action="{{ route('activities.update', $activity) }}"
               class="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
             @csrf
             @method('PUT')

@@ -1,6 +1,6 @@
 {{-- Dito ina-update ang profile ng existing beneficiary habang visible pa rin ang validation feedback. --}}
 <x-layouts::app :title="'Edit Beneficiary'">
-    <div class="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-8">
+    <div class="staff-page staff-page--form space-y-6">
         <div>
             <nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm">
                 <a class="underline" href="{{ $registryReturn ?? route('beneficiaries.index') }}">Beneficiaries</a><span aria-hidden="true">/</span>
@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        <form method="POST" data-beneficiary-unsaved x-data="{ saving: false }"
+        <form method="POST" data-beneficiary-unsaved data-rlc-form="{{ auth()->id() }}" x-data="{ saving: false }"
               x-on:submit="if (saving) $event.preventDefault(); else saving = true"
               x-on:pageshow.window="saving = false"
               action="{{ route('beneficiaries.update', [$beneficiary, 'return' => $registryReturn]) }}"

@@ -32,7 +32,7 @@ class DashboardNotificationController extends Controller
                     'title' => $notification->title(),
                     'detail' => $notification->message(),
                     'url' => $notification->destination(),
-                    'time' => $notification->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                    'time' => $notification->created_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                     'sort' => $notification->created_at->getTimestamp(),
                 ]);
             }
@@ -43,7 +43,7 @@ class DashboardNotificationController extends Controller
                     'title' => 'Application awaiting review',
                     'detail' => 'A new application is awaiting review.',
                     'url' => route('applications.show', $application),
-                    'time' => $application->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                    'time' => $application->created_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                     'sort' => $application->created_at->getTimestamp(),
                 ]);
             }
@@ -57,7 +57,7 @@ class DashboardNotificationController extends Controller
                 'title' => 'Attendance recorded',
                 'detail' => ($record->beneficiary?->full_name ?? 'Beneficiary unavailable').' — '.$record->activity->title,
                 'url' => route('activities.show', $record->activity),
-                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                 'sort' => $record->created_at->getTimestamp(),
             ]);
         }
@@ -73,7 +73,7 @@ class DashboardNotificationController extends Controller
                 'url' => $beneficiary && ! $beneficiary->trashed()
                     ? route('beneficiaries.show', $beneficiary)
                     : route('assistance.index', ['month' => $record->released_at->copy()->timezone('Asia/Manila')->format('Y-m')]),
-                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                 'sort' => $record->created_at->getTimestamp(),
             ]);
         }
@@ -86,7 +86,7 @@ class DashboardNotificationController extends Controller
                 'title' => 'New activity added',
                 'detail' => $record->title,
                 'url' => route('activities.show', $record),
-                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                'time' => $record->created_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                 'sort' => $record->created_at->getTimestamp(),
             ]);
         }

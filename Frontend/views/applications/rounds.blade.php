@@ -1,15 +1,15 @@
 {{-- Dito inaayos ang intake rounds at makikita kung aling rounds ang available para sa selection. --}}
 <x-layouts::app title="Intake rounds">
-    <main class="mx-auto max-w-6xl space-y-6">
+    <main class="staff-page space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold">Intake rounds</h1>
             @if ($roundId !== null)
                 <flux:link :href="route('intake-rounds.index')">All intake rounds</flux:link>
             @endif
         </div>
-        @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+        @if (session('status'))<p role="status" data-rlc-toast>{{ session('status') }}</p>@endif
         @if ($errors->any())<div role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-        <form method="post" action="{{ route('intake-rounds.store') }}" class="space-y-3 rounded-xl border p-4">@csrf
+        <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('intake-rounds.store') }}" class="space-y-3 rounded-xl border p-4">@csrf
             <h2 class="text-lg font-semibold">Open intake round</h2>
             <label class="block">Round name<input class="block w-full rounded border p-2" required maxlength="100" name="name" value="{{ old('name') }}"></label>
             <label class="block">Allocated places<input class="block w-full rounded border p-2" required type="number" min="1" max="10000" name="allocation" value="{{ old('allocation') }}"></label>

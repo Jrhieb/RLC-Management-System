@@ -7,7 +7,7 @@
 ])
 
 <div class="rlcr-search-wrap" x-data="{ term: {{ \Illuminate\Support\Js::from($value) }} }">
-    <div class="rlcr-search-field">
+    <div class="rlcr-search-field" @if ($value !== '') data-open @endif>
         <span data-beneficiary-search-icon x-show="!term.length" aria-hidden="true">
             <x-rlcp-icon name="search" />
         </span>
@@ -18,5 +18,7 @@
         <button type="button" data-clear-beneficiary-search x-cloak x-show="term.length" aria-label="Clear search" title="Clear search">
             <svg class="rlc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
+        <button type="button" class="rlcr-search-close" aria-label="Close search"
+                x-on:click="if (term.length) $root.querySelector('[data-clear-beneficiary-search]').click(); $el.parentElement.removeAttribute('data-open')">Close</button>
     </div>
 </div>

@@ -50,7 +50,7 @@
                     </h2>
 
                     <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ $activity->activity_date->format('M d, Y') }}
+                        {{ $activity->activity_date->format('M j, Y') }}
                         @if ($activity->start_time)
                             · {{ \Illuminate\Support\Carbon::parse($activity->start_time)->format('g:i A') }}
                         @endif

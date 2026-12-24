@@ -4,11 +4,20 @@
         && filter_var($url, FILTER_VALIDATE_URL) !== false
         && in_array(strtolower(parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true);
 
+    $today = now('Asia/Manila')->toDateString();
+    $startsOn = $activity['starts_on'] ?? null;
+    $endsOn = $activity['ends_on'] ?? null;
+    $isOver = filled($endsOn) && $today > $endsOn;
+    $isOngoing = filled($startsOn) && filled($endsOn) && $today >= $startsOn && ! $isOver;
+    $eventDates = filled($startsOn) && filled($endsOn)
+        ? implode(' – ', array_unique(array_map(static fn ($date): string => \Illuminate\Support\Carbon::parse($date)->format('M j, Y'), [$startsOn, $endsOn])))
+        : null;
+
     $featuredPost = $activity['featured_post_url'] ?? null;
     $isFeatured = $hasPublicUrl($featuredPost);
     $embedUrl = $isFeatured ? 'https://www.facebook.com/plugins/post.php?href='.rawurlencode($featuredPost).'&show_text=true&width=500' : null;
     $posterUrl = $activity['poster_url'];
-    $title = $activity['title'] ?? ($isFeatured ? 'Upcoming Church Event' : null);
+    $title = $activity['title'] ?? ($isFeatured ? ($isOngoing ? 'Church Event: happening now' : 'Upcoming Church Event') : null);
     $description = $activity['description'] ?? ($isFeatured ? 'See the latest announcement from Risen Lord Church.' : null);
     $joinUrl = $isFeatured ? $featuredPost : $activity['join_url'];
     $postUrl = $isFeatured ? $featuredPost : $activity['post_url'];
@@ -17,11 +26,14 @@
     $facebookIcon = 'M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.45h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z';
 @endphp
 
-@if (filled($title) && filled($description) && ($embedUrl || $hasPublicUrl($posterUrl)) && $hasPublicUrl($joinUrl))
+@if (! $isOver && filled($title) && filled($description) && ($embedUrl || $hasPublicUrl($posterUrl)) && $hasPublicUrl($joinUrl))
     <div class="public-empty-state">
         <span class="public-empty-state__icon"><x-public.icon name="calendar" /></span>
         <div>
             <h3>{{ $title }}</h3>
+            @if ($eventDates)
+                <p><strong>{{ $eventDates }}</strong></p>
+            @endif
             <p>{{ $description }}</p>
             <button class="public-button public-button--red" type="button" data-public-activity-open
                 aria-haspopup="dialog" aria-controls="public-activity-popup" hidden>View activity</button>

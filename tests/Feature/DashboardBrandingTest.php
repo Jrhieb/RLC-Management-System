@@ -87,7 +87,7 @@ class DashboardBrandingTest extends TestCase
             'caseloadPreview' => $people,
             'attendanceTrend' => collect([1, 2, 0, 4, 2, 1, 1])->map(fn ($count, $index) => [
                 'label' => now('Asia/Manila')->subDays(6 - $index)->format('D'),
-                'date' => now('Asia/Manila')->subDays(6 - $index)->format('M d'), 'count' => $count,
+                'date' => now('Asia/Manila')->subDays(6 - $index)->format('M j'), 'count' => $count,
             ]),
         ];
         // Substitute only this test application's route action. The real route,
@@ -101,16 +101,16 @@ class DashboardBrandingTest extends TestCase
             ->assertSee('data-attendance-url="/attendance"', false)
             ->assertSee('Records Retention')->assertSee('Display and Accessibility')
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
-            ->assertSee('<h1>Dashboard</h1>', false)
-            ->assertSeeInOrder(['Dashboard', 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
+            ->assertSee('<h1>Overview</h1>', false)
+            ->assertSeeInOrder(['Overview', 'Welcome back, '.$user->name, 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
         $html = $response->getContent();
         $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));
         $response->assertSee(route('program-application'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'My Caseload'));
         $this->assertSame($role === 'project_director'
-            ? ['Applications', 'Beneficiary Registry', 'Account Requests', 'Deployment Event', 'Activities', 'Notifications', 'NFC Lookup', 'Policy drafts', 'Records Retention', 'Display and Accessibility']
-            : ['Applications', 'Beneficiary Registry', 'My Caseload', 'Activities', 'Notifications', 'NFC Lookup', 'Records Retention', 'Display and Accessibility'],
+            ? ['Account Requests', 'Intake rounds', 'Records Retention', 'Policy drafts', 'NFC Lookup', 'Display and Accessibility']
+            : ['Records Retention', 'NFC Lookup', 'Display and Accessibility'],
             array_column(StaffNavigation::links($user), 'label'));
         if ($role === 'project_director') {
             $response->assertSee(route('account-requests.index', absolute: false))

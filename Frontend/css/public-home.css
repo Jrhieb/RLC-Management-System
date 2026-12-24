@@ -161,6 +161,7 @@
     transition: transform 180ms ease, box-shadow 180ms ease;
 }
 .rlcp-public .public-button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgb(0 0 0 / 12%); }
+.rlcp-public .public-text-link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .rlcp-public .public-button--gold { color: var(--public-charcoal); background: var(--public-gold); }
 .rlcp-public .public-button--red { color: var(--public-white); background: var(--public-red); }
 .rlcp-public .public-button--outline { color: var(--public-white); border-color: #e2cec4; background: rgb(24 24 24 / 25%); }
@@ -204,7 +205,8 @@
 .rlcp-public .public-programs { background: var(--public-red); color: var(--public-white); }
 .rlcp-public .public-programs .public-eyebrow, .rlcp-public .public-programs h2 span { color: var(--public-gold); }
 .rlcp-public .public-section-heading { display: grid; grid-template-columns: 1.35fr 1fr; gap: 80px; align-items: center; margin-bottom: 40px; }
-.rlcp-public .public-section-heading > p { max-width: 39ch; color: #fff2e8; }
+.rlcp-public .public-section-heading > p { max-width: 39ch; color: var(--public-muted); }
+.rlcp-public .public-programs .public-section-heading > p { color: #fff2e8; }
 .rlcp-public .public-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .rlcp-public .public-program-card { overflow: hidden; border-radius: 8px; background: var(--public-surface); color: var(--public-ink); }
 .rlcp-public .public-program-card > img { width: 100%; height: auto; aspect-ratio: 1.7; object-fit: cover; }

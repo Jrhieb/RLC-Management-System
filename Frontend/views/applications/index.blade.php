@@ -8,7 +8,6 @@
             'today' => "Today's visits",
             'scheduling' => 'Needs scheduling',
             'follow-up' => 'Follow-up',
-            'assessment' => 'Assessments to review',
             default => auth()->user()->isProjectDirector() ? 'Existing applications' : 'My assigned applications',
         }])
         @include('applications.queues')

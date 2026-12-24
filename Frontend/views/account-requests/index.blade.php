@@ -1,10 +1,10 @@
 <x-layouts::app :title="__('Account Requests')">
-    <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div class="staff-page flex flex-col gap-6">
         <div>
             <flux:heading size="xl" level="1">Account Requests</flux:heading>
             <flux:subheading>Review and manage staff registrations.</flux:subheading>
         </div>
-        @if (session('status'))<p role="status" class="text-sm">{{ session('status') }}</p>@endif
+        @if (session('status'))<p role="status" data-rlc-toast class="text-sm">{{ session('status') }}</p>@endif
         <nav aria-label="Request status" class="grid grid-cols-3 gap-3">
             @foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Declined'] as $key => $label)
                 <a href="{{ route('account-requests.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif

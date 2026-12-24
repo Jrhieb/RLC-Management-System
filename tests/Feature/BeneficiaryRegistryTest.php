@@ -107,8 +107,8 @@ class BeneficiaryRegistryTest extends TestCase
         $this->assertCount(0, $xpath->query('//*[@data-flux-sidebar]'));
         $navigation = $xpath->query('//div[@data-reui-dashboard-navigation]')->item(0);
         $this->assertSame('Application', $navigation->getAttribute('data-current-page'));
-        $current = array_filter(json_decode($navigation->getAttribute('data-workspace-links'), true), fn (array $link): bool => $link['current']);
-        $this->assertSame(['Beneficiary Registry'], array_column($current, 'label'));
+        // The registry is a workspace tab, so the Profile menu does not repeat it.
+        $this->assertNotContains('Beneficiary Registry', array_column(json_decode($navigation->getAttribute('data-workspace-links'), true), 'label'));
         $this->assertCount(1, $xpath->query('//div[@class="rlcr-avatar"]/span[normalize-space(.)="CC"]'));
         $this->assertCount(1, $xpath->query('//select[@name="caseworker"]'));
 

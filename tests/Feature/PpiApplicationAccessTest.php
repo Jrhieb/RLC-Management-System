@@ -43,7 +43,7 @@ class PpiApplicationAccessTest extends TestCase
 
         $this->actingAs($worker)->getJson(route('program-application', ['q' => 'Sample Applicant']))->assertOk()
             ->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $assigned->id)
-            ->assertJsonPath('rows.0.name', 'Sample Applicant')->assertJsonPath('rows.0.submittedOn', $assigned->created_at->format('d/m/Y'));
+            ->assertJsonPath('rows.0.name', 'Sample Applicant')->assertJsonPath('rows.0.submittedOn', $assigned->created_at->format('M j, Y'));
         $this->getJson(route('program-application'))->assertOk()->assertJsonPath('total', 1)
             ->assertJsonMissing(['id' => $unassigned->id]);
 
@@ -67,7 +67,7 @@ class PpiApplicationAccessTest extends TestCase
         $sheet = $this->actingAs($director)->getJson(route('program-application', ['q' => $application->reference]))
             ->assertOk()->assertJsonPath('total', 1)
             ->assertJsonPath('rows.0.applicationReference', $application->reference)
-            ->assertJsonPath('rows.0.submittedOn', ($application->submitted_at ?? $application->created_at)->format('d/m/Y'));
+            ->assertJsonPath('rows.0.submittedOn', ($application->submitted_at ?? $application->created_at)->format('M j, Y'));
         $details = $sheet->json('rows.0.detailsUrl');
         $this->getJson($details)->assertOk()->assertJsonPath('sections.Application', fn (array $fields): bool => $fields['Reference No.'] === $application->reference);
 

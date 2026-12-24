@@ -33,7 +33,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="rlca-time">{{ $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M d, Y - g:i A') }}</td>
+                        <td class="rlca-time">{{ $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</td>
                         <td><span class="rlca-tag rlca-source" data-source="{{ $attendance->source }}">{{ match ($attendance->source) { 'nfc' => 'NFC', 'nfc_test' => 'Test UID', default => ucfirst($attendance->source) } }}</span></td>
                         <td>{{ $attendance->recorder?->name ?? 'Former staff member' }}</td>
                     </tr>

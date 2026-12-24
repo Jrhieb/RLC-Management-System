@@ -21,12 +21,14 @@ use App\Services\PpiApplicationSubmissionService;
 use App\Services\PpiGuardianResultDelivery;
 use App\Services\PpiScorecardResolver;
 use App\Services\PpiScoringService;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -79,6 +81,27 @@ class PpiApplicationController extends Controller
             ->header('Referrer-Policy', 'same-origin');
     }
 
+    /**
+     * Adds this query's totals to the counts, and returns the stored statuses that show as the wanted stage.
+     *
+     * @param  callable(string): ApplicationStage  $stageOf
+     * @param  array<string, int>  $counts
+     * @return list<string>
+     */
+    private function countStages(QueryBuilder $query, callable $stageOf, ?string $wanted, array &$counts): array
+    {
+        $matches = [];
+        foreach ($query->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
+            $stage = $stageOf((string) $status)->value;
+            $counts[$stage] = ($counts[$stage] ?? 0) + (int) $total;
+            if ($stage === $wanted) {
+                $matches[] = (string) $status;
+            }
+        }
+
+        return $matches;
+    }
+
     private function applicationSheet(Request $request): Response
     {
         if (! $request->expectsJson()) {
@@ -95,6 +118,7 @@ class PpiApplicationController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::enum(ApplicationStage::class)],
         ]);
         $user = $request->user();
         $director = Gate::allows('viewAny', BeneficiaryApplication::class);
@@ -112,12 +136,22 @@ class PpiApplicationController extends Controller
                         ->orWhereLike(DB::raw("concat(child_first_name, ' ', child_last_name)"), $pattern));
                 });
             });
+        $wanted = $filters['status'] ?? null;
+        $counts = [];
+        $caseStatuses = $this->countStages((clone $applications)->toBase(), ApplicationStage::fromCaseStatus(...), $wanted, $counts);
+        if ($wanted) {
+            $applications->whereIn('status', $caseStatuses);
+        }
         $keys = (clone $applications)->selectRaw('id, created_at, 0 as intake')->toBase();
         $intake = PpiHouseholdApplication::query()->whereNull('beneficiary_application_id');
         if (Gate::allows('viewAny', PpiHouseholdApplication::class)) {
             $intake->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
                 ->whereLike('reference', $pattern)->orWhereLike('legacy_reference', $pattern)
                 ->orWhereLike(DB::raw("concat(child_first_name, ' ', child_last_name)"), $pattern)));
+            $intakeStatuses = $this->countStages((clone $intake)->toBase(), fn (string $status): ApplicationStage => ApplicationStage::fromIntake(PpiApplicationStatus::from($status)), $wanted, $counts);
+            if ($wanted) {
+                $intake->whereIn('status', $intakeStatuses);
+            }
             $keys->unionAll((clone $intake)->selectRaw('id, created_at, 1 as intake')->toBase());
         }
 
@@ -131,7 +165,7 @@ class PpiApplicationController extends Controller
             ->get(['id', 'beneficiary_id', 'full_name', 'sex'])->keyBy('id');
         $stages = app(ApplicationStageService::class);
         $user = $request->user();
-        $rows = $pageKeys->map(function ($key) use ($caseRows, $intakeRows, $linkedPeople, $stages, $user): ?array {
+        $rows = $pageKeys->map(function ($key) use ($caseRows, $intakeRows, $linkedPeople, $stages, $user, $director): ?array {
             if ($key->intake) {
                 $household = $intakeRows->get($key->id);
                 if (! $household) {
@@ -146,8 +180,10 @@ class PpiApplicationController extends Controller
                     'name' => trim($household->child_first_name.' '.$household->child_last_name),
                     'sex' => ucfirst($household->child_sex ?? ''),
                     'area' => $household->barangay,
-                    'submittedOn' => ($household->submitted_at ?? $household->created_at)?->format('d/m/Y'),
+                    'submittedOn' => ($household->submitted_at ?? $household->created_at)?->timezone('Asia/Manila')->format('M j, Y'),
                     'caseworker' => null,
+                    'caseworkerId' => null,
+                    'assignUrl' => $director && $household->canAssignCaseworker() ? route('ppi-applications.assign', $household, absolute: false) : null,
                     'status' => ['stage' => ($stage = ApplicationStage::fromIntake($household->status))->value, 'label' => $stage->label(), 'options' => []],
                 ];
             }
@@ -168,8 +204,11 @@ class PpiApplicationController extends Controller
                 'name' => $person?->full_name ?? (trim($household?->child_first_name.' '.$household?->child_last_name) ?: $item->guardian_name),
                 'sex' => ucfirst($person?->sex ?? $household?->child_sex ?? ''),
                 'area' => $item->barangay ?: $household?->barangay,
-                'submittedOn' => ($household->submitted_at ?? $item->created_at)?->format('d/m/Y'),
+                'submittedOn' => ($household->submitted_at ?? $item->created_at)?->timezone('Asia/Manila')->format('M j, Y'),
                 'caseworker' => $item->assignedCaseworker?->name,
+                'caseworkerId' => $item->assigned_caseworker_id,
+                'assignUrl' => $director && in_array($item->status, ['pending_review', 'under_review', 'for_assessment', 'needs_information'], true)
+                    ? route('applications.assign', $item, absolute: false) : null,
                 'status' => $stages->menu($item, $user),
             ];
         })->filter()->values();
@@ -179,6 +218,11 @@ class PpiApplicationController extends Controller
             'page' => $page->currentPage(),
             'pages' => $page->lastPage(),
             'total' => $page->total(),
+            'counts' => collect(ApplicationStage::cases())->map(fn (ApplicationStage $stage): array => [
+                'value' => $stage->value, 'label' => $stage->label(), 'count' => $counts[$stage->value] ?? 0,
+            ])->filter(fn (array $stage): bool => $stage['count'] > 0 || $stage['value'] === $wanted)->values(),
+            'caseworkers' => $director ? User::query()->eligibleCaseworkers()->withCount('assignedBeneficiaries')->orderBy('name')->get(['id', 'name'])
+                ->map(fn (User $worker): array => ['id' => $worker->id, 'name' => $worker->name, 'assigned' => $worker->assigned_beneficiaries_count]) : [],
         ])->header('Cache-Control', 'private, no-store');
     }
 

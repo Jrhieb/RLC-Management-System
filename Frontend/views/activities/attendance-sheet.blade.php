@@ -39,7 +39,7 @@
         </header>
 
         @if (session('success'))
-            <p class="rlca-notice" role="status">{{ session('success') }}</p>
+            <p class="rlca-notice" role="status" data-rlc-toast>{{ session('success') }}</p>
         @endif
         @error('status')
             <p class="rlca-error" role="alert">{{ $message }}</p>

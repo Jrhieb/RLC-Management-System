@@ -60,20 +60,60 @@
     animation-delay: 10s;
 }
 
-.rlc-shell [data-slot="skeleton"] {
+/* Skeletons wait 0.2 s, so a quick load never flashes one. */
+.rlcp-staff-brand [data-slot="skeleton"] {
     visibility: hidden;
-    animation: var(--animate-pulse), rlc-reveal-skeleton 0s 1s forwards;
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    animation: rlc-reveal-skeleton 0s 200ms forwards;
+}
+
+.rlc-loading-skeleton[data-drawer-loading] { animation-delay: 200ms; }
+
+/* Cascade: rows and cards take turns from the top. After the tenth, the rest arrive together. */
+:is(.rlc-cascade > *, .rlc-staff-metrics > *, .rlc-staff-dashboard > *, [data-registry-results] tbody > tr, .rlc-skeleton-row, tr:has([data-slot="skeleton"])) {
+    --turn: 9;
+    &:nth-child(1) { --turn: 0; }
+    &:nth-child(2) { --turn: 1; }
+    &:nth-child(3) { --turn: 2; }
+    &:nth-child(4) { --turn: 3; }
+    &:nth-child(5) { --turn: 4; }
+    &:nth-child(6) { --turn: 5; }
+    &:nth-child(7) { --turn: 6; }
+    &:nth-child(8) { --turn: 7; }
+    &:nth-child(9) { --turn: 8; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .rlc-skeleton-row {
-        animation: var(--animate-pulse);
+    /* Rows past the thirtieth are below the screen: they skip the effect, which keeps long rosters quick. */
+    .rlc-cascade > :nth-child(-n + 30):not(:has([data-slot="skeleton"])),
+    .rlc-staff-metrics > *,
+    .rlc-staff-dashboard > :nth-child(n + 3),
+    [data-registry-results]:not([data-rlc-settled] *) tbody > tr:nth-child(-n + 30) {
+        animation: rlc-cascade-in 360ms calc(var(--turn) * 40ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    .rlc-shell [data-slot="skeleton"] {
-        animation: rlc-reveal-skeleton 0s 1s forwards;
+    .rlcp-staff-brand [data-slot="skeleton"],
+    .rlc-skeleton-row {
+        visibility: inherit;
+        animation: rlc-cascade-in 320ms calc(200ms + var(--turn, 0) * 45ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    .rlcp-staff-brand [data-slot="skeleton"],
+    .rlc-skeleton-avatar,
+    .rlc-skeleton-lines > span {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .rlcp-staff-brand [data-slot="skeleton"]::after,
+    .rlc-skeleton-avatar::after,
+    .rlc-skeleton-lines > span::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--rlc-surface, Canvas) 65%, transparent) 50%, transparent 80%);
+        transform: translateX(-100%);
+        animation: rlc-skeleton-shine 1.5s calc(var(--turn, 0) * 90ms) cubic-bezier(0.45, 0, 0.55, 1) infinite;
     }
 }
 
@@ -114,6 +154,14 @@
 .rlc-skeleton-lines { display: grid; gap: 7px; width: min(70%, 180px); }
 .rlc-skeleton-lines > span { height: 8px; border-radius: 5px; }
 .rlc-skeleton-lines > span:last-child { width: 60%; }
+
+@keyframes rlc-cascade-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes rlc-skeleton-shine {
+    60%, 100% { transform: translateX(100%); }
+}
 
 @keyframes rlc-reveal-skeleton {
     to { visibility: visible; }

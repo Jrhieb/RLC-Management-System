@@ -86,7 +86,7 @@ class ApplicationEmailController extends Controller
 
                 return;
             }
-            $message = 'Your assessment appointment is confirmed for '.$scheduled->format('M d, Y g:i A').' (Philippine time).'."\n\n".$data['location_or_method']."\n\n".$data['instructions'];
+            $message = 'Your assessment appointment is confirmed for '.$scheduled->format('M j, Y, g:i A').' (Philippine time).'."\n\n".$data['location_or_method']."\n\n".$data['instructions'];
             app(ApplicationEmailService::class)->record($record, 'appointment:'.$id, 'appointment', 'Assessment appointment', $message, $actor->id);
         }, attempts: 3);
 

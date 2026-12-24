@@ -64,7 +64,7 @@ class DashboardController extends Controller
         ] : [
             ['label' => 'Ready to shortlist', 'count' => PpiHouseholdApplication::query()->readyToShortlist()->count(), 'url' => route('ppi-applications.index', ['queue' => 'shortlist']), 'icon' => 'document'],
             ['label' => 'Needs assignment', 'count' => PpiHouseholdApplication::query()->needsAssignment()->count(), 'url' => route('ppi-applications.index', ['queue' => 'unassigned']), 'icon' => 'users'],
-            ['label' => 'Assessments to review', 'count' => (clone $applications)->where('status', 'for_decision')->count(), 'url' => route('applications.index', ['queue' => 'assessment']), 'icon' => 'check'],
+            ['label' => 'Assessments to review', 'count' => (clone $applications)->whereIn('status', ['for_decision', 'orientation', 'waitlisted'])->count(), 'url' => route('program-application', ['status' => 'for_approval']), 'icon' => 'check'],
         ];
         if (! $isCaseworker) {
             $metrics['pendingApplicationsCount'] += $ppi->count();
@@ -215,7 +215,7 @@ class DashboardController extends Controller
 
         return collect($days)->map(fn (Carbon $day, int $offset): array => [
             'label' => $day->format('D'),
-            'date' => $day->format('M d'),
+            'date' => $day->format('M j'),
             'count' => (int) $counts->{"day_{$offset}"},
         ]);
     }

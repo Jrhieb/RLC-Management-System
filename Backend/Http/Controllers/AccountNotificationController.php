@@ -23,7 +23,7 @@ class AccountNotificationController extends Controller
         $items = (clone $query)->latest('created_at')->latest('id')->limit(20)->get()->map(fn (AccountNotification $notification) => [
             'id' => $notification->id, 'title' => $notification->title(), 'message' => $notification->message(),
             'url' => $notification->destination(), 'read_url' => route('account.notifications.read', $notification->id, absolute: false),
-            'time' => $notification->created_at->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+            'time' => $notification->created_at->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
             'read_at' => $notification->read_at?->toIso8601String(),
             'sort' => $notification->created_at->getTimestamp(),
         ]);
@@ -35,7 +35,7 @@ class AccountNotificationController extends Controller
                 'message' => $notification->message(),
                 'url' => $notification->destination(),
                 'read_url' => route('account.notifications.read', 'ppi-'.$notification->id, absolute: false),
-                'time' => $notification->created_at->timezone('Asia/Manila')->format('m/d/Y g:i A').' PHT',
+                'time' => $notification->created_at->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT',
                 'read_at' => $notification->read_at?->toIso8601String(),
                 'sort' => $notification->created_at->getTimestamp(),
             ]);

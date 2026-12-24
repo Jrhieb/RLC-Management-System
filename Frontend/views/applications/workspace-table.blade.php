@@ -56,7 +56,7 @@
 <section class="min-w-0 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" aria-labelledby="application-records-title">
     <h2 id="application-records-title" class="border-b border-zinc-200 px-4 py-3 text-lg font-semibold dark:border-zinc-700">Applications ({{ number_format($applications->total()) }})</h2>
     @if ($isPpi && session('status'))
-        <p role="status" class="border-b border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">{{ session('status') }}</p>
+        <p role="status" data-rlc-toast class="border-b border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">{{ session('status') }}</p>
     @endif
     @if ($applications->count())
         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="application-records-title">

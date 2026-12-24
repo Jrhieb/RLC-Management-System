@@ -1,9 +1,10 @@
-import { Check, ChevronDown } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ActionMenu } from "@/components/bottom-drawer";
 import { workspaceRequest } from "./activity-workspace-api";
+import { showToast } from "./toasts";
 
 type StatusOption = { value: string; label: string; action: string };
 
@@ -17,12 +18,27 @@ export type ApplicationStatus = {
     warnings?: string[];
 };
 
-function StatusLabel({ stage, label }: { stage: string; label: string }) {
+export function StatusLabel({ stage, label }: { stage: string; label: string }) {
     return <span className="rlcp-status" data-stage={stage}><span className="rlcp-status-dot" aria-hidden="true" />{label}</span>;
 }
 
+type SavedChange = { title: string; text?: string; undo: string | null };
+
+/** Says what was saved. Undo restores the application and takes back the notification. */
+export function announceChange({ title, text, undo }: SavedChange, onUndone: () => void) {
+    showToast({
+        id: "application-change", tone: "good", title, text,
+        action: undo ? {
+            label: "Undo",
+            run: () => void workspaceRequest(undo, { method: "POST", body: "{}" })
+                .then(() => { showToast({ id: "application-change", tone: "info", title: "Change undone" }); onUndone(); })
+                .catch((failure: Error) => { showToast({ id: "application-change", tone: "bad", title: "Not undone", text: failure.message }); onUndone(); }),
+        } : undefined,
+    });
+}
+
 /** The caseworker's choices save at once; the Director's decisions ask for confirmation first. */
-export function ApplicationStatusMenu({ status, onChanged }: { status: ApplicationStatus; onChanged: () => void }) {
+export function ApplicationStatusMenu({ status, onChanged }: { status: ApplicationStatus; onChanged: (change: SavedChange) => void }) {
     const [pending, setPending] = useState<StatusOption>();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -33,9 +49,14 @@ export function ApplicationStatusMenu({ status, onChanged }: { status: Applicati
         setSaving(true);
         setError("");
         try {
-            await workspaceRequest(status.url!, { method: "PATCH", body: JSON.stringify({ status: option.value, note: note || null }) });
+            const result = await workspaceRequest<{ undo: string | null }>(status.url!, { method: "PATCH", body: JSON.stringify({ status: option.value, note: note || null }) });
             setPending(undefined);
-            onChanged();
+            const name = status.name || "Application";
+            onChanged({
+                title: name + ": " + option.label,
+                text: status.confirm ? "The caseworker was notified." : option.value === "for_approval" ? "The Director was notified." : "Status saved.",
+                undo: result.undo,
+            });
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : "The status was not saved. Please try again.");
         } finally {
@@ -46,23 +67,14 @@ export function ApplicationStatusMenu({ status, onChanged }: { status: Applicati
     const approving = pending?.value === "approved";
 
     return <>
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <button type="button" className="rlcp-status-trigger" disabled={saving} aria-label={"Status of " + (status.name || "this application") + ": " + status.label}>
-                    <StatusLabel {...status} /><ChevronDown aria-hidden="true" />
-                </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="rlcp-status-menu">
-                {status.options.map(option => {
-                    const current = option.value === status.stage;
-                    return <DropdownMenuItem key={option.value} aria-current={current || undefined}
-                        onSelect={() => { if (current) return; setError(""); if (status.confirm) setPending(option); else void save(option); }}>
-                        <StatusLabel stage={option.value} label={status.confirm ? option.action : option.label} />
-                        {current && <Check className="ml-auto" aria-hidden="true" />}
-                    </DropdownMenuItem>;
-                })}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionMenu title={"Status of " + (status.name || "this application")} heading={null} align="start" className="rlcp-status-menu"
+            trigger={<button type="button" className="rlcp-status-trigger" disabled={saving} aria-label={"Status of " + (status.name || "this application") + ": " + status.label}>
+                <StatusLabel {...status} /><ChevronDown aria-hidden="true" />
+            </button>}
+            entries={status.options.map(option => ({
+                key: option.value, current: option.value === status.stage, label: <StatusLabel stage={option.value} label={status.confirm ? option.action : option.label} />,
+                onSelect: () => { if (option.value === status.stage) return; setError(""); if (status.confirm) setPending(option); else void save(option); },
+            }))} />
         {error && !pending && <span className="rlcp-status-error" role="alert">{error}</span>}
         <AlertDialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(undefined); }}>
             <AlertDialogContent className="rlcp-scheduling">
@@ -96,7 +108,18 @@ export function ApplicationStatusMenu({ status, onChanged }: { status: Applicati
     </>;
 }
 
-/** The same menu on the server-rendered details page. */
+const pendingChange = "rlc-application-change";
+
+/** The same menu on the server-rendered details page, which reloads before it can say what was saved. */
 export function ApplicationStatusIsland({ node }: { node: HTMLElement }) {
-    return <ApplicationStatusMenu status={JSON.parse(node.dataset.applicationStatus!)} onChanged={() => window.location.reload()} />;
+    useEffect(() => {
+        const saved = sessionStorage.getItem(pendingChange);
+        sessionStorage.removeItem(pendingChange);
+        if (saved) announceChange(JSON.parse(saved) as SavedChange, () => window.location.reload());
+    }, []);
+
+    return <ApplicationStatusMenu status={JSON.parse(node.dataset.applicationStatus!)} onChanged={change => {
+        sessionStorage.setItem(pendingChange, JSON.stringify(change));
+        window.location.reload();
+    }} />;
 }

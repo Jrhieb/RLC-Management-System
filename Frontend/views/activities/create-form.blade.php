@@ -10,7 +10,7 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('activities.store') }}"
+<form data-rlc-form="{{ auth()->id() }}" method="POST" action="{{ route('activities.store') }}"
       class="{{ $compact ? 'grid grid-cols-2 gap-3' : ($inModal ? 'space-y-4' : 'space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900') }}">
     @csrf
     @if ($inModal)

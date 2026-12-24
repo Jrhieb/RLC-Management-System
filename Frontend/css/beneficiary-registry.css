@@ -924,7 +924,7 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
 .rlcr-menu .rlc-icon { width: 16px; height: 16px; }
 .rlc-registry.rlc-registry-index .rlcr-menu > :is(a, button) { display: flex; align-items: center; gap: 9px; }
 .rlcr-menu hr { margin: 5px 0; border-color: var(--rlcp-border); }
-.rlcr-menu .rlcr-menu-danger, .rlc-registry .rlcr-menu-danger { color: #b91c1c; }
+.rlcr-menu .rlcr-menu-danger, .rlc-registry .rlcr-menu-danger { color: #aa122c; }
 .dark .rlcr-menu .rlcr-menu-danger, .dark .rlc-registry .rlcr-menu-danger { color: #fca5a5; }
 .rlcr-undo { display: inline-block; margin-inline-start: 12px; }
 .rlcr-detail-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--rlcp-border); }
@@ -1056,7 +1056,7 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
 }
 .rlc-registry.rlc-registry-index .rlcr-bulk-error {
     margin: 0 20px 16px;
-    color: #b91c1c;
+    color: #aa122c;
     font-size: 13px;
 }
 .dark .rlc-registry.rlc-registry-index .rlcr-bulk-error {
@@ -1272,7 +1272,7 @@ body.rlc-shell > [data-flux-main]:has(> .rlc-registry-index[data-registry-select
 .rlc-registry.rlc-registry-index .rlcr-caseworker-field-error,
 .rlc-registry.rlc-registry-index .rlcr-caseworker-error-summary {
     margin: 7px 0 0;
-    color: #b91c1c;
+    color: #aa122c;
     font-size: 12px;
 }
 .dark .rlc-registry.rlc-registry-index .rlcr-caseworker-field-error,
@@ -1647,4 +1647,75 @@ body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index 
     width: 32px;
     height: 32px;
     font-size: 12px;
+}
+.rlcr-filter-heading { display: none; }
+@media (max-width: 639px) {
+    .rlc-registry.rlc-registry-index .rlcr-filter-options {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 50;
+        width: 100%;
+        max-height: 88dvh;
+        margin: 0;
+        padding: 0 1rem calc(1.25rem + env(safe-area-inset-bottom));
+        overflow-y: auto;
+        border-width: 0;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / .42);
+    }
+    .rlcr-filter-heading { display: flex; align-items: center; justify-content: space-between; padding-block-start: 1.25rem; font-weight: 650; touch-action: none; }
+    .rlcr-filter-heading button { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -.5rem; border-radius: .75rem; }
+    .rlc-registry.rlc-registry-index .rlcr-filter-options :is(select, a) { min-height: 44px; }
+}
+
+.rlcr-sort-note { display: none; }
+@media (min-width: 640px) { body.rlcp-staff-brand .rlc-registry.rlc-registry-index .rlcr-search-field .rlcr-search-close { display: none; } }
+/* Phones: the header icon opens the one search, and each beneficiary is a list row. */
+@media (max-width: 639px) {
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-field:not([data-open]) { display: none; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-field[data-open] {
+        position: fixed;
+        inset: 18px 12px auto;
+        z-index: 40;
+        block-size: 48px;
+        padding-inline-end: 4px;
+        background: var(--rlc-surface);
+        border-color: var(--rlcp-primary);
+    }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-field .rlcr-search-close { display: block; inline-size: auto; min-block-size: 44px; padding-inline: 10px; font-size: .875rem; font-weight: 600; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-tabs .rlcr-sort { display: none; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-filter-row { flex-wrap: nowrap; gap: 8px; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-form { flex: none; inline-size: auto; min-inline-size: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-wrap { flex: none; inline-size: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-search-form { gap: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table.rlcr-caseload-table { min-inline-size: 40rem; }
+    .rlcr-sort-note { display: block; color: var(--rlc-muted); font-size: .875rem; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index :is(.rlcr-filter-disclosure summary, .rlcr-view-switch button, .rlcr-tools summary) { min-inline-size: 44px; min-block-size: 44px; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards):has(.rlcr-table:not(.rlcr-caseload-table)) { border-width: 1px 0 0; overflow: visible; max-block-size: none; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) { display: block; min-inline-size: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) thead { display: none; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody { display: block; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody tr {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto 44px;
+        align-items: center;
+        block-size: auto;
+        padding-block: 8px;
+        border-block-end: 1px solid var(--rlc-border);
+        background: none;
+    }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td { display: block; inline-size: auto; block-size: auto; padding: 0; border: 0; font-size: .875rem; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td.rlcr-selection-cell { grid-area: 1 / 1 / 3 / 2; inline-size: 44px; text-align: center; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td.rlcr-person-cell { grid-area: 1 / 2 / 2 / 4; min-inline-size: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td.rlcr-row-actions { grid-area: 1 / 5 / 3 / 6; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap .rlcr-table .rlcr-row-actions summary { inline-size: 44px; block-size: 44px; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td[data-label] { color: var(--rlc-muted); }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td[data-label="Status"] { grid-area: 1 / 4 / 2 / 5; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td[data-label="Beneficiary ID"] { grid-area: 2 / 2 / 3 / 3; padding-inline-start: 42px; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td[data-label="Caseworker"] { grid-area: 2 / 3 / 3 / 5; display: flex; align-items: center; min-inline-size: 0; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td[data-label="Caseworker"]::before { content: "·"; margin-inline: 6px; }
+    body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) tbody td:is([data-label="Location"], [data-label="Age"]), body.rlcp-staff-brand [data-registry-selection].rlc-registry.rlc-registry-index .rlcr-table-wrap:not(.rlcr-cards) .rlcr-table:not(.rlcr-caseload-table) .rlcr-caseworker-avatar { display: none; }
+    body:has(.rlcr-search-field[data-open]) .rlc-dashboard-topbar { pointer-events: none; }
+    body:has(.rlcr-search-field[data-open]) .rlc-dashboard-topbar .wla-navigation { pointer-events: auto; }
+    body:has(.rlcr-search-field[data-open]) .rlc-dashboard-topbar :is(.wla-heading, .wla-search-toggle, .wla-theme-control) { visibility: hidden; }
 }

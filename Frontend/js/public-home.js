@@ -4,6 +4,7 @@ import "./registration-ui.js";
 import { initializeActivities } from "./public-activities.js";
 import { initializeLanding } from "./public-landing.js";
 import "./staff-login-dialog.js";
+import { settleFormDraft } from "./form-guard.js";
 import { initializePublicTheme } from "./public-theme.js";
 import { initializeApplicationDraft } from "./public-application.js";
 import { initializePpiApplication } from "./ppi-application.js";
@@ -154,4 +155,7 @@ export function initializePublicHome(root) {
 
 }
 
-if (typeof document !== "undefined") initializePublicHome(document.querySelector("[data-public-home]"));
+if (typeof document !== "undefined") {
+    initializePublicHome(document.querySelector("[data-public-home]"));
+    settleFormDraft();
+}

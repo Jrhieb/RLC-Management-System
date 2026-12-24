@@ -32,7 +32,7 @@ class AttendanceCheckInResponse
             ],
             'source' => $attendance->source,
             ...($activity->wla_session_date !== null ? ['checked_in_at_iso' => $attendance->checked_in_at->toISOString()] : []),
-            'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M d, Y - g:i A'),
+            'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A'),
         ], $created ? 201 : 200)->header('Cache-Control', 'private, no-store');
     }
 }

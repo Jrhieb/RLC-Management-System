@@ -1,5 +1,5 @@
 {{-- Dito ina-update ang profile details at makikita ang feedback para sa email verification. --}}
-<section class="w-full">
+<section class="staff-page">
     @include('partials.settings-heading')
 
     <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>

@@ -56,6 +56,7 @@
                         <h2 id="application-help">Application help</h2>
                         <p>Following up on an application? Have your application reference number ready when you contact the office.</p>
                         <p>Keep personal documents and sensitive information out of Facebook messages. Ask the office how to share them securely if needed.</p>
+                        <p><a class="public-text-link" href="{{ route('application-status.show') }}">Check your application status</a></p>
                         <a class="public-button public-button--gold" href="{{ route('program-application', ['public' => 1]) }}">Start an Application</a>
                     </section>
                 </div>

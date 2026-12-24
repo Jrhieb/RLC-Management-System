@@ -142,7 +142,7 @@ class PpiGuardianResultDelivery
         };
         $message = 'RLCP received your application for review. Please keep your reference. Our team will contact you about the next steps.';
         if ($appointment) {
-            $time = Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT';
+            $time = Carbon::parse($appointment->scheduled_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y, g:i A').' PHT';
             $message = $subject.'. '.$time.'. '.$appointment->location_or_method.'.';
             if (blank(config('ppi.office_contact'))) {
                 $notice->update(['status' => 'failed']);

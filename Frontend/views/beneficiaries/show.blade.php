@@ -10,7 +10,7 @@
         @endunless
 
         @if (session('success'))
-            <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+            <div role="status" data-rlc-toast class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                 {{ session('success') }}
             </div>
         @endif
@@ -169,13 +169,13 @@
                     <div>
                         <dt class="text-sm text-zinc-500">Registration date</dt>
                         <dd class="mt-1 font-medium">
-                            {{ $beneficiary->registered_at?->format('F d, Y') ?? 'Not recorded' }}
+                            {{ $beneficiary->registered_at?->format('M j, Y') ?? 'Not recorded' }}
                         </dd>
                     </div>
                     <div>
                         <dt class="text-sm text-zinc-500">Birthdate</dt>
                         <dd class="mt-1 font-medium">
-                            {{ $beneficiary->birthdate?->format('F d, Y') ?? 'Not recorded' }}
+                            {{ $beneficiary->birthdate?->format('M j, Y') ?? 'Not recorded' }}
                         </dd>
                     </div>
                     <div>
@@ -247,11 +247,11 @@
                             </a>
                             <p class="text-sm text-zinc-500">
                                 {{ ucwords(str_replace('_', ' ', $attendance->activity->development_area)) }}
-                                · Activity date: {{ $attendance->activity->activity_date->format('M d, Y') }}
+                                · Activity date: {{ $attendance->activity->activity_date->format('M j, Y') }}
                             </p>
                         </div>
                         <div class="text-sm text-zinc-500">
-                            <p>Checked in: {{ $attendance->checked_in_at->timezone('Asia/Manila')->format('M d, Y · g:i A') }} PHT</p>
+                            <p>Checked in: {{ $attendance->checked_in_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }} PHT</p>
                             <p>Via {{ match ($attendance->source) { 'nfc' => 'NFC', 'nfc_test' => 'Test UID', default => ucfirst($attendance->source) } }}</p>
                         </div>
                     </div>
@@ -280,7 +280,7 @@
                                 </p>
                             </div>
                             <p class="text-sm text-zinc-500">
-                                {{ $transaction->released_at->timezone('Asia/Manila')->format('M d, Y · g:i A') }} PHT
+                                {{ $transaction->released_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }} PHT
                             </p>
                         </div>
 

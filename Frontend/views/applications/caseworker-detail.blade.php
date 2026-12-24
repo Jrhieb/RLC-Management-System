@@ -19,7 +19,7 @@
 </nav>
 
 @if (session('status') && ! $feedbackSection)
-    <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+    <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
 @endif
 @if ($formErrors->any())
     <div role="alert" class="rounded-lg border border-red-300 p-3 text-sm text-red-800 dark:border-red-800 dark:text-red-200">
@@ -33,7 +33,7 @@
 <section id="case-assessment" aria-labelledby="case-assessment-title" class="scroll-mt-20 space-y-5">
     <h2 id="case-assessment-title" class="text-xl font-semibold">Assessment</h2>
     @if ($feedbackSection === 'assessment')
-        <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+        <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
     @endif
     <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div class="min-w-0 space-y-5">

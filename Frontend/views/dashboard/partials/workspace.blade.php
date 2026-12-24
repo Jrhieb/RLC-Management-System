@@ -1,5 +1,5 @@
 {{-- Pinagsasama ang dashboard summary at workflow links na available sa role ng staff. --}}
-<x-layouts::app :title="'Dashboard'">
+<x-layouts::app :title="'Overview'">
     @php
         $queue = route('program-application');
         $beneficiaries = route($isCaseworker ? 'my-caseload.index' : 'beneficiaries.index', ['status' => 'active']);
@@ -30,7 +30,7 @@
     <main class="rlc-dashboard rlcp-dashboard-brand rlc-staff-dashboard"
         @if ($isCaseworker) x-data="caseloadDashboard" data-caseload-dashboard data-endpoint="{{ route('dashboard.caseload', absolute: false) }}" @endif>
         <header class="rlc-staff-intro">
-            <div><h1>Dashboard</h1><p>Welcome back, {{ $isCaseworker ? 'Caseworker' : 'Project Director' }}.</p></div>
+            <div><h1>Overview</h1><p>Welcome back, {{ auth()->user()->name }}.</p></div>
             <time datetime="{{ $today->toDateString() }}"><flux:icon.calendar class="size-5" />{{ $today->format('D, M j, Y') }}</time>
         </header>
 

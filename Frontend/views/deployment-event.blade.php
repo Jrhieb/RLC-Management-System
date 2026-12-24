@@ -1,6 +1,6 @@
 {{-- Dito makikita ang deployment event at ang follow-up links na kasama nito. --}}
 <x-layouts::app :title="__('Deployment Event')">
-    <div class="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
+    <div class="staff-page space-y-6">
         <header class="space-y-2">
             <p class="text-sm font-semibold uppercase tracking-wide text-rose-800 dark:text-rose-300">RLCP Beneficiary Management System</p>
             <h1 class="text-3xl font-bold text-zinc-900 dark:text-zinc-100">Deployment Event</h1>

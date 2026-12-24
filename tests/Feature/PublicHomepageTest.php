@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -172,6 +173,27 @@ class PublicHomepageTest extends TestCase
         $this->assertNotFalse($xml);
         $this->assertSame(['' => 'http://www.sitemaps.org/schemas/sitemap/0.9'], $xml->getDocNamespaces());
         $this->assertSame([route('home'), route('about'), route('sitemap')], array_map('strval', $xml->xpath('/*/*/*')));
+    }
+
+    public function test_activity_popup_leaves_the_public_site_the_day_after_the_event(): void
+    {
+        config([
+            'public-activity.title' => 'Community Prayer Night',
+            'public-activity.description' => 'Join us for an evening of prayer.',
+            'public-activity.poster_url' => 'https://example.org/prayer-night.jpg',
+            'public-activity.join_url' => 'https://example.org/prayer-night/signup',
+            'public-activity.starts_on' => '2026-12-17',
+            'public-activity.ends_on' => '2026-12-18',
+        ]);
+
+        // 11:59 PM on the last day in Manila is still the afternoon before in UTC.
+        $this->travelTo(Carbon::parse('2026-12-18 23:59', 'Asia/Manila'));
+        $this->get(route('about'))->assertOk()->assertSee('data-public-activity-popup', false)
+            ->assertSee('Dec 17, 2026 – Dec 18, 2026');
+
+        $this->travelTo(Carbon::parse('2026-12-19 00:01', 'Asia/Manila'));
+        $this->get(route('about'))->assertOk()->assertDontSee('data-public-activity-popup', false)
+            ->assertDontSee('Community Prayer Night');
     }
 
     public function test_activity_popup_renders_configured_public_content_and_optional_post_link(): void

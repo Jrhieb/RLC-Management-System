@@ -15,7 +15,7 @@
             'canViewBeneficiary' => false,
         ])
         @if (session('status'))
-            <p role="status">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast>{{ session('status') }}</p>
         @endif
         <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <div class="min-w-0 space-y-5">
@@ -72,7 +72,7 @@
                 @forelse ($application->statusEvents->sortByDesc('created_at') as $event)
                     <li>
                         <p class="font-medium">{{ $event->to_status->label() }}</p>
-                        <p>{{ $event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT @if ($event->actor) · {{ $event->actor->name }} @endif</p>
+                        <p>{{ $event->created_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }} PHT @if ($event->actor) · {{ $event->actor->name }} @endif</p>
                         @if ($event->note)<p>{{ $event->note }}</p>@endif
                     </li>
                 @empty

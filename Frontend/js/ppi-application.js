@@ -21,6 +21,69 @@ export function initializePpiApplication(form) {
     let editing = null;
     let submitting = false;
 
+    // Nasa tab na ito lang ang draft: nananatili sa refresh, nabubura sa submit, Start over, o pagsara ng tab.
+    const draftKey = "rlc-ppi-draft";
+    const draftable = live && fields !== null;
+    let drafting = false;
+    let sentKey = null;
+
+    function readDraft() {
+        try {
+            return JSON.parse(view.sessionStorage.getItem(draftKey));
+        } catch {
+            return null;
+        }
+    }
+
+    function clearDraft() {
+        drafting = false;
+        sentKey = null;
+        try { view.sessionStorage.removeItem(draftKey); } catch { /* Blocked storage has no draft to clear. */ }
+    }
+
+    function draftInputs() {
+        return [...fields.querySelectorAll("input, select, textarea")].filter(input => (input.name || input.id) && !input.dataset.memberField);
+    }
+
+    function saveDraft() {
+        if (!drafting) return;
+        const values = {};
+        for (const input of draftInputs()) {
+            const choice = ["radio", "checkbox"].includes(input.type);
+            if (choice ? input.checked : input.value) values[input.name || input.id] = input.value;
+        }
+        try {
+            view.sessionStorage.setItem(draftKey, JSON.stringify({ step, questionIndex, values, members: memberData(), sentKey }));
+        } catch { /* The form still works without a draft. */ }
+    }
+
+    function restoreDraft(draft) {
+        for (const input of draftInputs()) {
+            const value = draft.values?.[input.name || input.id];
+            if (value === undefined) continue;
+            if (["radio", "checkbox"].includes(input.type)) input.checked = input.value === value;
+            else input.value = value;
+        }
+        updateGuardianConsent();
+        if (draft.values?.guardian_consent && !form.elements.guardian_consent?.disabled) form.elements.guardian_consent.checked = true;
+        form.querySelector('[name="contact_preference"]:checked')?.dispatchEvent(new view.Event("change", { bubbles: true }));
+        for (const person of (draft.members ?? []).slice(0, 30)) {
+            members.append(memberTemplate.content.cloneNode(true));
+            members.lastElementChild.querySelectorAll("[data-member-field]").forEach(input => { input.value = person[input.dataset.memberField] ?? ""; });
+        }
+        renumberMembers();
+        // Pareho ang key ng naipadala na, para hindi madoble ang application kapag naputol ang sagot ng server.
+        if (draft.sentKey) form.elements.submission_key.value = sentKey = draft.sentKey;
+        questionIndex = Math.min(Math.max(Number(draft.questionIndex) || 0, 0), questions.length - 1);
+
+        const note = form.ownerDocument.createElement("div");
+        note.className = "ppi-restored";
+        note.setAttribute("role", "status");
+        note.innerHTML = '<span>Your answers were restored.</span><button type="button" class="ppi-link" data-ppi-start-over>Start over</button>';
+        fields.prepend(note);
+        showStep(Math.min(Math.max(Number(draft.step) || 0, 0), panels.length - 1));
+    }
+
     const guardianConsent = form.querySelector("[data-ppi-guardian-consent]");
     function updateGuardianConsent() {
         if (!guardianConsent) return;
@@ -67,6 +130,7 @@ export function initializePpiApplication(form) {
             index === questions.length - 1 ? "Next: Household Members" : "Next question";
         updateProgress();
         if (focus) questions[index].querySelector("legend").focus();
+        saveDraft();
     }
 
     function memberData() {
@@ -116,6 +180,7 @@ export function initializePpiApplication(form) {
         if (step === 1) showQuestion(questionIndex);
         if (step === 3) summarize();
         panels[step].querySelector("h2").focus();
+        saveDraft();
     }
 
     function setFieldError(name, message) {
@@ -187,6 +252,7 @@ export function initializePpiApplication(form) {
     }
 
     function showResult(data) {
+        clearDraft();
         form.reset();
         members.replaceChildren();
         form.querySelectorAll("[data-ppi-summary]").forEach(summary => summary.replaceChildren());
@@ -222,6 +288,8 @@ export function initializePpiApplication(form) {
             return [name, String(values.get(name) ?? "").trim() || null];
         }));
         submitting = true;
+        sentKey = values.get("submission_key");
+        saveDraft();
         submit.disabled = true;
         submit.textContent = "Submitting…";
         showError();
@@ -265,8 +333,13 @@ export function initializePpiApplication(form) {
                 }
             }
 
-            const fallback = response.status === 419 || response.status === 403
-                ? "The application session is no longer available. Reload the application page to start again."
+            const expired = response.status === 419 || response.status === 403;
+            if (expired) {
+                sentKey = null;
+                saveDraft();
+            }
+            const fallback = expired
+                ? "This page has expired. Reload it, then submit again. Your answers in this tab are kept."
                 : "We could not submit your application. Please try again.";
             showError(response.status === 422 && data.message ? data.message : fallback, !invalidDetail);
             invalidDetail?.focus();
@@ -282,11 +355,18 @@ export function initializePpiApplication(form) {
     form.addEventListener("input", event => {
         if (event.target.dataset.fieldName) setFieldError(event.target.dataset.fieldName, "");
         if (event.target.matches("[data-ppi-answer]")) { updateProgress(); showError(); }
+        saveDraft();
     });
+    form.addEventListener("change", saveDraft);
     form.addEventListener("submit", event => { event.preventDefault(); void send(); });
     form.addEventListener("click", event => {
         const button = event.target.closest("button");
         if (!button || submitting || result.hidden === false) return;
+        if (button.hasAttribute("data-ppi-start-over")) {
+            clearDraft();
+            view.location.reload();
+            return;
+        }
         if (button.hasAttribute("data-ppi-next")) advance();
         if (button.hasAttribute("data-ppi-back")) {
             showError();
@@ -307,6 +387,7 @@ export function initializePpiApplication(form) {
         if (button.hasAttribute("data-remove-member")) {
             button.closest(".ppi-member").remove();
             renumberMembers();
+            saveDraft();
             addMember.focus();
         }
         if (button.hasAttribute("data-skip-members")) {
@@ -344,7 +425,10 @@ export function initializePpiApplication(form) {
             fields.disabled = false;
             form.querySelector(".ppi-steps").hidden = false;
             start.hidden = true;
-            showStep(0);
+            const draft = draftable ? readDraft() : null;
+            drafting = draftable;
+            if (draft) restoreDraft(draft);
+            else showStep(0);
         });
     }
 

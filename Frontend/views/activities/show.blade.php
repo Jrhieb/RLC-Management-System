@@ -5,7 +5,7 @@
         $workspaceConfig = [
             'activity' => $activity ? [
                 'id' => $activity->id, 'title' => $activity->title,
-                'date' => $activity->activity_date->format('M d, Y'),
+                'date' => $activity->activity_date->format('M j, Y'),
                 'location' => $activity->location ?: 'Location not specified',
             ] : null,
             'canRecord' => (bool) $canRecord,
@@ -45,7 +45,7 @@
         </header>
 
         @if (session('success'))
-            <p class="rlca-notice" role="status">{{ session('success') }}</p>
+            <p class="rlca-notice" role="status" data-rlc-toast>{{ session('success') }}</p>
         @endif
         <p class="rlca-notice" data-workspace-notice role="status" hidden></p>
 
@@ -240,7 +240,7 @@
                     </div>
                 </div>
                 @if ($activity)
-                    <span class="rlca-activity-date">{{ $activity->activity_date->format('M d, Y') }}</span>
+                    <span class="rlca-activity-date">{{ $activity->activity_date->format('M j, Y') }}</span>
                 @endif
             </div>
             <div data-reui-attendance-records data-records="{{ json_encode($attendanceRecords) }}"></div>
@@ -279,7 +279,7 @@
                 <dl>
                     <dt>Selected activity</dt>
                     <dd data-profile-activity>{{ $activity?->title ?? 'No activity selected' }}</dd>
-                    <dd class="rlca-muted" data-profile-activity-meta>{{ $activity ? $activity->activity_date->format('M d, Y').' · '.($activity->location ?: 'Location not specified') : '—' }}</dd>
+                    <dd class="rlca-muted" data-profile-activity-meta>{{ $activity ? $activity->activity_date->format('M j, Y').' · '.($activity->location ?: 'Location not specified') : '—' }}</dd>
                     <dt data-profile-time-label>Check-in time (PHT)</dt>
                     <dd data-profile-time>—</dd>
                 </dl>

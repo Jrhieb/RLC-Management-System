@@ -266,7 +266,7 @@ class ProgramActivityController extends Controller
                 'beneficiary_code' => $beneficiary?->beneficiary_id,
                 'beneficiary_url' => $beneficiary && ! $beneficiary->trashed() ? route('beneficiaries.show', $beneficiary) : null,
                 'archived' => (bool) $beneficiary?->trashed(),
-                'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M d, Y - g:i A'),
+                'checked_in_at' => $attendance->checked_in_at->copy()->timezone('Asia/Manila')->format('M j, Y, g:i A'),
                 'source' => $attendance->source,
                 'source_label' => match ($attendance->source) {
                     'nfc' => 'NFC',

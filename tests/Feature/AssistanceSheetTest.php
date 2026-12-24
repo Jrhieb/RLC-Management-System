@@ -139,6 +139,25 @@ class AssistanceSheetTest extends TestCase
         }
     }
 
+    public function test_staff_pages_carry_one_splash_screen_and_public_pages_none(): void
+    {
+        $this->actingAs($this->caseworker);
+        foreach (['assistance.index', 'dashboard'] as $page) {
+            $this->assertSame(1, substr_count($this->get(route($page))->assertOk()->getContent(), 'id="rlc-splash"'));
+        }
+        $this->get('/about')->assertOk()->assertDontSee('id="rlc-splash"', false);
+    }
+
+    public function test_saved_messages_become_toasts_but_an_undo_stays_in_the_page(): void
+    {
+        $director = User::factory()->create(['role' => 'project_director']);
+        $page = fn (array $session): string => (string) preg_replace('/\s+/', ' ', $this->actingAs($director)
+            ->withSession($session)->get(route('beneficiaries.index'))->assertOk()->assertSee('Saved message.')->getContent());
+
+        $this->assertMatchesRegularExpression('/role="status" data-rlc-toast ?><span>Saved message\./', $page(['success' => 'Saved message.']));
+        $this->assertMatchesRegularExpression('/role="status" ?><span>Saved message\./', $page(['success' => 'Saved message.', 'archived_beneficiary_id' => $this->person->id]));
+    }
+
     public function test_exports_are_rate_limited_per_user(): void
     {
         $url = route('assistance.export', ['month' => '2027-01', 'format' => 'csv']);

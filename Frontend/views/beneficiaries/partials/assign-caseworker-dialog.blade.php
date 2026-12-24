@@ -35,7 +35,7 @@
      x-on:registry-page-updated.window="records = { ...records, ...$event.detail.assignmentRecords }"
      x-on:pageshow.window="if ($event.persisted) saving = false"
      x-init="if ({{ \Illuminate\Support\Js::from($assignmentErrors->any()) }}) $nextTick(() => openDialog(ids, null, true))">
-    <dialog id="rlcr-assignment-dialog" data-assignment-dialog x-ref="dialog" class="rlcr-caseworker-dialog rlcr-assignment-dialog"
+    <dialog data-phone-drawer id="rlcr-assignment-dialog" data-assignment-dialog x-ref="dialog" class="rlcr-caseworker-dialog rlcr-assignment-dialog"
             aria-labelledby="rlcr-assignment-title" aria-describedby="rlcr-assignment-description rlcr-assignment-help"
             :aria-busy="saving" x-on:cancel="if (saving) $event.preventDefault()" x-on:close="opener?.focus()">
         <div class="rlcr-caseworker-heading">

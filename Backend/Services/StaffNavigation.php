@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Beneficiary;
 use App\Models\BeneficiaryApplication;
-use App\Models\ProgramActivity;
 use App\Models\User;
 
 final class StaffNavigation
@@ -13,7 +12,7 @@ final class StaffNavigation
      * Sections in the top bar's profile menu, limited to what this account may open.
      * Overview and Attendance are left out because they have their own icons in the bar.
      *
-     * @return list<array{label: string, url: string, current: bool}>
+     * @return list<array{label: string, url: string, current: bool, group?: string}>
      */
     public static function links(User $user): array
     {
@@ -22,20 +21,15 @@ final class StaffNavigation
         }
 
         $reviewsAccounts = $user->can('reviewAccountRequests', User::class);
-        $viewsActivities = $user->can('viewAny', ProgramActivity::class);
-        $viewsRegistry = $user->can('viewAny', Beneficiary::class);
+        $records = __('Records');
 
+        // Pages already in the top bar or its tabs are left out of this menu.
         return array_values(array_filter([
-            self::link(__('Applications'), 'program-application', 'applications.*', 'ppi-applications.*', 'intake-rounds.*'),
-            self::link(__('Beneficiary Registry'), 'beneficiaries.index', 'beneficiaries.*'),
-            $user->can('viewMyCaseload', Beneficiary::class) ? self::link(__('My Caseload'), 'my-caseload.folders', 'my-caseload.*') : null,
-            $reviewsAccounts ? self::link(__('Account Requests'), 'account-requests.index', 'account-requests.*') : null,
-            $user->can('viewAny', BeneficiaryApplication::class) ? self::link(__('Deployment Event'), 'deployment-event') : null,
-            $viewsActivities ? self::link(__('Activities'), 'activities.index', 'activities.*') : null,
-            self::link(__('Notifications'), 'notifications.index'),
-            $viewsRegistry ? self::link(__('NFC Lookup'), 'nfc.index', 'nfc.*') : null,
-            $reviewsAccounts ? self::link(__('Policy drafts'), 'launch-review.privacy', 'launch-review.*') : null,
-            self::link(__('Records Retention'), 'retention.index', 'retention.*'),
+            $reviewsAccounts ? self::link(__('Account Requests'), 'account-requests.index', 'account-requests.*') + ['group' => $records] : null,
+            $user->can('viewAny', BeneficiaryApplication::class) ? self::link(__('Intake rounds'), 'intake-rounds.index', 'intake-rounds.*') + ['group' => $records] : null,
+            self::link(__('Records Retention'), 'retention.index', 'retention.*') + ['group' => $records],
+            $reviewsAccounts ? self::link(__('Policy drafts'), 'launch-review.privacy', 'launch-review.*') + ['group' => $records] : null,
+            $user->can('viewAny', Beneficiary::class) ? self::link(__('NFC Lookup'), 'nfc.index', 'nfc.*') + ['group' => __('Tools')] : null,
             self::link(__('Display and Accessibility'), 'appearance.edit'),
         ]));
     }

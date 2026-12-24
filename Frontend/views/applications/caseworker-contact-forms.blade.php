@@ -8,9 +8,9 @@
     <section id="case-contact-form" class="scroll-mt-20 space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5" aria-labelledby="case-contact-form-title">
         <h3 id="case-contact-form-title" class="font-semibold">Record a manual contact</h3>
         @if ($feedbackSection === 'contact')
-            <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
         @endif
-        <form method="post" action="{{ route('applications.contacts.store', $application) }}#case-contact-form" class="grid gap-4 sm:grid-cols-2">
+        <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.contacts.store', $application) }}#case-contact-form" class="grid gap-4 sm:grid-cols-2">
             @csrf
             <input type="hidden" name="_work_section" value="contact">
             <flux:input type="datetime-local" name="contact_at" label="Contact date and time (Philippine time)" :value="old('contact_at')" required />
@@ -39,10 +39,10 @@
     <section id="case-appointment-form" class="scroll-mt-20 space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5" aria-labelledby="case-appointment-form-title">
         <h3 id="case-appointment-form-title" class="font-semibold">Assessment appointments</h3>
         @if ($feedbackSection === 'appointment')
-            <p role="status" class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
+            <p role="status" data-rlc-toast class="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">{{ session('status') }}</p>
         @endif
         @if (! $ppi || $canAssess)
-            <form method="post" action="{{ route('applications.appointments.store', $application) }}#case-appointment-form" class="grid gap-4 sm:grid-cols-2">
+            <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.appointments.store', $application) }}#case-appointment-form" class="grid gap-4 sm:grid-cols-2">
                 @csrf
                 <input type="hidden" name="request_key" value="{{ $appointmentCancellation ? (string) \Illuminate\Support\Str::uuid() : old('request_key', (string) \Illuminate\Support\Str::uuid()) }}">
                 @if ($rescheduling)
@@ -60,7 +60,7 @@
             @if ($rescheduling)
                 <details class="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-700" @if ($appointmentCancellation) open @endif>
                     <summary class="cursor-pointer text-sm font-medium">Cancel appointment</summary>
-                    <form method="post" action="{{ route('applications.appointments.store', $application) }}#case-appointment-form" class="space-y-3">
+                    <form data-rlc-form="{{ auth()->id() }}" method="post" action="{{ route('applications.appointments.store', $application) }}#case-appointment-form" class="space-y-3">
                         @csrf
                         <input type="hidden" name="action" value="cancel">
                         <input type="hidden" name="request_key" value="{{ $appointmentCancellation ? old('request_key') : (string) \Illuminate\Support\Str::uuid() }}">
