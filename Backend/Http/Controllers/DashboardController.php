@@ -72,8 +72,6 @@ class DashboardController extends Controller
 
         $followUps = $applications->scheduledFollowUps()->limit(3)->get();
 
-        $todaysActivities = ProgramActivity::query()->whereDate('activity_date', $today->toDateString())
-            ->orderByRaw('start_time IS NULL')->orderBy('start_time')->orderBy('id')->limit(5)->get();
         $week = $request->query('week');
         $weekOffset = is_string($week) ? (filter_var($week, FILTER_VALIDATE_INT, ['options' => ['min_range' => -520, 'max_range' => 520]]) ?: 0) : 0;
         $calendarMonth = $today->copy()->startOfWeek()->addWeeks($weekOffset)->startOfMonth();
@@ -138,7 +136,7 @@ class DashboardController extends Controller
         }
 
         return view($isCaseworker ? 'dashboard.caseworker' : 'dashboard', $metrics + $caseloadData
-            + compact('isCaseworker', 'today', 'weekOffset', 'calendarMonth', 'calendarActivities', 'attendanceRows', 'todaysActivities', 'workQueues', 'followUps',
+            + compact('isCaseworker', 'today', 'weekOffset', 'calendarMonth', 'calendarActivities', 'attendanceRows', 'workQueues', 'followUps',
                 'areas', 'dashboardFilters', 'activitiesThisMonth', 'previousActivities', 'assistanceDistribution', 'previousAssistance', 'participation', 'dashboardActivities'));
     }
 

@@ -103,6 +103,14 @@ function fixture({ hidden = false, request: customRequest, notify } = {}) {
     };
 }
 
+test("refresh works on the Overview, which only shows the active count", async () => {
+    const f = fixture({ request: async () => response() });
+    delete f.counts.total;
+    delete f.counts.inactive;
+    await f.model.refresh(true);
+    assert.equal(f.model.error, "");
+});
+
 test("only manual refresh reports results and a failed refresh keeps the loaded rows", async () => {
     let fail = false;
     const toasts = [];

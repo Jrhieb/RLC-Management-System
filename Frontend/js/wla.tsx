@@ -75,7 +75,7 @@ function WlaInbox() {
 
     return <Tooltip>
         <TooltipTrigger asChild><div className="wla-inbox"><div ref={mount} /><span className="wla-nav-label" aria-hidden="true">Inbox</span></div></TooltipTrigger>
-        <TooltipContent>Notifications</TooltipContent>
+        <TooltipContent>Inbox</TooltipContent>
     </Tooltip>;
 }
 const marks = { P: ["Present", Check], A: ["Absent", X] } as const;
@@ -396,9 +396,8 @@ export function WlaTopBar({ node, search, onSearch, application = false, searchS
                                 </Button> : <Button variant="ghost" size="icon" type="button" aria-label={label} aria-disabled="true">{icon}<span className="wla-nav-label" aria-hidden="true">{label}</span></Button>}
                             </TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>;
                         })}
-            </TooltipProvider>
-            <ActionMenu title={accountName} description={node.dataset.accountEmail} className="min-w-60 max-w-[calc(100vw-1.5rem)]"
-                    trigger={<Button variant="ghost" size="icon" type="button" aria-label="Profile" title="Profile" className="wla-account rounded-full" data-current={!known || undefined}>
+            <ActionMenu title={accountName} tooltip="Profile" description={node.dataset.accountEmail} className="min-w-60 max-w-[calc(100vw-1.5rem)]"
+                    trigger={<Button variant="ghost" size="icon" type="button" aria-label="Profile" className="wla-account rounded-full" data-current={!known || undefined}>
                         <span className="wla-account-avatar" aria-hidden="true">{initials}</span>
                         <UserRound className="wla-account-icon" aria-hidden="true" strokeWidth={1.5} />
                         <span className="wla-nav-label" aria-hidden="true">Profile</span>
@@ -422,6 +421,7 @@ export function WlaTopBar({ node, search, onSearch, application = false, searchS
                             else document.querySelector<HTMLFormElement>("[data-wla-logout]")?.requestSubmit();
                         } },
                     ]} />
+            </TooltipProvider>
             </nav>
         </div>
     </div>

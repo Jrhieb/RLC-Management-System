@@ -85,8 +85,9 @@ export function caseloadDashboard({
                 const next = parse(data.preview);
                 if (!next) throw new Error("Invalid caseload preview");
                 for (const key of ["total", "active", "inactive"]) {
-                    this.$root.querySelector(`[data-caseload-count="${key}"]`).textContent =
-                        new Intl.NumberFormat("en").format(data.counts[key]);
+                    // Ang Overview ay may "active" lang; ang ibang bilang ay nasa ibang page.
+                    const count = this.$root.querySelector(`[data-caseload-count="${key}"]`);
+                    if (count) count.textContent = new Intl.NumberFormat("en").format(data.counts[key]);
                 }
                 const previous = this.$root.querySelector("[data-caseload-preview]");
                 // Search/toolbar are never replaced. Keep a focused preview link

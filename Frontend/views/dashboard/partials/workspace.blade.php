@@ -28,10 +28,22 @@
         }
     @endphp
     <main class="rlc-dashboard rlcp-dashboard-brand rlc-staff-dashboard"
-        @if ($isCaseworker) x-data="caseloadDashboard" data-caseload-dashboard data-endpoint="{{ route('dashboard.caseload', absolute: false) }}" @endif>
+        @if ($isCaseworker) x-data="caseloadDashboard" x-on:refresh-caseload="refresh(true)" data-caseload-dashboard data-endpoint="{{ route('dashboard.caseload', absolute: false) }}" @endif>
         <header class="rlc-staff-intro">
             <div><h1>Overview</h1><p>Welcome back, {{ auth()->user()->name }}.</p></div>
-            <time datetime="{{ $today->toDateString() }}"><flux:icon.calendar class="size-5" />{{ $today->format('D, M j, Y') }}</time>
+            <div class="rlc-staff-tools">
+                <time datetime="{{ $today->toDateString() }}"><flux:icon.calendar class="size-5" />{{ $today->format('D, M j, Y') }}</time>
+                @if ($isCaseworker)
+                    <flux:modal.trigger name="dashboard-caseload">
+                        <flux:button type="button" icon="users" size="sm">My Caseload</flux:button>
+                    </flux:modal.trigger>
+                @endif
+                @can('create', \App\Models\ProgramActivity::class)
+                    <flux:modal.trigger name="dashboard-add-activity">
+                        <flux:button type="button" variant="primary" icon="plus" size="sm" data-dashboard-add-activity>Add Activity</flux:button>
+                    </flux:modal.trigger>
+                @endcan
+            </div>
         </header>
 
         <nav class="rlc-staff-metrics" aria-label="Dashboard summary">
@@ -50,8 +62,8 @@
             @endforeach
         </nav>
 
-        <div class="rlc-staff-charts">
-            <section class="rlc-panel" aria-labelledby="participation-heading">
+        <div class="rlc-staff-board">
+            <section class="rlc-panel rlc-staff-chart rlc-board-participation" aria-labelledby="participation-heading">
                 <div class="rlc-panel-heading">
                     <div><h2 id="participation-heading">Program Participation</h2><p>Attendance check-ins</p></div>
                     <flux:dropdown position="bottom" align="end">
@@ -91,7 +103,7 @@
                 @endif
             </section>
 
-            <section class="rlc-panel" aria-labelledby="distribution-heading">
+            <section class="rlc-panel rlc-staff-chart rlc-board-distribution" aria-labelledby="distribution-heading">
                 <div class="rlc-panel-heading"><div><h2 id="distribution-heading">Assistance Distribution</h2><p>{{ $today->format('F Y') }}</p></div></div>
                 <div class="rlc-distribution">
                     <div class="rlc-distribution-ring" @if ($releaseTotal > 0) style="--distribution: conic-gradient({{ implode(', ', $stops) }})" @endif aria-hidden="true">
@@ -108,15 +120,14 @@
                     @endif
                 </div>
             </section>
-        </div>
 
-        <section class="rlc-staff-workspace" aria-label="Activity workspace">
+        <section class="rlc-panel rlc-staff-workspace" aria-label="Activity workspace">
             <p class="sr-only" role="status">{{ ['recent' => 'Recent activities', 'upcoming' => 'Upcoming activities', 'pending' => 'Pending actions'][$dashboardFilters['tab']] }}{{ $dashboardFilters['area'] && $dashboardFilters['tab'] !== 'pending' ? ', '.$areas[$dashboardFilters['area']] : '' }}</p>
             <div class="rlc-staff-toolbar">
                 <nav aria-label="Activity views">
                     @foreach (['recent' => 'Recent Activities', 'upcoming' => 'Upcoming Activities', 'pending' => 'Pending Actions'] as $tab => $label)
                         <a href="{{ route('dashboard', array_replace($dashboardFilters, ['tab' => $tab])) }}"
-                            @if ($dashboardFilters['tab'] === $tab) aria-current="page" @endif wire:navigate>{{ $label }}</a>
+                            @if ($dashboardFilters['tab'] === $tab) aria-current="page" @endif wire:navigate>{!! str_replace(' Activities', '<span class="rlc-tab-noun"> Activities</span>', e($label)) !!}</a>
                     @endforeach
                 </nav>
                 <div class="rlc-staff-tools">
@@ -130,16 +141,12 @@
                                 @endforeach
                             </flux:menu>
                         </flux:dropdown>
+                        <a class="rlc-staff-view-all" href="{{ route('activities.index') }}" aria-label="View all activities" wire:navigate>View all</a>
                     @endif
-                    @can('create', \App\Models\ProgramActivity::class)
-                        <flux:modal.trigger name="dashboard-add-activity">
-                            <flux:button type="button" variant="primary" icon="plus" size="sm" data-dashboard-add-activity>Add Activity</flux:button>
-                        </flux:modal.trigger>
-                    @endcan
                 </div>
             </div>
             @if ($dashboardFilters['tab'] !== 'pending')
-                <div class="rlc-panel rlc-staff-activity-list">
+                <div class="rlc-staff-activity-list">
                     @if ($dashboardActivities->isNotEmpty())
                         <table class="rlc-wire-table">
                             <thead><tr><th scope="col">Activity</th><th scope="col">Check-ins</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
@@ -166,7 +173,6 @@
                                 @endforeach
                             </tbody>
                         </table>
-                        <a class="rlc-staff-view-all" href="{{ route('activities.index') }}" wire:navigate>View all activities</a>
                     @else
                         <div class="rlc-wire-empty" role="status">
                             <p>{{ $dashboardFilters['area'] ? 'No activities match this filter.' : ($dashboardFilters['tab'] === 'upcoming' ? 'No upcoming activities are scheduled.' : 'No recent activities to show.') }}</p>
@@ -179,7 +185,7 @@
             @endif
         @if ($dashboardFilters['tab'] === 'pending')
             <div class="rlc-wire-main">
-            <section class="rlc-panel" aria-labelledby="dashboard-applications">
+            <section aria-labelledby="dashboard-applications">
                 <div class="rlc-panel-heading">
                     <h2 id="dashboard-applications">Work queue</h2>
                     <flux:dropdown position="bottom" align="end">
@@ -207,8 +213,8 @@
                     @endforeach
                 </div>
             </section>
-            <section class="rlc-panel" aria-labelledby="dashboard-follow-ups">
-                <div class="rlc-panel-heading"><h2 id="dashboard-follow-ups">Follow-ups</h2><a class="rlc-button rlc-button-small" href="{{ route($isCaseworker ? 'applications.assigned' : 'applications.index', ['queue' => 'scheduled-follow-ups']) }}" aria-label="View all follow-ups" wire:navigate>View all</a></div>
+            <section aria-labelledby="dashboard-follow-ups">
+                <div class="rlc-panel-heading"><h2 id="dashboard-follow-ups">Follow-ups</h2><a class="rlc-staff-view-all" href="{{ route($isCaseworker ? 'applications.assigned' : 'applications.index', ['queue' => 'scheduled-follow-ups']) }}" aria-label="View all follow-ups" wire:navigate>View all</a></div>
                 <div class="rlc-list">
                     @forelse ($followUps as $case)
                         <a class="rlc-list-card rlc-interactive" href="{{ route('applications.show', $case) }}" wire:navigate>
@@ -227,64 +233,44 @@
         </div>
         @endif
         </section>
-        <aside class="rlc-wire-side" aria-label="Dashboard schedule">
-            @include('dashboard.partials.schedule-calendar')
-            <section class="rlc-panel" aria-labelledby="dashboard-today">
-                    <div class="rlc-heading-title"><div><h2 id="dashboard-today">Today’s Activities</h2><p>{{ $today->format('D, M j') }}</p></div></div>
-                    <div class="rlc-list">
-                        @forelse ($todaysActivities as $activity)
-                            <a href="{{ route('activities.show', $activity) }}" class="rlc-list-card rlc-interactive" wire:navigate>
-                                <span class="rlc-dot"></span><div class="rlc-list-copy"><h3>{{ $activity->title }}</h3><p>{{ $activity->start_time ? \Illuminate\Support\Carbon::parse($activity->start_time)->format('g:i A') : 'Time not set' }}</p></div><flux:icon.chevron-right class="size-5" />
-                            </a>
-                        @empty
-                            <div class="rlc-empty">
-                                <p>No activities scheduled today.</p>
-                                @can('create', \App\Models\ProgramActivity::class)
-                                    <a class="rlc-button" href="{{ route('activities.create') }}" wire:navigate>Create activity <flux:icon.arrow-right class="size-5" /></a>
-                                @else
-                                    <a class="rlc-button" href="{{ route('activities.index') }}" wire:navigate>View activities <flux:icon.arrow-right class="size-5" /></a>
-                                @endcan
-                            </div>
-                        @endforelse
-                    </div>
-                </section>
-        </aside>
-        <section class="rlc-panel rlc-wire-attendance" aria-labelledby="dashboard-attendance">
+        @include('dashboard.partials.schedule-calendar')
+        <section class="rlc-panel rlc-board-attendance" aria-labelledby="dashboard-attendance">
                 <div class="rlc-panel-heading">
-                    <div class="rlc-heading-title"><div><h2 id="dashboard-attendance">Attendance Overview</h2><p>Last 7 days &middot; Philippine time</p></div></div>
-                    <a class="rlc-button rlc-button-small" href="{{ route('attendance.index') }}" wire:navigate>View details <flux:icon.arrow-right class="size-5" /></a>
+                    <div class="rlc-heading-title"><div><h2 id="dashboard-attendance">Attendance Overview</h2><p>Last 7 days @isset($attendanceTrend)&middot; {{ number_format($attendanceTrend->sum('count')) }} check-ins @endisset</p></div></div>
+                    <a class="rlc-staff-view-all" href="{{ route('attendance.index') }}" aria-label="View attendance details" wire:navigate>View details</a>
                 </div>
                 @if ($attendanceRows->isNotEmpty())
-                    <table class="rlc-wire-table">
-                        <thead><tr><th scope="col">Beneficiary</th><th scope="col">Program</th><th scope="col">Date</th><th scope="col">Status</th></tr></thead>
+                    <div class="rlc-attendance-list"><table class="rlc-wire-table">
+                        <thead><tr><th scope="col">Beneficiary</th><th scope="col">Program</th><th scope="col">Date</th></tr></thead>
                         <tbody>
                         @foreach ($attendanceRows as $row)
                             <tr>
                                 <td data-label="Beneficiary">{{ $row->beneficiary?->full_name ?? 'Beneficiary unavailable' }}</td>
                                 <td data-label="Program">{{ $row->activity?->title ?? 'Activity unavailable' }}</td>
-                                <td data-label="Date">{{ $row->checked_in_at->copy()->timezone('Asia/Manila')->format('M j, Y') }}</td>
-                                <td data-label="Status"><span class="rlc-tag">Checked in</span></td>
+                                <td data-label="Date">{{ $row->checked_in_at->copy()->timezone('Asia/Manila')->format('M j') }}</td>
                             </tr>
                         @endforeach
                         </tbody>
-                    </table>
+                    </table></div>
                 @else
                     <div class="rlc-list"><div class="rlc-empty rlc-empty-compact"><p>No attendance check-ins in the last 7 days.</p></div></div>
                 @endif
-                @isset($attendanceTrend)
-                    <p class="rlc-chart-caption">{{ number_format($attendanceTrend->sum('count')) }} check-ins this period</p>
-                @endisset
             </section>
+        </div>
         @if ($isCaseworker)
-            <details class="rlc-panel rlc-wire-caseload">
-                <summary>My Caseload</summary>
-                <button type="button" class="rlc-button rlc-button-small" x-on:click="refresh(true)" :disabled="refreshing">Refresh caseload</button>
+            <flux:modal name="dashboard-caseload" class="w-full max-w-3xl" aria-labelledby="dashboard-caseload-title">
+                <div class="rlc-dashboard-caseload">
+                <div class="rlc-dashboard-caseload-heading">
+                    <flux:heading size="lg" level="2" id="dashboard-caseload-title">My Caseload</flux:heading>
+                    <flux:button type="button" size="sm" icon="arrow-path" x-on:click="$dispatch('refresh-caseload')" x-bind:disabled="refreshing">Refresh caseload</flux:button>
+                </div>
                 <div class="rlc-caseload-loading-region" :aria-busy="refreshing.toString()">
                     @include('dashboard.partials.caseload-preview')
                     <x-rlcp-loading-skeleton class="rlc-caseload-skeleton" />
                 </div>
                 <p class="rlc-caseload-error" role="status" x-cloak x-show="error" x-text="error"></p>
-            </details>
+                </div>
+            </flux:modal>
         @endif
         @can('create', \App\Models\ProgramActivity::class)
             <flux:modal name="dashboard-add-activity" class="w-full max-w-xl" :dismissible="false" aria-labelledby="dashboard-add-activity-title">

@@ -187,6 +187,28 @@ test("staff dashboard exposes working overview controls at desktop and mobile wi
     }
 });
 
+test("Overview fits one laptop screen without scrolling", { skip: !binary || !fixtures }, async () => {
+    const ui = await staffBrowser(binary, fixtures);
+    try {
+        for (const role of ["project_director", "caseworker"]) {
+            for (const [width, height] of [[1526, 720], [1366, 640], [1440, 900], [1920, 1080]]) {
+                await ui.viewport(width, height);
+                await ui.navigate(role);
+                const fit = await ui.evaluate(`(() => {
+                    const main = document.querySelector('[data-flux-main]');
+                    return {
+                        scroll: main.scrollHeight - main.clientHeight,
+                        cut: [...document.querySelectorAll('.rlc-staff-board > .rlc-panel')].filter(panel => panel.scrollHeight > panel.clientHeight + 1 || panel.scrollWidth > panel.clientWidth + 1).length,
+                    };
+                })()`);
+                assert.ok(fit.scroll <= 1 && fit.cut === 0, `${role} ${width}x${height} ${JSON.stringify(fit)}`);
+            }
+        }
+    } finally {
+        await ui.close();
+    }
+});
+
 const geometry = `(() => {
     const selectors = '[data-flux-sidebar], [data-flux-header], .rlc-brand, .rlc-brand-mark, .rlc-dashboard, .rlc-toolbar, .rlc-welcome, .rlc-stats, .rlc-stat, .rlc-panels, .rlc-caseload-panels, .rlc-panel, .rlc-panel-heading, .rlc-chart, .rlc-bar-slot, .rlc-bar, .rlc-caseload-preview li, .rlc-button, .rlc-search, .rlc-date';
     return [...document.querySelectorAll(selectors)].map(el => {

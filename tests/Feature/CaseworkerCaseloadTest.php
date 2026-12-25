@@ -310,7 +310,7 @@ class CaseworkerCaseloadTest extends TestCase
         $this->actingAs($director)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard')
             ->assertViewHas('activeBeneficiariesCount', 3)->assertViewHas('activitiesCount', 1)
             ->assertViewHas('attendanceCount', 1)->assertViewHas('assistanceReleasesCount', 1)
-            ->assertSee('Attendance Overview')->assertSee('First Caseload')->assertSee('Checked in')
+            ->assertSee('Attendance Overview')->assertSee('First Caseload')
             ->assertDontSee('data-caseload-dashboard', false)
             ->assertDontSee(route('my-caseload.index'));
         $this->get(route('my-caseload.index'))->assertForbidden();
@@ -332,7 +332,7 @@ class CaseworkerCaseloadTest extends TestCase
             $expected->push($this->activity(['title' => 'Upcoming '.$day, 'activity_date' => now('Asia/Manila')->addDays($day)->toDateString()]));
         }
         $this->actingAs($caseworker)->get(route('dashboard'))->assertOk()->assertSee('Today Activity')
-            ->assertViewHas('todaysActivities', fn ($activities) => $activities->modelKeys() === [$todayActivity->id])
+            ->assertViewHas('calendarActivities', fn ($dates) => $dates->get(now('Asia/Manila')->toDateString())->modelKeys() === [$todayActivity->id])
             ->assertSee('Attendance Person 0')->assertDontSee('Attendance Person 1')
             ->assertViewHas('attendanceCount', 1);
         $this->get(route('activities.show', $expected->first()))->assertOk();

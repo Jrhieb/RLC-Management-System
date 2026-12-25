@@ -316,6 +316,14 @@
     .wla-navigation a[aria-current="page"] .lucide-inbox > polyline { fill: none; stroke: var(--workspace-bg); }
 }
 .rlc-menu-heading { padding: 6px 8px 2px; font-size: 12px; font-weight: 600; color: var(--muted-foreground, var(--workspace-secondary-ink)); }
+/* With a mouse the tooltip names each icon. Touch screens have no hover, so they keep the labels. */
+@media (min-width: 640px) and (hover: hover) {
+    .wla-nav-label { display: none; }
+    .wla-topbar .wla-navigation { gap: 4px; }
+    .wla-topbar .wla-navigation :is(a, button, .rlc-notification-button)[data-size="icon"], .wla-topbar .wla-navigation .wla-inbox .rlc-notification-button { inline-size: 44px; block-size: 44px; }
+    .wla-topbar .wla-navigation :is(a, button) > svg { inline-size: 22px; block-size: 22px; }
+    .wla-topbar .wla-navigation .wla-inbox .rlc-notification-button { padding-block-end: 0; }
+}
 /* Phones: a 60px header, and the same navigation floating within thumb reach. */
 @media (max-width: 639px) {
     .wla-topbar { grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 4px; min-block-size: 60px; padding-block-end: 0; border-block-end-width: 3px; }

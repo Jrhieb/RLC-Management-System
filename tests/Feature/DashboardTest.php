@@ -71,7 +71,7 @@ class DashboardTest extends TestCase
 
         $this->get(route('dashboard'))->assertOk()
             ->assertViewHas('attendanceRows', fn ($rows) => $rows->pluck('beneficiary.full_name')->all() === ['Chart Fixture 4', 'Chart Fixture 3', 'Chart Fixture 2', 'Chart Fixture 1'])
-            ->assertSee('Checked in');
+            ->assertSee('Chart Fixture 4');
         $this->assertSame(3, $chartQueries);
         $this->get(route('dashboard', ['week' => '1']))->assertOk()
             ->assertViewHas('weekOffset', 1)

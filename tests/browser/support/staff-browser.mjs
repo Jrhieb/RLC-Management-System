@@ -276,7 +276,7 @@ export async function staffBrowser(binary, fixtureDirectory) {
             await until("document.readyState === 'complete' && !!window.Alpine");
             await evaluate("document.fonts.ready.then(() => true)");
             if (route === "/dashboard" && role !== "registry") {
-                await until("document.querySelector('.rlc-notification-count').textContent === '2'");
+                await until("document.querySelector('.rlc-notification-count')?.textContent === '2'");
             }
             await delay(800);
         },

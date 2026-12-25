@@ -77,7 +77,7 @@ class DashboardBrandingTest extends TestCase
             'calendarMonth' => $activity->activity_date->copy()->startOfMonth(),
             'calendarActivities' => collect(['2031-04-23' => collect([$activity]), '2031-04-28' => collect([$calendarActivity])]),
             'areas' => ['spiritual' => 'Spiritual'],
-            'assistanceReleasesCount' => 3, 'todaysActivities' => collect([$activity]),
+            'assistanceReleasesCount' => 3,
             'isCaseworker' => $role === 'caseworker', 'today' => now('Asia/Manila'), 'weekOffset' => 0,
             'attendanceRows' => collect(), 'followUps' => collect(), 'newApplications' => collect(),
             'workQueues' => [
@@ -102,7 +102,7 @@ class DashboardBrandingTest extends TestCase
             ->assertSee('Records Retention')->assertSee('Display and Accessibility')
             ->assertSee('Today’s Activities')->assertSee('Synthetic activity for layout review')
             ->assertSee('<h1>Overview</h1>', false)
-            ->assertSeeInOrder(['Overview', 'Welcome back, '.$user->name, 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
+            ->assertSeeTextInOrder(['Overview', 'Welcome back, '.$user->name, 'Active Beneficiaries', 'Activities This Month', 'Assistance Released This Month', 'Pending Applications', 'Program Participation', 'Assistance Distribution', 'Recent Activities', 'Schedule Calendar', 'Attendance Overview']);
         $html = $response->getContent();
         $this->assertSame($cards, substr_count($html, 'class="rlc-wire-stat rlc-staff-metric"'));
         $this->assertSame($role === 'caseworker', str_contains($html, 'data-caseload-dashboard'));

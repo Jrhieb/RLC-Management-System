@@ -10,6 +10,48 @@
     gap: 20px;
 }
 
+.rlc-dashboard-caseload-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline-end: 40px;
+}
+
+.rlc-dashboard-caseload .rlc-caseload-preview {
+    margin-top: 8px;
+}
+
+.rlc-dashboard-caseload .rlc-caseload-preview li {
+    padding: 10px 0;
+}
+
+.rlc-dashboard-caseload .rlcr-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rlc-dashboard-caseload .rlcr-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--rlc-tint);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.rlc-dashboard-caseload .rlcr-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .rlc-caseload-preview {
     margin: 20px 0 0;
     padding: 0;
